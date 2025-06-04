@@ -363,21 +363,65 @@ const saveProfile = async () => {
       return
     }
 
+    // Validate the data before sending
+    if (!profileData.value.full_name?.trim()) {
+      showSnackbar('Full name is required', 'error')
+      return
+    }
+
+    // Log the request details
+    console.log('User Update Request:', {
+      userId: user.id,
+      payload: {
+        full_name: profileData.value.full_name,
+        phone: profileData.value.phone
+      }
+    })
+
     // Update user data in users table
-    const { error: updateError } = await supabase
+    const { data: updatedUser, error: updateError } = await supabase
       .from('users')
       .update({
-        full_name: profileData.value.full_name,
-        updated_at: new Date().toISOString()
+        full_name: profileData.value.full_name
       })
       .eq('id', user.id)
+      .select()
+      .single()
 
-    if (updateError) throw updateError
+    if (updateError) {
+      console.error('Error updating user:', {
+        error: updateError,
+        code: updateError.code,
+        message: updateError.message,
+        details: updateError.details,
+        hint: updateError.hint
+      })
+      throw new Error(updateError.message || 'Failed to update profile')
+    }
+
+    // Log successful update
+    console.log('User updated successfully:', updatedUser)
+
+    // Update local state
+    profileData.value = {
+      ...profileData.value,
+      full_name: updatedUser.full_name
+    }
 
     showSnackbar('Profile updated successfully', 'success')
-  } catch (error) {
-    console.error('Error saving profile:', error)
-    showSnackbar('Failed to update profile', 'error')
+  } catch (error: any) {
+    console.error('Profile update error:', {
+      error,
+      message: error.message,
+      code: error.code,
+      details: error.details,
+      hint: error.hint,
+      stack: error.stack
+    })
+
+    // Show user-friendly error message
+    const errorMessage = error.message || 'An unexpected error occurred'
+    showSnackbar(errorMessage, 'error')
   } finally {
     loading.value = false
   }
