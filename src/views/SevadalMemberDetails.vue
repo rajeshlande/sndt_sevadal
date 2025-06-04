@@ -1,0 +1,317 @@
+<template>
+  <v-container fluid class="pa-4">
+    <!-- Unauthorized Message -->
+    <v-card v-if="!canEdit && !loading" class="mb-4">
+      <v-card-text class="text-center">
+        <v-icon
+          icon="mdi-shield-lock"
+          size="64"
+          color="warning"
+          class="mb-4"
+        ></v-icon>
+        <h2 class="text-h5 mb-2">Access Restricted</h2>
+        <p class="text-body-1 mb-4">
+          You don't have permission to view member details. Please contact your Sevadal Adhikari for access.
+        </p>
+        <v-btn
+          color="primary"
+          @click="$router.push('/sevadal-members')"
+        >
+          Return to Members List
+        </v-btn>
+      </v-card-text>
+    </v-card>
+
+    <!-- Member Details Card -->
+    <v-card v-if="!loading && canEdit">
+      <v-card-title class="d-flex justify-space-between align-center">
+        <span class="text-h5">Member Details</span>
+        <v-spacer></v-spacer>
+        <v-btn icon @click="$router.back()">
+          <v-icon>mdi-close</v-icon>
+        </v-btn>
+      </v-card-title>
+
+      <v-card-text>
+        <v-row>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.full_name"
+              label="Full Name"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.new_p_no"
+              label="New P No"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.father_name"
+              label="Father's Name"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.contact_no"
+              label="Contact Number"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.date_of_birth"
+              label="Date of Birth"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.date_of_admission"
+              label="Date of Admission"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.qualification"
+              label="Qualification"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.occupation"
+              label="Occupation"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.address"
+              label="Address"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.blood_group"
+              label="Blood Group"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.date_of_belt_badges"
+              label="Date of Belt Badges"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.remarks"
+              label="Remarks"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.date_of_enrollment"
+              label="Date of Enrollment"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.gender"
+              label="Gender"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.email"
+              label="Email"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.status"
+              label="Status"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.designation"
+              label="Designation"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+        </v-row>
+      </v-card-text>
+
+      <v-card-actions class="justify-end">
+        <v-btn color="primary" @click="$router.back()">Back</v-btn>
+        <v-btn
+          v-if="canEdit"
+          color="secondary"
+          @click="editMember"
+        >
+          Edit
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+
+    <!-- Loading State -->
+    <v-row v-if="loading" justify="center" align="center" class="fill-height">
+      <v-col cols="12" class="text-center">
+        <v-progress-circular
+          indeterminate
+          color="primary"
+          size="64"
+        ></v-progress-circular>
+      </v-col>
+    </v-row>
+
+    <!-- Snackbar -->
+    <v-snackbar
+      v-model="snackbar.show"
+      :color="snackbar.color"
+      :timeout="6000"
+    >
+      {{ snackbar.text }}
+      <template v-slot:actions>
+        <v-btn
+          variant="text"
+          @click="snackbar.show = false"
+        >
+          Close
+        </v-btn>
+      </template>
+    </v-snackbar>
+  </v-container>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useSevadalMembersStore } from '@/stores/sevadalMembers'
+import { useAuthStore } from '@/stores/auth'
+import { supabase } from '@/lib/supabase'
+import type { Member } from '@/types/sevadalMember'
+
+const route = useRoute()
+const router = useRouter()
+const store = useSevadalMembersStore()
+const authStore = useAuthStore()
+const member = ref<Member | null>(null)
+const loading = ref(true)
+const canEdit = ref(false)
+const snackbar = ref({
+  show: false,
+  text: '',
+  color: 'error'
+})
+
+const showError = (message: string) => {
+  snackbar.value = {
+    show: true,
+    text: message,
+    color: 'error'
+  }
+}
+
+const checkUserRole = async () => {
+  try {
+    const user = authStore.user
+    if (!user?.id) {
+      showError('Please log in to view member details')
+      return false
+    }
+
+    const { data: userData, error } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', user.id)
+      .single()
+
+    if (error) throw error
+
+    const allowedRoles = ['admin', 'sevadal_adhikari']
+    const userRole = userData?.role as string
+    if (!userRole || !allowedRoles.includes(userRole)) {
+      canEdit.value = false
+      return false
+    }
+    canEdit.value = true
+    return true
+  } catch (error) {
+    console.error('Error checking user role:', error)
+    showError('Failed to verify permissions')
+    return false
+  }
+}
+
+// Get member details using the ID
+onMounted(async () => {
+  try {
+    await checkUserRole()
+    if (!canEdit.value) {
+      loading.value = false
+      return
+    }
+
+    const memberId = route.params.id as string
+    await store.fetchMembers() // Ensure we have the latest data
+    const foundMember = store.members.find(m => m.id === memberId)
+    
+    if (foundMember) {
+      member.value = foundMember
+    } else {
+      showError('Member not found')
+      router.push('/sevadal-members')
+    }
+  } catch (error) {
+    console.error('Error loading member details:', error)
+    showError('Failed to load member details')
+    router.push('/sevadal-members')
+  } finally {
+    loading.value = false
+  }
+})
+
+const editMember = () => {
+  if (member.value && canEdit.value) {
+    router.push({ name: 'edit-sevadal-member', params: { id: member.value.id } })
+  }
+}
+</script>
+
+<style scoped>
+.v-card {
+  margin-bottom: 24px;
+}
+</style>

@@ -1,0 +1,340 @@
+<template>
+  <v-container fluid class="pa-4">
+    <!-- Header Section -->
+    <div class="d-flex align-center mb-6">
+      <div>
+        <h1 class="text-h4 mb-2">About Sevadal</h1>
+        <p class="text-subtitle-1 text-medium-emphasis">
+          Empowering communities through service and compassion
+        </p>
+      </div>
+      <v-spacer></v-spacer>
+      <v-btn
+        color="primary"
+        prepend-icon="mdi-account-plus"
+        to="/register-sevadal"
+        size="large"
+      >
+        Join Sevadal
+      </v-btn>
+    </div>
+
+    <v-row>
+      <!-- Main Content -->
+      <v-col cols="12" md="8">
+        <!-- Mission & Vision Card -->
+        <v-card elevation="2" class="mb-4">
+          <v-card-title class="text-h6">
+            <v-icon icon="mdi-target" class="me-2"></v-icon>
+            Our Mission & Vision
+          </v-card-title>
+          <v-card-text>
+            <v-row>
+              <v-col cols="12" md="6">
+                <div class="mb-4">
+                  <h3 class="text-subtitle-1 font-weight-bold mb-2">Mission</h3>
+                  <p class="text-body-1">
+                    Sevadal is dedicated to fostering a culture of selfless service and community development. 
+                    Our mission is to empower individuals to make a positive impact in their communities through 
+                    various social initiatives and volunteer programs.
+                  </p>
+                </div>
+              </v-col>
+              <v-col cols="12" md="6">
+                <div>
+                  <h3 class="text-subtitle-1 font-weight-bold mb-2">Vision</h3>
+                  <p class="text-body-1">
+                    We envision a world where every individual has the opportunity to contribute to society 
+                    and where communities thrive through collective action and mutual support.
+                  </p>
+                </div>
+              </v-col>
+            </v-row>
+          </v-card-text>
+        </v-card>
+
+        <!-- Our Values Card -->
+        <v-card elevation="2" class="mb-4">
+          <v-card-title class="text-h6">
+            <v-icon icon="mdi-heart" class="me-2"></v-icon>
+            Our Values
+          </v-card-title>
+          <v-card-text>
+            <v-row>
+              <v-col cols="12" md="6">
+                <v-list>
+                  <v-list-item>
+                    <template v-slot:prepend>
+                      <v-icon icon="mdi-handshake" color="primary"></v-icon>
+                    </template>
+                    <v-list-item-title>Service</v-list-item-title>
+                    <v-list-item-subtitle>Selfless dedication to community welfare</v-list-item-subtitle>
+                  </v-list-item>
+                  <v-list-item>
+                    <template v-slot:prepend>
+                      <v-icon icon="mdi-account-group" color="primary"></v-icon>
+                    </template>
+                    <v-list-item-title>Unity</v-list-item-title>
+                    <v-list-item-subtitle>Working together for common goals</v-list-item-subtitle>
+                  </v-list-item>
+                </v-list>
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-list>
+                  <v-list-item>
+                    <template v-slot:prepend>
+                      <v-icon icon="mdi-lightbulb" color="primary"></v-icon>
+                    </template>
+                    <v-list-item-title>Innovation</v-list-item-title>
+                    <v-list-item-subtitle>Creative solutions to community challenges</v-list-item-subtitle>
+                  </v-list-item>
+                  <v-list-item>
+                    <template v-slot:prepend>
+                      <v-icon icon="mdi-shield-check" color="primary"></v-icon>
+                    </template>
+                    <v-list-item-title>Integrity</v-list-item-title>
+                    <v-list-item-subtitle>Honest and ethical conduct in all actions</v-list-item-subtitle>
+                  </v-list-item>
+                </v-list>
+              </v-col>
+            </v-row>
+          </v-card-text>
+        </v-card>
+
+        <!-- Our Impact Card -->
+        <v-card elevation="2" class="mb-4">
+          <v-card-title class="text-h6">
+            <v-icon icon="mdi-chart-line" class="me-2"></v-icon>
+            Our Impact
+          </v-card-title>
+          <v-card-text>
+            <v-row>
+              <v-col cols="12" sm="4">
+                <div class="text-center pa-4">
+                  <v-icon
+                    icon="mdi-account-group"
+                    size="48"
+                    color="primary"
+                    class="mb-2"
+                  ></v-icon>
+                  <div class="text-h4 font-weight-bold text-primary mb-2">500+</div>
+                  <div class="text-subtitle-1">Active Volunteers</div>
+                </div>
+              </v-col>
+              <v-col cols="12" sm="4">
+                <div class="text-center pa-4">
+                  <v-icon
+                    icon="mdi-map-marker-multiple"
+                    size="48"
+                    color="primary"
+                    class="mb-2"
+                  ></v-icon>
+                  <div class="text-h4 font-weight-bold text-primary mb-2">50+</div>
+                  <div class="text-subtitle-1">Communities Served</div>
+                </div>
+              </v-col>
+              <v-col cols="12" sm="4">
+                <div class="text-center pa-4">
+                  <v-icon
+                    icon="mdi-calendar-check"
+                    size="48"
+                    color="primary"
+                    class="mb-2"
+                  ></v-icon>
+                  <div class="text-h4 font-weight-bold text-primary mb-2">1000+</div>
+                  <div class="text-subtitle-1">Events Organized</div>
+                </div>
+              </v-col>
+            </v-row>
+          </v-card-text>
+        </v-card>
+
+        <!-- Join Us Card -->
+        <v-card elevation="2">
+          <v-card-title class="text-h6">
+            <v-icon icon="mdi-account-plus" class="me-2"></v-icon>
+            Join Our Community
+          </v-card-title>
+          <v-card-text>
+            <v-row>
+              <v-col cols="12" md="8">
+                <p class="text-body-1 mb-4">
+                  Become a part of our growing community of volunteers and make a difference in your local area. 
+                  Whether you're interested in education, healthcare, environmental conservation, or community 
+                  development, there's a place for you in Sevadal.
+                </p>
+                <v-btn
+                  color="primary"
+                  size="large"
+                  to="/register-sevadal"
+                  class="mt-4"
+                  block
+                >
+                  Register as a Sevadal Member
+                </v-btn>
+              </v-col>
+              <v-col cols="12" md="4" class="d-flex align-center justify-center">
+                <v-icon
+                  icon="mdi-account-group"
+                  size="96"
+                  color="primary"
+                  class="opacity-50"
+                ></v-icon>
+              </v-col>
+            </v-row>
+          </v-card-text>
+        </v-card>
+      </v-col>
+
+      <!-- Sidebar -->
+      <v-col cols="12" md="4">
+        <!-- Quick Links Card -->
+        <v-card elevation="2" class="mb-4">
+          <v-card-title class="text-h6">
+            <v-icon icon="mdi-link" class="me-2"></v-icon>
+            Quick Links
+          </v-card-title>
+          <v-card-text>
+            <v-list>
+              <v-list-item
+                prepend-icon="mdi-calendar"
+                title="Upcoming Events"
+                to="/events"
+                class="mb-2"
+              >
+                <template v-slot:append>
+                  <v-icon icon="mdi-chevron-right"></v-icon>
+                </template>
+              </v-list-item>
+              <v-list-item
+                prepend-icon="mdi-newspaper"
+                title="Latest News"
+                to="/news"
+                class="mb-2"
+              >
+                <template v-slot:append>
+                  <v-icon icon="mdi-chevron-right"></v-icon>
+                </template>
+              </v-list-item>
+              <v-list-item
+                prepend-icon="mdi-help-circle"
+                title="FAQ"
+                to="/faq"
+                class="mb-2"
+              >
+                <template v-slot:append>
+                  <v-icon icon="mdi-chevron-right"></v-icon>
+                </template>
+              </v-list-item>
+              <v-list-item
+                prepend-icon="mdi-email"
+                title="Contact Us"
+                to="/contact"
+              >
+                <template v-slot:append>
+                  <v-icon icon="mdi-chevron-right"></v-icon>
+                </template>
+              </v-list-item>
+            </v-list>
+          </v-card-text>
+        </v-card>
+
+        <!-- Contact Info Card -->
+        <v-card elevation="2" class="mb-4">
+          <v-card-title class="text-h6">
+            <v-icon icon="mdi-information" class="me-2"></v-icon>
+            Contact Information
+          </v-card-title>
+          <v-card-text>
+            <v-list>
+              <v-list-item>
+                <template v-slot:prepend>
+                  <v-icon icon="mdi-map-marker" color="primary"></v-icon>
+                </template>
+                <v-list-item-title>Address</v-list-item-title>
+                <v-list-item-subtitle>
+                  123 Sevadal Street<br>
+                  Mumbai, Maharashtra<br>
+                  India - 400001
+                </v-list-item-subtitle>
+              </v-list-item>
+              <v-list-item>
+                <template v-slot:prepend>
+                  <v-icon icon="mdi-phone" color="primary"></v-icon>
+                </template>
+                <v-list-item-title>Phone</v-list-item-title>
+                <v-list-item-subtitle>+91 123 456 7890</v-list-item-subtitle>
+              </v-list-item>
+              <v-list-item>
+                <template v-slot:prepend>
+                  <v-icon icon="mdi-email" color="primary"></v-icon>
+                </template>
+                <v-list-item-title>Email</v-list-item-title>
+                <v-list-item-subtitle>support@sndt.odoo.com</v-list-item-subtitle>
+              </v-list-item>
+            </v-list>
+          </v-card-text>
+        </v-card>
+
+        <!-- Social Media Card -->
+        <v-card elevation="2">
+          <v-card-title class="text-h6">
+            <v-icon icon="mdi-share-variant" class="me-2"></v-icon>
+            Connect With Us
+          </v-card-title>
+          <v-card-text>
+            <div class="d-flex justify-space-around">
+              <v-btn
+                icon="mdi-facebook"
+                variant="text"
+                color="primary"
+                size="large"
+              ></v-btn>
+              <v-btn
+                icon="mdi-twitter"
+                variant="text"
+                color="primary"
+                size="large"
+              ></v-btn>
+              <v-btn
+                icon="mdi-instagram"
+                variant="text"
+                color="primary"
+                size="large"
+              ></v-btn>
+              <v-btn
+                icon="mdi-linkedin"
+                variant="text"
+                color="primary"
+                size="large"
+              ></v-btn>
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+  </v-container>
+</template>
+
+<script setup lang="ts">
+// No additional script needed for this view
+</script>
+
+<style scoped>
+.v-card {
+  border-radius: 8px;
+}
+
+.v-list-item {
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.v-list-item:hover {
+  background-color: rgb(var(--v-theme-surface-variant));
+}
+
+.opacity-50 {
+  opacity: 0.5;
+}
+</style> 

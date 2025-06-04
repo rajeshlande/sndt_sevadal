@@ -1,0 +1,150 @@
+:root {
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Base styles for consistent background */
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
+  background-color: rgb(var(--v-theme-background));
+  color: rgb(var(--v-theme-on-background));
+}
+
+#app {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  background-color: rgb(var(--v-theme-background));
+}
+
+/* Ensure Vuetify containers fill the viewport */
+.v-container {
+  min-height: 100vh;
+  background-color: rgb(var(--v-theme-background));
+  padding: 16px;
+}
+
+/* Remove conflicting styles */
+.v-application {
+  width: 100%;
+  min-height: 100vh;
+  background-color: rgb(var(--v-theme-background));
+}
+
+/* Ensure cards have proper background */
+.v-card {
+  background-color: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
+}
+
+/* Dark mode styles */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+  }
+  
+  html, body, #app, .v-container, .v-application {
+    background-color: rgb(var(--v-theme-background));
+  }
+}
+
+/* Light mode styles */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+  }
+  
+  html, body, #app, .v-container, .v-application {
+    background-color: rgb(var(--v-theme-background));
+  }
+}
+
+/* Mobile-specific fixes */
+@media (max-width: 600px) {
+  .v-container {
+    padding: 12px;
+  }
+  
+  .v-card {
+    margin-bottom: 12px;
+  }
+  
+  /* Ensure full-width on mobile */
+  .v-row {
+    margin: 0;
+    width: 100%;
+  }
+  
+  .v-col {
+    padding: 8px;
+  }
+}
+
+/* Ensure proper scrolling behavior */
+.v-main {
+  background-color: rgb(var(--v-theme-background));
+  min-height: 100vh;
+}
+
+/* Fix for skeleton loaders */
+.v-skeleton-loader {
+  background-color: rgb(var(--v-theme-surface-variant));
+}
+
+/* Ensure proper text contrast */
+.text-medium-emphasis {
+  color: rgb(var(--v-theme-on-surface-variant));
+}
+
+/* Fix for snackbar background */
+.v-snackbar {
+  background-color: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
+}
+
+a {
+  font-weight: 500;
+  color: #646cff;
+  text-decoration: inherit;
+}
+a:hover {
+  color: #535bf2;
+}
+
+h1 {
+  font-size: 3.2em;
+  line-height: 1.1;
+}
+
+button {
+  border-radius: 8px;
+  border: 1px solid transparent;
+  padding: 0.6em 1.2em;
+  font-size: 1em;
+  font-weight: 500;
+  font-family: inherit;
+  background-color: #1a1a1a;
+  cursor: pointer;
+  transition: border-color 0.25s;
+}
+button:hover {
+  border-color: #646cff;
+}
+button:focus,
+button:focus-visible {
+  outline: 4px auto -webkit-focus-ring-color;
+}
+
+.card {
+  padding: 2em;
+}
