@@ -13,10 +13,10 @@
             <div class="ml-2">
               <v-chip
                 size="small"
-                :color="stats?.growthPercentage >= 0 ? 'success' : 'error'"
+                :color="(stats?.growthPercentage ?? 0) >= 0 ? 'success' : 'error'"
                 class="font-weight-medium"
               >
-                {{ stats?.growthPercentage >= 0 ? '+' : '' }}{{ stats?.growthPercentage }}%
+                {{ (stats?.growthPercentage ?? 0) >= 0 ? '+' : '' }}{{ stats?.growthPercentage ?? 0 }}%
               </v-chip>
             </div>
           </div>

@@ -50,7 +50,7 @@
             <v-list>
               <v-list-item v-for="event in events" :key="event.id">
                 <template v-slot:prepend>
-                  <v-icon :color="event.type === 'workshop' ? 'primary' : event.type === 'training' ? 'success' : 'info'">
+                  <v-icon :color="event.type === 'workshop' ? 'primary' : event.type === 'training' ? 'success' : event.type === 'meeting' ? 'info' : 'grey'">
                     mdi-calendar
                   </v-icon>
                 </template>
@@ -104,10 +104,10 @@
             >
               <template v-slot:item.status="{ item }">
                 <v-chip
-                  :color="getStatusColor(item.raw.status)"
+                  :color="getStatusColor(item.raw?.status || item.status)"
                   small
                 >
-                  {{ item.raw.status }}
+                  {{ item.raw?.status || item.status }}
                 </v-chip>
               </template>
             </v-data-table>
@@ -131,8 +131,24 @@ const stats = ref({
   attendanceRate: 0
 })
 
-const events = ref([])
-const attendance = ref([])
+interface Event {
+  id: string;
+  type: 'workshop' | 'training' | 'meeting' | 'other';
+  title: string;
+  date: string;
+  location: string;
+}
+
+interface Attendance {
+  id: string;
+  status: string;
+  raw?: {
+    status: string;
+  };
+}
+
+const events = ref<Event[]>([])
+const attendance = ref<Attendance[]>([])
 
 // Helper functions
 const getStatusColor = (status: string) => {

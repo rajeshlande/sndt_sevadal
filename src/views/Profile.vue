@@ -270,17 +270,27 @@ interface UnitData {
   created_at: string
 }
 
+interface ProfileData {
+  full_name: string
+  email: string
+  phone: string
+  role: string
+  avatar: string | null
+  newAvatar: File | null
+  created_at: string | null
+}
+
 const authStore = useAuthStore()
 const loading = ref(false)
 const changingPassword = ref(false)
 const isFormValid = ref(false)
 const isPasswordFormValid = ref(false)
 const showChangePasswordDialog = ref(false)
-const profileForm = ref(null)
-const passwordForm = ref(null)
+const profileForm = ref<{ validate: () => boolean } | null>(null)
+const passwordForm = ref<{ validate: () => boolean } | null>(null)
 const unitData = ref<UnitData | null>(null)
 
-const profileData = ref({
+const profileData = ref<ProfileData>({
   full_name: '',
   email: '',
   phone: '',
@@ -331,17 +341,19 @@ const fetchProfile = async () => {
 
     if (userData) {
       profileData.value = {
-        full_name: userData.full_name || '',
+        full_name: typeof userData.full_name === 'string' ? userData.full_name : '',
         email: user.email || '',
-        phone: '',
-        role: userData.role || '',
+        phone: typeof userData.phone === 'string' ? userData.phone : '',
+        role: typeof userData.role === 'string' ? userData.role : '',
         avatar: null,
         newAvatar: null,
-        created_at: userData.created_at
+        created_at: typeof userData.created_at === 'string' ? userData.created_at : null
       }
 
-      if (userData.units) {
-        unitData.value = userData.units
+      if (userData.units && typeof userData.units === 'object' && 'id' in userData.units) {
+        unitData.value = userData.units as UnitData;
+      } else {
+        unitData.value = null;
       }
     }
   } catch (error) {

@@ -360,7 +360,7 @@ import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
 const authStore = useAuthStore()
-const form = ref(null)
+const form = ref<{ validate: () => boolean } | null>(null)
 const isFormValid = ref(false)
 const loading = ref(false)
 const showTerms = ref(false)
@@ -397,7 +397,7 @@ const formData = ref({
 })
 
 const handleSubmit = async () => {
-  if (!form.value.validate()) return
+  if (!form.value?.validate()) return
 
   try {
     loading.value = true

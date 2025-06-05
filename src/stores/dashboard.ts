@@ -47,10 +47,10 @@ interface DashboardStats {
   totalAttendance: number
   recentEventAttendance: number
   attendanceRate: number
-  recentEventDate: string | null
-  recentEventName: string | null
+  recentEventDate?: string
   recentEventMaleAttendance: number
   recentEventFemaleAttendance: number
+  recentEventName?: string
 }
 
 interface AttendanceSummary {
@@ -174,8 +174,8 @@ export const useDashboardStore = defineStore('dashboard', () => {
         totalAttendance,
         recentEventAttendance,
         attendanceRate: Math.round(attendanceRate * 100) / 100,
-        recentEventDate: mostRecentEvent?.event_date || null,
-        recentEventName: mostRecentEvent?.event_name || null,
+        recentEventDate: mostRecentEvent?.event_date || undefined,
+        recentEventName: mostRecentEvent?.event_name || undefined,
         recentEventMaleAttendance,
         recentEventFemaleAttendance
       }

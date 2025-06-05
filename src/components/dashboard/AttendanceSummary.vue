@@ -70,16 +70,16 @@
               <div class="d-flex align-center mb-2">
                 <v-icon
                   icon="mdi-trending-up"
-                  :color="summary?.monthlyGrowth > 0 ? 'success' : 'error'"
+                  :color="(summary?.monthlyGrowth ?? 0) > 0 ? 'success' : 'error'"
                   class="me-2"
                 />
                 <span class="text-body-1">Monthly Growth</span>
                 <v-spacer />
                 <span
                   class="text-h6"
-                  :class="summary?.monthlyGrowth > 0 ? 'text-success' : 'text-error'"
+                  :class="(summary?.monthlyGrowth ?? 0) > 0 ? 'text-success' : 'text-error'"
                 >
-                  {{ summary?.monthlyGrowth > 0 ? '+' : '' }}{{ summary?.monthlyGrowth || 0 }}%
+                  {{ (summary?.monthlyGrowth ?? 0) > 0 ? '+' : '' }}{{ summary?.monthlyGrowth ?? 0 }}%
                 </span>
               </div>
               <div class="d-flex align-center mb-2">

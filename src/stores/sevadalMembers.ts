@@ -26,43 +26,78 @@ export const useSevadalMembersStore = defineStore('sevadalMembers', () => {
     return members.value.filter(member => member.status !== 'Deleted')
   })
 
+  // Type guard to ensure data matches Member interface
+  const isValidMember = (data: unknown): data is Member => {
+    if (!data || typeof data !== 'object') return false
+    const member = data as Member
+    return (
+      typeof member.id === 'string' &&
+      typeof member.full_name === 'string' &&
+      typeof member.created_at === 'string' &&
+      typeof member.updated_at === 'string' &&
+      typeof member.status === 'string' &&
+      (member.status === 'Active' || member.status === 'Inactive' || member.status === 'Deleted')
+    )
+  }
+
+  // Transform raw data to Member type
+  const transformToMember = (data: Record<string, unknown>): Member | null => {
+    try {
+      if (!data.id || !data.full_name || !data.created_at || !data.updated_at || !data.status) {
+        return null
+      }
+
+      return {
+        id: String(data.id),
+        full_name: String(data.full_name),
+        created_at: String(data.created_at),
+        updated_at: String(data.updated_at),
+        status: String(data.status) as 'Active' | 'Inactive' | 'Deleted',
+        new_p_no: data.new_p_no as string | undefined,
+        father_name: data.father_name as string | undefined,
+        date_of_birth: data.date_of_birth as string | undefined,
+        date_of_admission: data.date_of_admission as string | undefined,
+        qualification: data.qualification as string | undefined,
+        occupation: data.occupation as string | undefined,
+        address: data.address as string | undefined,
+        blood_group: data.blood_group as string | undefined,
+        date_of_belt_badges: data.date_of_belt_badges as string | undefined,
+        remarks: data.remarks as string | undefined,
+        date_of_enrollment: data.date_of_enrollment as string | undefined,
+        gender: data.gender as string | undefined,
+        email: data.email as string | undefined,
+        designation: data.designation as string | undefined,
+        contact_no: data.contact_no as string | undefined
+      }
+    } catch {
+      return null
+    }
+  }
+
   // Fetch all members
   const fetchMembers = async () => {
     try {
       loading.value = true
-      console.log('Fetching members from Supabase...')
-      
-      // Test if Supabase client is initialized
-      if (!supabase) {
-        console.error('Supabase client not initialized')
-        error.value = 'Supabase client not initialized'
-        return
-      }
+      error.value = null
 
       const { data, error: fetchError } = await supabase
         .from('sevadal_members')
         .select('*')
         .order('created_at', { ascending: false })
 
-      if (fetchError) {
-        console.error('Error fetching members:', fetchError)
-        error.value = fetchError.message
-        return
-      }
+      if (fetchError) throw fetchError
 
-      console.log('Received data from Supabase:', data)
-      
-      if (data && Array.isArray(data)) {
-        members.value = data as Member[]
-        console.log('Members loaded successfully:', members.value.length, 'members found')
-      } else {
-        members.value = []
-        console.log('No data received from Supabase')
-      }
-      error.value = null
+      // Transform and validate the data
+      const validMembers = Array.isArray(data)
+        ? data
+            .map(transformToMember)
+            .filter((member): member is Member => member !== null)
+        : []
+
+      members.value = validMembers
     } catch (err) {
+      error.value = err instanceof Error ? err.message : 'An error occurred'
       console.error('Error fetching members:', err)
-      error.value = err instanceof Error ? err.message : 'An unexpected error occurred'
     } finally {
       loading.value = false
     }

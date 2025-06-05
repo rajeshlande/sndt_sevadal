@@ -16,7 +16,7 @@ interface UserWithRole extends User {
 }
 
 export const useAuthStore = defineStore('auth', () => {
-  const user = ref<UserWithRole | null>(null)
+  const user = ref<User | null>(null)
   const profile = ref<UserProfile | null>(null)
   const isInitialized = ref(false)
 
@@ -27,15 +27,20 @@ export const useAuthStore = defineStore('auth', () => {
   const isSevadalAdhikari = computed(() => profile.value?.role === 'sevadal_adhikari')
   const isModerator = computed(() => profile.value?.role === 'moderator')
 
+  const isUserProfile = (data: any): data is UserProfile => {
+    return data && 
+      typeof data.id === 'string' && 
+      typeof data.full_name === 'string' && 
+      typeof data.role === 'string' &&
+      (data.unit_id === null || typeof data.unit_id === 'string') &&
+      (data.created_at === null || typeof data.created_at === 'string');
+  };
+
   const initialize = async () => {
     try {
-      // Get current session
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession()
-      if (sessionError) throw sessionError
-
-      if (session?.user) {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session) {
         user.value = session.user
-        // Fetch user profile from users table
         const { data: profileData, error: profileError } = await supabase
           .from('users')
           .select('*')
@@ -43,23 +48,27 @@ export const useAuthStore = defineStore('auth', () => {
           .single()
 
         if (profileError) throw profileError
-        profile.value = profileData
+        if (profileData && isUserProfile(profileData)) {
+          profile.value = profileData
+        } else {
+          profile.value = null
+        }
       }
 
-      // Set up auth state change listener
-      supabase.auth.onAuthStateChange(async (event, session) => {
+      supabase.auth.onAuthStateChange(async (_, session) => {
         user.value = session?.user ?? null
-        
         if (session?.user) {
-          // Fetch user profile on auth state change
           const { data: profileData, error: profileError } = await supabase
             .from('users')
             .select('*')
             .eq('id', session.user.id)
             .single()
 
-          if (!profileError) {
+          if (profileError) throw profileError
+          if (profileData && isUserProfile(profileData)) {
             profile.value = profileData
+          } else {
+            profile.value = null
           }
         } else {
           profile.value = null
@@ -92,8 +101,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   const signOut = async () => {
     try {
-      const { error } = await supabase.auth.signOut()
-      if (error) throw error
+      await supabase.auth.signOut()
       user.value = null
       profile.value = null
     } catch (error) {

@@ -194,7 +194,9 @@ const snackbar = ref({
 })
 
 const memberForm = ref<Partial<Member>>({
+  id: '',
   full_name: '',
+  status: 'Active' as const,
   new_p_no: '',
   father_name: '',
   contact_no: '',
@@ -209,7 +211,6 @@ const memberForm = ref<Partial<Member>>({
   date_of_enrollment: '',
   gender: '',
   email: '',
-  status: 'Active',
   designation: ''
 })
 
@@ -273,7 +274,7 @@ onMounted(async () => {
     const foundMember = store.members.find(m => m.id === memberId)
     
     if (foundMember) {
-      memberForm.value = { ...foundMember }
+      setMemberData(foundMember)
     } else {
       showError('Member not found')
       router.push('/sevadal-members')
@@ -284,6 +285,29 @@ onMounted(async () => {
     router.push('/sevadal-members')
   }
 })
+
+const setMemberData = (foundMember: Member) => {
+  memberForm.value = {
+    id: foundMember.id,
+    full_name: foundMember.full_name,
+    status: foundMember.status as 'Active' | 'Inactive' | 'Deleted',
+    new_p_no: foundMember.new_p_no,
+    father_name: foundMember.father_name,
+    contact_no: foundMember.contact_no,
+    date_of_birth: foundMember.date_of_birth,
+    date_of_admission: foundMember.date_of_admission,
+    qualification: foundMember.qualification,
+    occupation: foundMember.occupation,
+    address: foundMember.address,
+    blood_group: foundMember.blood_group,
+    date_of_belt_badges: foundMember.date_of_belt_badges,
+    remarks: foundMember.remarks,
+    date_of_enrollment: foundMember.date_of_enrollment,
+    gender: foundMember.gender,
+    email: foundMember.email,
+    designation: foundMember.designation
+  }
+}
 
 const saveMember = async () => {
   if (!isFormValid.value) return

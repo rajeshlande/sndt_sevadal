@@ -22,7 +22,11 @@
     </v-alert>
 
     <DashboardStats
-      :stats="stats"
+      :stats="stats ? {
+        ...stats,
+        attendanceRate: stats.recentEventAttendance / (stats.totalMembers || 1) * 100,
+        recentEventDate: stats.recentEventDate || undefined
+      } : null"
       :loading="loading"
       :error="error"
       @retry="refreshData"
@@ -31,7 +35,10 @@
     <v-row class="mt-6">
       <v-col cols="12" md="8">
         <RecentEvents
-          :events="events"
+          :events="events.map(event => ({
+            ...event,
+            event_id: event.id.toString()
+          }))"
           :loading="loading"
           :error="error"
           @retry="refreshData"
@@ -59,6 +66,35 @@ import AttendanceSummary from '@/components/dashboard/AttendanceSummary.vue'
 const store = useDashboardStore()
 
 const { stats, events, summary, loading, error } = store
+
+interface DashboardStats {
+  totalMembers: number;
+  activeMembers: number;
+  growthPercentage: number;
+  totalEvents: number;
+  eventsThisMonth: number;
+  upcomingEvents: number;
+  totalAttendance: number;
+  recentEventAttendance: number;
+  attendanceRate: number;
+  recentEventDate?: string;
+  recentEventMaleAttendance: number;
+  recentEventFemaleAttendance: number;
+  recentEventName?: string;
+}
+
+interface Event {
+  id: number;
+  event_id: string;
+  event_name: string;
+  event_date: string;
+  location: string;
+  total_attendance: number;
+  male_attendance: number;
+  female_attendance: number;
+  male_percentage: number;
+  female_percentage: number;
+}
 
 const refreshData = async () => {
   try {

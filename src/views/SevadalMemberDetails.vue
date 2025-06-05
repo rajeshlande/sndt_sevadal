@@ -275,6 +275,39 @@ const checkUserRole = async () => {
   }
 }
 
+const isMember = (data: unknown): data is Member => {
+  if (!data || typeof data !== 'object') return false
+  const member = data as Member
+  return (
+    typeof member.id === 'string' &&
+    typeof member.full_name === 'string' &&
+    typeof member.created_at === 'string' &&
+    typeof member.updated_at === 'string' &&
+    typeof member.status === 'string'
+  )
+}
+
+const loadMemberDetails = async (id: string) => {
+  try {
+    const { data: foundMember, error } = await supabase
+      .from('sevadal_members')
+      .select('*')
+      .eq('id', id)
+      .single()
+
+    if (error) throw error
+
+    if (foundMember && isMember(foundMember)) {
+      member.value = foundMember
+    } else {
+      member.value = null
+    }
+  } catch (err) {
+    console.error('Error loading member details:', err)
+    // Handle error appropriately
+  }
+}
+
 // Get member details using the ID
 onMounted(async () => {
   try {
@@ -286,14 +319,7 @@ onMounted(async () => {
 
     const memberId = route.params.id as string
     await store.fetchMembers() // Ensure we have the latest data
-    const foundMember = store.members.find(m => m.id === memberId)
-    
-    if (foundMember) {
-      member.value = foundMember
-    } else {
-      showError('Member not found')
-      router.push('/sevadal-members')
-    }
+    await loadMemberDetails(memberId)
   } catch (error) {
     console.error('Error loading member details:', error)
     showError('Failed to load member details')

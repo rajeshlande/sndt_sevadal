@@ -69,13 +69,13 @@ const getStatusColor = (status: string) => {
   }
 }
 
-const formatDate = (dateString: string | undefined) => {
-  if (!dateString) return ''
-  return new Date(dateString).toLocaleDateString('en-IN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  })
+const formatDate = (date: string | undefined | null): string => {
+  if (!date) return 'N/A'
+  try {
+    return new Date(date).toLocaleDateString()
+  } catch {
+    return 'N/A'
+  }
 }
 
 const deleteMember = async (id: string) => {
@@ -258,7 +258,7 @@ onMounted(async () => {
               </template>
 
               <template v-slot:item.date_of_birth="{ item }">
-                {{ formatDate(item?.date_of_birth) || 'N/A' }}
+                {{ formatDate(item?.date_of_birth as string | undefined) }}
               </template>
 
               <template v-slot:item.status="{ item }">
