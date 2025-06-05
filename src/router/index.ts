@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import AppLayout from '../components/layout/AppLayout.vue'
+import Profile from '../views/Profile.vue'
 
 // Error handling for dynamic imports
 const handleImportError = (error: any, componentName: string) => {
@@ -57,7 +58,8 @@ const routes: Array<RouteRecordRaw> = [
       {
         path: 'profile',
         name: 'profile',
-        component: () => import('../views/Profile.vue')
+        component: Profile,
+        meta: { requiresAuth: true }
       },
       {
         path: 'about',

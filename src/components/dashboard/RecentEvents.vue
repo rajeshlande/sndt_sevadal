@@ -81,15 +81,15 @@
 
         <template #item.actions="{ item }">
           <div class="d-flex gap-2">
-            <v-btn
-              variant="text"
-              color="primary"
-              size="small"
-              :to="`/events/${item.id}`"
+          <v-btn
+            variant="text"
+            color="primary"
+            size="small"
+            :to="`/events/${item.id}`"
               class="me-2"
-            >
-              <v-icon icon="mdi-eye" />
-            </v-btn>
+          >
+            <v-icon icon="mdi-eye" />
+          </v-btn>
             <v-btn
               variant="text"
               color="primary"

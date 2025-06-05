@@ -49,7 +49,7 @@ export const useAuthStore = defineStore('auth', () => {
 
         if (profileError) throw profileError
         if (profileData && isUserProfile(profileData)) {
-          profile.value = profileData
+        profile.value = profileData
         } else {
           profile.value = null
         }
