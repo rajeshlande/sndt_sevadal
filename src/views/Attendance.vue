@@ -87,7 +87,8 @@
           :loading="loading"
           :event-id="selectedEventId as string"
           :event-date="selectedEvent.event_date"
-          @save="saveAttendance"
+          @save="handleSave"
+          @error="handleError"
         />
       </v-col>
     </v-row>
@@ -114,15 +115,6 @@
         </v-card>
       </v-col>
     </v-row>
-
-    <!-- Snackbar for Feedback -->
-    <v-snackbar
-      v-model="snackbar.show"
-      :color="snackbar.color"
-      :timeout="3000"
-    >
-      {{ snackbar.text }}
-    </v-snackbar>
   </v-container>
 </template>
 
@@ -130,29 +122,28 @@
 import { ref, computed } from 'vue'
 import { useAttendanceStore } from '@/stores/attendance'
 import { useEventsStore } from '@/stores/events'
+import { useMessageStore } from '@/stores/message'
 import { formatEventDate, getEventCategory, compareDatesIST } from '@/utils/dateUtils'
 import type { Event } from '@/types/event'
-import type { AttendanceWithMember, CreateAttendance } from '@/stores/attendance'
+import type { AttendanceWithMember, CreateAttendance, AttendanceResponse } from '@/stores/attendance'
 import AttendanceList from '@/components/attendance/AttendanceList.vue'
+import { supabase } from '@/lib/supabase'
 
 // Stores
 const attendanceStore = useAttendanceStore()
 const eventStore = useEventsStore()
+const messageStore = useMessageStore()
 
 // State
 const selectedEventId = ref<string | null>(null)
 const selectedEvent = ref<Event | null>(null)
 const eventRemarks = ref('')
 const dataLoaded = ref(false)
-const snackbar = ref({
-  show: false,
-  text: '',
-  color: 'success'
-})
 
 // Computed
 const loading = computed(() => attendanceStore.loading || eventStore.loading)
 const events = computed(() => eventStore.events)
+const attendanceMembers = computed(() => attendanceStore.attendances)
 
 // Categorize and sort events
 const categorizedEvents = computed(() => {
@@ -203,8 +194,6 @@ const groupedEventItems = computed(() => {
   return items
 })
 
-const attendanceMembers = computed(() => attendanceStore.attendances)
-
 // Methods
 const handleEventSelect = async (eventId: string | null) => {
   console.log('Selected event ID:', eventId)
@@ -224,10 +213,19 @@ const handleEventSelect = async (eventId: string | null) => {
 
   selectedEvent.value = event
   selectedEventId.value = eventId
-  attendanceStore.selectedEvent = event
+  attendanceStore.setSelectedEvent(event)
   eventRemarks.value = '' // Reset remarks when event changes
-  await attendanceStore.fetchAttendances()
-  dataLoaded.value = true
+  
+  try {
+    const response = await attendanceStore.fetchAttendances()
+    if (!response.success) {
+      messageStore.showMessage(response.message || 'Failed to fetch attendance data', 'error')
+    }
+    dataLoaded.value = true
+  } catch (error) {
+    console.error('Error fetching attendance:', error)
+    messageStore.showMessage('Failed to fetch attendance data', 'error')
+  }
 }
 
 const handleRemarksChange = () => {
@@ -241,50 +239,51 @@ const handleRemarksChange = () => {
   }
 }
 
-const saveAttendance = async (updates: AttendanceWithMember[]) => {
-  if (!selectedEvent.value) {
-    console.error('No event selected')
-    return {
-      success: false,
-      message: 'No event selected'
+const handleSave = async (result: SaveResult) => {
+  if (result.success) {
+    let message = result.message || 'Attendance saved successfully'
+    if (result.newRecords || result.existingRecords) {
+      message = `Attendance saved successfully: ${result.newRecords || 0} new records created, ${result.existingRecords || 0} records updated`
     }
+    messageStore.showMessage(message, 'success')
+    // Refresh the attendance list
+    await attendanceStore.fetchAttendances()
+  } else {
+    messageStore.showMessage(result.message || 'Failed to save attendance', 'error')
+  }
+}
+
+const handleError = (message: string) => {
+  messageStore.showMessage(message, 'error')
+}
+
+const fetchAttendance = async () => {
+  if (!selectedEventId.value) {
+    console.warn('No event selected')
+    return
   }
 
   try {
-    const result = await attendanceStore.saveAttendance(updates)
-    
-    // Only show message if we have a result
-    if (result) {
-      const newRecords = result.newRecords ?? 0
-      const existingRecords = result.existingRecords ?? 0
-      const totalRecords = result.totalRecords ?? 0
-
-      const message = result.success 
-        ? `Successfully ${newRecords > 0 ? 'created' : ''}${newRecords > 0 && existingRecords > 0 ? ' and ' : ''}${existingRecords > 0 ? 'updated' : ''} ${totalRecords} attendance record${totalRecords > 1 ? 's' : ''}`
-        : result.message
-
-      snackbar.value = {
-        show: true,
-        text: message,
-        color: result.success ? 'success' : 'error'
-      }
+    const result = await attendanceStore.fetchAttendances()
+    if (result.success && result.data) {
+      attendanceStore.setAttendances(result.data)
+    } else {
+      console.error('Error fetching attendance data:', result?.message)
+      messageStore.showMessage(result?.message || 'Failed to fetch attendance data', 'error')
     }
-
-    return result
-  } catch (err) {
-    console.error('Error saving attendance:', err)
-    const errorMessage = err instanceof Error ? err.message : 'Failed to save attendance'
-    
-    snackbar.value = {
-      show: true,
-      text: errorMessage,
-      color: 'error'
-    }
-
-    return {
-      success: false,
-      message: errorMessage
-    }
+  } catch (error) {
+    console.error('Error in fetchAttendance:', error)
+    messageStore.showMessage('Failed to fetch attendance data', 'error')
   }
+}
+
+interface SaveResult {
+  success: boolean
+  message: string
+  error?: any
+  newRecords?: number
+  existingRecords?: number
+  totalRecords?: number
+  invalidRecords?: any[]
 }
 </script>

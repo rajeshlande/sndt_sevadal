@@ -158,6 +158,11 @@ const getAttendanceColor = (percentage: number) => {
 }
 
 const viewAttendanceReport = (event: Event) => {
+  if (!event.event_id) {
+    console.error('Invalid event_id:', event)
+    return
+  }
+  console.log('Navigating to event attendance report for event:', event)
   router.push({
     path: '/event-attendance-report',
     query: { event_id: event.event_id }

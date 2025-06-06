@@ -45,11 +45,54 @@
             label="Location"
           />
 
+          <v-select
+            v-model="formData.category"
+            label="Category"
+            :items="[
+              { title: 'Satsang', value: 'Satsang' },
+              { title: 'Sevadal Training Camp', value: 'Sevadal Training Camp' },
+              { title: 'Samagam', value: 'Samagam' },
+              { title: 'Blood Donation Camp', value: 'Blood Donation Camp' },
+              { title: 'Swatchata Abhiyan', value: 'Swatchata Abhiyan' },
+              { title: 'Other', value: 'other' }
+            ]"
+            item-title="title"
+            item-value="value"
+            required
+          />
+
           <v-textarea
             v-model="formData.remarks"
             label="Remarks"
             rows="3"
           />
+
+          <!-- Additional fields for edit mode -->
+          <template v-if="isEditing">
+            <v-divider class="my-4"></v-divider>
+            <div class="text-subtitle-1 mb-2">Additional Information</div>
+            
+            <v-text-field
+              v-model="formData.created_by"
+              label="Created By"
+              readonly
+              variant="outlined"
+            />
+
+            <v-text-field
+              v-model="formData.created_at"
+              label="Created At"
+              readonly
+              variant="outlined"
+            />
+
+            <v-text-field
+              v-model="formData.updated_at"
+              label="Last Updated"
+              readonly
+              variant="outlined"
+            />
+          </template>
         </v-form>
       </v-card-text>
 
@@ -76,13 +119,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import { useEventsStore } from '@/stores/events'
 import { formatDateForInput } from '@/utils/dateUtils'
+import type { EventWithMetadata } from '@/types/event'
 
 const props = defineProps<{
   isEditing?: boolean
-  eventData?: any
+  eventData?: EventWithMetadata
 }>()
 
 const emit = defineEmits<{
@@ -101,8 +145,14 @@ const formData = reactive({
   event_name: props.eventData?.event_name || '',
   event_date: props.eventData?.event_date ? formatDateForInput(props.eventData.event_date) : '',
   location: props.eventData?.location || '',
-  remarks: props.eventData?.remarks || ''
+  remarks: props.eventData?.remarks || '',
+  category: props.eventData?.category || 'other',
+  created_by: props.eventData?.created_by || '',
+  created_at: props.eventData?.created_at || '',
+  updated_at: props.eventData?.updated_at || ''
 })
+
+const isEditing = computed(() => !!props.eventData)
 
 const handleSubmit = async () => {
   if (!form.value?.validate()) return

@@ -72,6 +72,17 @@ interface SevadalMember {
   unit_id: string | null
 }
 
+export interface AttendanceResponse {
+  success: boolean
+  data?: AttendanceWithMember[]
+  message?: string
+  error?: Error
+  newRecords?: number
+  existingRecords?: number
+  totalRecords?: number
+  invalidRecords?: any[]
+}
+
 export const useAttendanceStore = defineStore('attendance', () => {
   const records = ref<AttendanceRecord[]>([])
   const loading = ref(false)
@@ -81,6 +92,15 @@ export const useAttendanceStore = defineStore('attendance', () => {
   const genderFilter = ref<string | null>(null)
   const selectedEvent = ref<Event | null>(null)
   const attendances = ref<AttendanceWithMember[]>([])
+  const editedItems = ref<Set<string>>(new Set())
+
+  const setSelectedEvent = (event: Event | null) => {
+    selectedEvent.value = event
+  }
+
+  const setAttendances = (data: AttendanceWithMember[]) => {
+    attendances.value = data
+  }
 
   // Fetch attendance records
   const fetchAttendanceRecords = async () => {
@@ -126,11 +146,14 @@ export const useAttendanceStore = defineStore('attendance', () => {
   }
 
   // Fetch all members and their attendance for the selected event
-  const fetchAttendances = async () => {
+  const fetchAttendances = async (): Promise<AttendanceResponse> => {
     if (!selectedEvent.value?.event_id) {
       console.error('No event selected or event_id is missing')
-      error.value = 'Please select an event first'
-      return
+      return {
+        success: false,
+        message: 'Please select an event first',
+        error: new Error('No event selected')
+      }
     }
 
     loading.value = true
@@ -173,7 +196,7 @@ export const useAttendanceStore = defineStore('attendance', () => {
       console.log('Fetched attendance records:', attendanceRecords)
 
       // Map members to attendance records
-      attendances.value = (members as SevadalMember[]).map(member => {
+      const mappedAttendances = (members as SevadalMember[]).map(member => {
         const existingRecord = (attendanceRecords as unknown as DatabaseAttendance[]).find(
           record => record.member_id === member.id
         )
@@ -199,11 +222,23 @@ export const useAttendanceStore = defineStore('attendance', () => {
         }
       })
 
-      console.log('Mapped attendances:', attendances.value)
+      // Update the store's state
+      attendances.value = mappedAttendances
+      console.log('Mapped attendances:', mappedAttendances)
+
+      return {
+        success: true,
+        data: mappedAttendances
+      }
     } catch (err) {
       console.error('Error fetching attendances:', err)
       error.value = err instanceof Error ? err.message : 'Failed to fetch attendances'
       attendances.value = []
+      return {
+        success: false,
+        message: error.value,
+        error: err instanceof Error ? err : new Error('Failed to fetch attendances')
+      }
     } finally {
       loading.value = false
     }
@@ -211,7 +246,7 @@ export const useAttendanceStore = defineStore('attendance', () => {
 
   // Save attendance records
   const saveAttendance = async (updates: AttendanceWithMember[]) => {
-      loading.value = true
+    loading.value = true
     error.value = null
     try {
       if (!selectedEvent.value) {
@@ -227,6 +262,16 @@ export const useAttendanceStore = defineStore('attendance', () => {
       
       // Debug logging
       console.log('Updates to save:', updates)
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        return {
+          success: false,
+          message: 'User not authenticated',
+          error: new Error('User not authenticated')
+        }
+      }
 
       // Validate all required fields
       const validRecords = updates.filter(r => 
@@ -260,6 +305,9 @@ export const useAttendanceStore = defineStore('attendance', () => {
       console.log('New records:', newRecords)
       console.log('Existing records:', existingRecords)
 
+      let hasError = false
+      let errorMessage = ''
+
       // Handle new records
       if (newRecords.length > 0) {
         const recordsToInsert = newRecords.map(record => ({
@@ -270,7 +318,8 @@ export const useAttendanceStore = defineStore('attendance', () => {
           attendance_date: event.event_date,
           remarks: record.remarks || null,
           created_at: now,
-          marked_by: record.marked_by || null
+          marked_by: user.id,
+          updated_by: user.id
         }))
 
         const { error: insertError } = await supabase
@@ -279,16 +328,13 @@ export const useAttendanceStore = defineStore('attendance', () => {
 
         if (insertError) {
           console.error('Error inserting records:', insertError)
-          return {
-            success: false,
-            message: 'Failed to create attendance records',
-            error: insertError
-          }
+          hasError = true
+          errorMessage = 'Failed to create attendance records'
         }
-    }
+      }
 
       // Handle existing records
-      if (existingRecords.length > 0) {
+      if (existingRecords.length > 0 && !hasError) {
         const recordsToUpdate = existingRecords.map(record => ({
           id: record.id,
           member_id: record.member_id,
@@ -297,21 +343,25 @@ export const useAttendanceStore = defineStore('attendance', () => {
           attendance_time: record.attendance_status === 'Absent' ? null : record.attendance_time,
           attendance_date: event.event_date,
           updated_at: now,
-          updated_by: record.updated_by || null,
+          updated_by: user.id,
           remarks: record.remarks || null
         }))
 
-            const { error: updateError } = await supabase
-              .from('sevadal_attendance')
+        const { error: updateError } = await supabase
+          .from('sevadal_attendance')
           .upsert(recordsToUpdate)
-            
+          
         if (updateError) {
           console.error('Error updating records:', updateError)
-          return {
-            success: false,
-            message: 'Failed to update attendance records',
-            error: updateError
-          }
+          hasError = true
+          errorMessage = 'Failed to update attendance records'
+        }
+      }
+      
+      if (hasError) {
+        return {
+          success: false,
+          message: errorMessage
         }
       }
       
@@ -389,11 +439,11 @@ export const useAttendanceStore = defineStore('attendance', () => {
     dateFilter,
     statusFilter,
     genderFilter,
-    uniqueDates,
-    uniqueStatuses,
-    uniqueGenders,
     selectedEvent,
     attendances,
+    editedItems,
+    setSelectedEvent,
+    setAttendances,
     fetchAttendanceRecords,
     fetchAttendances,
     saveAttendance,

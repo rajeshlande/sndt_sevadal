@@ -35,10 +35,7 @@
     <v-row class="mt-6">
       <v-col cols="12" md="8">
         <RecentEvents
-          :events="events.map(event => ({
-            ...event,
-            event_id: event.id.toString()
-          }))"
+          :events="events"
           :loading="loading"
           :error="error"
           @retry="refreshData"
@@ -57,15 +54,66 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDashboardStore } from '@/stores/dashboard'
 import DashboardStats from '@/components/dashboard/DashboardStats.vue'
 import RecentEvents from '@/components/dashboard/RecentEvents.vue'
 import AttendanceSummary from '@/components/dashboard/AttendanceSummary.vue'
+import { storeToRefs } from 'pinia'
 
 const store = useDashboardStore()
+const loading = ref(false)
+const error = ref<string | null>(null)
 
-const { stats, events, summary, loading, error } = store
+// Watch for store state changes
+watch(() => store.stats, (newStats) => {
+  console.log('Dashboard stats updated:', newStats)
+}, { deep: true })
+
+watch(() => store.events, (newEvents) => {
+  console.log('Recent events updated:', newEvents)
+}, { deep: true })
+
+watch(() => store.summary, (newSummary) => {
+  console.log('Attendance summary updated:', newSummary)
+}, { deep: true })
+
+const refreshData = async () => {
+  try {
+    loading.value = true
+    error.value = null
+    console.log('Refreshing dashboard data...')
+    const result = await store.refreshAll()
+    console.log('Dashboard data refreshed successfully:', result)
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : 'An error occurred'
+    console.error('Error refreshing dashboard:', err)
+  } finally {
+    loading.value = false
+  }
+}
+
+// Single onMounted hook to handle both initial data fetch and auto-refresh setup
+onMounted(async () => {
+  console.log('Dashboard mounted, fetching initial data...')
+  
+  // Reset store state and fetch initial data
+  store.resetStore()
+  await refreshData()
+  
+  // Set up auto-refresh interval
+  console.log('Setting up auto-refresh interval...')
+  const interval = window.setInterval(refreshData, 5 * 60 * 1000)
+  
+  // Clean up interval on unmount
+  onUnmounted(() => {
+    console.log('Cleaning up auto-refresh interval...')
+    clearInterval(interval)
+  })
+})
+
+// Expose store state to template
+const { stats, events, summary } = storeToRefs(store)
 
 interface DashboardStats {
   totalMembers: number;
@@ -95,25 +143,6 @@ interface Event {
   male_percentage: number;
   female_percentage: number;
 }
-
-const refreshData = async () => {
-  try {
-    console.log('Refreshing dashboard data...')
-    await Promise.all([
-      store.fetchDashboardStats(),
-      store.fetchRecentEvents(),
-      store.fetchAttendanceSummary()
-    ])
-    console.log('Dashboard data refreshed successfully')
-  } catch (err) {
-    console.error('Error refreshing dashboard data:', err)
-  }
-}
-
-onMounted(() => {
-  console.log('Dashboard mounted, fetching initial data...')
-  refreshData()
-})
 </script>
 
 <style lang="scss" scoped>

@@ -34,9 +34,7 @@
                 <div class="mb-4">
                   <h3 class="text-subtitle-1 font-weight-bold mb-2">Mission</h3>
                   <p class="text-body-1">
-                    Sevadal is dedicated to fostering a culture of selfless service and community development. 
-                    Our mission is to empower individuals to make a positive impact in their communities through 
-                    various social initiatives and volunteer programs.
+                    Nirankari Sevadal Kamothe unit 1853.
                   </p>
                 </div>
               </v-col>
@@ -44,8 +42,7 @@
                 <div>
                   <h3 class="text-subtitle-1 font-weight-bold mb-2">Vision</h3>
                   <p class="text-body-1">
-                    We envision a world where every individual has the opportunity to contribute to society 
-                    and where communities thrive through collective action and mutual support.
+                    seva.
                   </p>
                 </div>
               </v-col>
@@ -117,7 +114,7 @@
                     color="primary"
                     class="mb-2"
                   ></v-icon>
-                  <div class="text-h4 font-weight-bold text-primary mb-2">500+</div>
+                  <div class="text-h4 font-weight-bold text-primary mb-2">120+</div>
                   <div class="text-subtitle-1">Active Volunteers</div>
                 </div>
               </v-col>
@@ -141,7 +138,7 @@
                     color="primary"
                     class="mb-2"
                   ></v-icon>
-                  <div class="text-h4 font-weight-bold text-primary mb-2">1000+</div>
+                  <div class="text-h4 font-weight-bold text-primary mb-2">100+</div>
                   <div class="text-subtitle-1">Events Organized</div>
                 </div>
               </v-col>
@@ -159,9 +156,7 @@
             <v-row>
               <v-col cols="12" md="8">
                 <p class="text-body-1 mb-4">
-                  Become a part of our growing community of volunteers and make a difference in your local area. 
-                  Whether you're interested in education, healthcare, environmental conservation, or community 
-                  development, there's a place for you in Sevadal.
+                  Become a part of Sevadal.
                 </p>
                 <v-btn
                   color="primary"
@@ -188,6 +183,18 @@
 
       <!-- Sidebar -->
       <v-col cols="12" md="4">
+        <!-- App Version Card -->
+        <v-card elevation="2" class="mb-4">
+          <v-card-title class="text-h6">
+            <v-icon icon="mdi-information" class="me-2"></v-icon>
+            App Version
+          </v-card-title>
+          <v-card-text>
+            <div class="text-body-1">
+              Version: <strong>{{ appVersion }}</strong>
+            </div>
+          </v-card-text>
+        </v-card>
         <!-- Quick Links Card -->
         <v-card elevation="2" class="mb-4">
           <v-card-title class="text-h6">
@@ -253,8 +260,8 @@
                 </template>
                 <v-list-item-title>Address</v-list-item-title>
                 <v-list-item-subtitle>
-                  123 Sevadal Street<br>
-                  Mumbai, Maharashtra<br>
+                  Kamothe, Navi Mumbai,<br>
+                  Maharashtra<br>
                   India - 400001
                 </v-list-item-subtitle>
               </v-list-item>
@@ -263,7 +270,7 @@
                   <v-icon icon="mdi-phone" color="primary"></v-icon>
                 </template>
                 <v-list-item-title>Phone</v-list-item-title>
-                <v-list-item-subtitle>+91 123 456 7890</v-list-item-subtitle>
+                <v-list-item-subtitle>+91 9594883384</v-list-item-subtitle>
               </v-list-item>
               <v-list-item>
                 <template v-slot:prepend>
@@ -317,7 +324,10 @@
 </template>
 
 <script setup lang="ts">
-// No additional script needed for this view
+// Get app version from Vite's environment variable
+import { computed } from 'vue'
+
+const appVersion = computed(() => import.meta.env.VITE_APP_VERSION || '0.0.1')
 </script>
 
 <style scoped>

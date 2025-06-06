@@ -13,6 +13,7 @@ type DatabaseEvent = {
   created_at: string | null
   updated_at: string | null
   remarks: string | null
+  category: string | null
 }
 
 // Helper function to calculate event status
@@ -133,56 +134,49 @@ export const useEventsStore = defineStore('events', () => {
   }
 
   // Create a new event
-  const createEvent = async (event: CreateEvent) => {
-    loading.value = true
-    error.value = null
+  const createEvent = async (eventData: CreateEvent) => {
     try {
-      const { data, error: createError } = await supabase
+      loading.value = true
+      const { data, error } = await supabase
         .from('events')
-        .insert([event as unknown as Record<string, unknown>])
+        .insert([
+          {
+            event_name: eventData.event_name,
+            event_date: eventData.event_date,
+            location: eventData.location,
+            remarks: eventData.remarks,
+            category: eventData.category || 'other'
+          }
+        ])
         .select()
         .single()
 
-      if (createError) throw createError
-
-      if (data) {
-        const newEvent = createEventWithMetadata(data as DatabaseEvent)
-        events.value.push(newEvent)
-      }
-    } catch (err) {
-      console.error('Error creating event:', err)
-      error.value = err instanceof Error ? err.message : 'Failed to create event'
-      throw err
+      if (error) throw error
+      return data
     } finally {
       loading.value = false
     }
   }
 
   // Update an existing event
-  const updateEvent = async (eventId: string, updates: Partial<CreateEvent>) => {
-    loading.value = true
-    error.value = null
+  const updateEvent = async (eventId: string, eventData: Partial<CreateEvent>) => {
     try {
-      const { data, error: updateError } = await supabase
+      loading.value = true
+      const { data, error } = await supabase
         .from('events')
-        .update(updates as unknown as Record<string, unknown>)
+        .update({
+          event_name: eventData.event_name,
+          event_date: eventData.event_date,
+          location: eventData.location,
+          remarks: eventData.remarks,
+          category: eventData.category
+        })
         .eq('event_id', eventId)
         .select()
         .single()
 
-      if (updateError) throw updateError
-
-      if (data) {
-        const index = events.value.findIndex(e => e.event_id === eventId)
-        if (index !== -1) {
-          const updatedEvent = createEventWithMetadata(data as DatabaseEvent)
-          events.value[index] = updatedEvent
-        }
-      }
-    } catch (err) {
-      console.error('Error updating event:', err)
-      error.value = err instanceof Error ? err.message : 'Failed to update event'
-      throw err
+      if (error) throw error
+      return data
     } finally {
       loading.value = false
     }

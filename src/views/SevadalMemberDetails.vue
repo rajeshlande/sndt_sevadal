@@ -1,7 +1,7 @@
 <template>
   <v-container fluid class="pa-4">
     <!-- Unauthorized Message -->
-    <v-card v-if="!canEdit && !loading" class="mb-4">
+    <v-card v-if="!canView && !loading" class="mb-4">
       <v-card-text class="text-center">
         <v-icon
           icon="mdi-shield-lock"
@@ -11,19 +11,19 @@
         ></v-icon>
         <h2 class="text-h5 mb-2">Access Restricted</h2>
         <p class="text-body-1 mb-4">
-          You don't have permission to view member details. Please contact your Sevadal Adhikari for access.
+          Please log in to view member details.
         </p>
         <v-btn
           color="primary"
-          @click="$router.push('/sevadal-members')"
+          @click="$router.push('/login')"
         >
-          Return to Members List
+          Go to Login
         </v-btn>
       </v-card-text>
     </v-card>
 
     <!-- Member Details Card -->
-    <v-card v-if="!loading && canEdit">
+    <v-card v-if="!loading && canView">
       <v-card-title class="d-flex justify-space-between align-center">
         <span class="text-h5">Member Details</span>
         <v-spacer></v-spacer>
@@ -230,6 +230,7 @@ const authStore = useAuthStore()
 const member = ref<Member | null>(null)
 const loading = ref(true)
 const canEdit = ref(false)
+const canView = ref(false)
 const snackbar = ref({
   show: false,
   text: '',
@@ -244,7 +245,7 @@ const showError = (message: string) => {
   }
 }
 
-const checkUserRole = async () => {
+const checkUserPermissions = async () => {
   try {
     const user = authStore.user
     if (!user?.id) {
@@ -260,16 +261,17 @@ const checkUserRole = async () => {
 
     if (error) throw error
 
+    // All authenticated users can view
+    canView.value = true
+
+    // Only admin and sevadal_adhikari can edit
     const allowedRoles = ['admin', 'sevadal_adhikari']
     const userRole = userData?.role as string
-    if (!userRole || !allowedRoles.includes(userRole)) {
-      canEdit.value = false
-      return false
-    }
-    canEdit.value = true
+    canEdit.value = Boolean(userRole && allowedRoles.includes(userRole))
+    
     return true
   } catch (error) {
-    console.error('Error checking user role:', error)
+    console.error('Error checking user permissions:', error)
     showError('Failed to verify permissions')
     return false
   }
@@ -311,8 +313,9 @@ const loadMemberDetails = async (id: string) => {
 // Get member details using the ID
 onMounted(async () => {
   try {
-    await checkUserRole()
-    if (!canEdit.value) {
+    // First check if user has permission to view
+    const hasPermission = await checkUserPermissions()
+    if (!hasPermission) {
       loading.value = false
       return
     }

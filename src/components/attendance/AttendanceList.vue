@@ -184,8 +184,19 @@ const props = defineProps<{
   eventDate: string
 }>()
 
+interface SaveResult {
+  success: boolean
+  message: string
+  error?: any
+  newRecords?: number
+  existingRecords?: number
+  totalRecords?: number
+  invalidRecords?: any[]
+}
+
 const emit = defineEmits<{
-  (e: 'save', records: AttendanceWithMember[]): Promise<{ success: boolean; message: string; error?: any }>
+  (e: 'save', result: SaveResult): void
+  (e: 'error', message: string): void
 }>()
 
 const store = useAttendanceStore()
@@ -198,6 +209,7 @@ const editedItems = ref<AttendanceWithMember[]>([])
 const snackbar = ref(false)
 const snackbarMessage = ref('')
 const snackbarColor = ref<'success' | 'error'>('success')
+const loading = ref(false)
 
 // Watch for gender filter changes
 watch(genderFilter, async (newValue) => {
@@ -269,66 +281,53 @@ const getStatusColor = (status: string) => {
   }
 }
 
-const handleStatusChange = (member: AttendanceWithMember) => {
-  console.log('Status changed for member:', {
-    member_id: member.member_id,
-    full_name: member.full_name,
-    new_status: member.attendance_status
-  })
+const handleStatusChange = (item: AttendanceWithMember) => {
+  const existingIndex = editedItems.value.findIndex(
+    edited => edited.member_id === item.member_id
+  )
 
-  // Update the member's status in the original array
-  const originalMember = props.members.find(m => m.member_id === member.member_id)
-  if (originalMember) {
-    originalMember.attendance_status = member.attendance_status
-    originalMember.event_status = member.attendance_status
-    originalMember.attendance_time = member.attendance_status === 'Absent' ? null : member.attendance_time || formatTime(new Date())
-  }
-
-  // Update in editedItems
-  const existingIndex = editedItems.value.findIndex(item => item.member_id === member.member_id)
-  const updatedMember = {
-    ...member,
-    is_modified: true,
-    attendance_status: member.attendance_status || 'Absent',
-    attendance_date: props.eventDate,
+  // Ensure all required fields are set
+  const updatedItem = {
+    ...item,
+    member_id: item.member_id,
     event_id: props.eventId,
-    attendance_time: member.attendance_status === 'Absent' ? null : member.attendance_time || formatTime(new Date()),
-    remarks: member.remarks || null
+    attendance_date: props.eventDate,
+    attendance_status: item.attendance_status || 'Absent',
+    attendance_time: item.attendance_status === 'Absent' ? null : item.attendance_time || formatTime(new Date()),
+    remarks: item.remarks || null
   }
 
   if (existingIndex === -1) {
-    editedItems.value.push(updatedMember)
+    editedItems.value.push(updatedItem)
   } else {
-    editedItems.value[existingIndex] = updatedMember
+    editedItems.value[existingIndex] = updatedItem
   }
 }
 
-const handleTimeChange = (member: AttendanceWithMember) => {
-  console.log('Time changed for member:', {
-    member_id: member.member_id,
-    full_name: member.full_name,
-    new_time: member.attendance_time
-  })
+const handleTimeChange = (item: AttendanceWithMember) => {
+  const existingIndex = editedItems.value.findIndex(
+    edited => edited.member_id === item.member_id
+  )
 
-  const existingIndex = editedItems.value.findIndex(item => item.member_id === member.member_id)
-  const updatedMember = {
-    ...member,
-    is_modified: true,
-    attendance_status: member.attendance_status || 'Absent',
-    attendance_date: props.eventDate,
+  // Ensure all required fields are set
+  const updatedItem = {
+    ...item,
+    member_id: item.member_id,
     event_id: props.eventId,
-    attendance_time: member.attendance_status === 'Absent' ? null : member.attendance_time ? formatTime(member.attendance_time) : formatTime(new Date()),
-    remarks: member.remarks || null
+    attendance_date: props.eventDate,
+    attendance_status: item.attendance_status || 'Present',
+    attendance_time: item.attendance_time || formatTime(new Date()),
+    remarks: item.remarks || null
   }
 
   if (existingIndex === -1) {
-    editedItems.value.push(updatedMember)
+    editedItems.value.push(updatedItem)
   } else {
-    editedItems.value[existingIndex] = updatedMember
+    editedItems.value[existingIndex] = updatedItem
   }
 }
 
-// Helper function to format time
+// Add formatTime helper function
 const formatTime = (time: string | Date): string => {
   if (typeof time === 'string') {
     // If it's already in HH:mm format, convert to HH:mm:ss
@@ -347,52 +346,70 @@ const formatTime = (time: string | Date): string => {
   })
 }
 
+// Add type guard for attendance status
+const isAbsent = (status: string): boolean => status === 'Absent'
+
 const handleSave = async () => {
   if (!hasChanges.value) return
 
-  const validation = validateRecords(editedItems.value)
-  if (!validation.isValid) {
-    snackbarMessage.value = validation.message || 'Validation failed'
-    snackbarColor.value = 'error'
-    snackbar.value = true
-    return
-  }
-
-  console.log('Saving changes:', validation.records)
   try {
-    const result = await emit('save', validation.records)
-    if (result?.success) {
+    loading.value = true
+    const recordsToSave = editedItems.value.map(item => ({
+      ...item,
+      attendance_date: props.eventDate
+    }))
+
+    const result = await store.saveAttendance(recordsToSave)
+    emit('save', result)
+    
+    if (result.success) {
       editedItems.value = []
     }
   } catch (err) {
     console.error('Error saving attendance:', err)
-    snackbarMessage.value = err instanceof Error ? err.message : 'Failed to save attendance'
-    snackbarColor.value = 'error'
-    snackbar.value = true
+    emit('error', err instanceof Error ? err.message : 'Failed to save attendance')
+  } finally {
+    loading.value = false
   }
 }
 
+// Update validateRecords function
 const validateRecords = (records: AttendanceWithMember[]) => {
-  const validRecords = records.filter(item => 
+  const validRecords = records.filter(item => {
+    // Check all required fields
+    const hasRequiredFields = 
     item.member_id && 
-    item.attendance_status && 
+      item.event_id && 
     item.attendance_date && 
-    item.event_id &&
-    (item.attendance_status === 'Absent' || item.attendance_time)
-  )
+      item.attendance_status
+
+    // Check time for non-absent status
+    const hasValidTime = 
+      isAbsent(item.attendance_status) || 
+      (!isAbsent(item.attendance_status) && item.attendance_time)
+
+    return hasRequiredFields && hasValidTime
+  })
 
   if (validRecords.length !== records.length) {
-    const invalidRecords = records.filter(item => 
-      !item.member_id || 
-      !item.attendance_status || 
-      !item.attendance_date || 
-      !item.event_id ||
-      (item.attendance_status !== 'Absent' && !item.attendance_time)
-    )
+    const invalidRecords = records.filter(item => {
+      const missingFields = []
+      if (!item.member_id) missingFields.push('member_id')
+      if (!item.event_id) missingFields.push('event_id')
+      if (!item.attendance_date) missingFields.push('attendance_date')
+      if (!item.attendance_status) missingFields.push('attendance_status')
+      if (!isAbsent(item.attendance_status) && !item.attendance_time) {
+        missingFields.push('attendance_time')
+      }
+      return missingFields.length > 0
+    })
+
     console.error('Invalid records found:', invalidRecords)
     return {
       isValid: false,
-      message: `Please ensure all required fields are filled for ${records.length - validRecords.length} records`,
+      message: `Please ensure all required fields are filled. Missing fields: ${invalidRecords.map(r => 
+        `Member ${r.member_id}: ${!isAbsent(r.attendance_status) && !r.attendance_time ? 'time' : ''}`
+      ).join(', ')}`,
       records: validRecords
     }
   }
@@ -402,6 +419,12 @@ const validateRecords = (records: AttendanceWithMember[]) => {
     message: '',
     records: validRecords
   }
+}
+
+const showMessage = (message: string, type: 'success' | 'error' | 'info') => {
+  snackbarMessage.value = message
+  snackbarColor.value = type === 'error' ? 'error' : 'success'
+  snackbar.value = true
 }
 </script>
 

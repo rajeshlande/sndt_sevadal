@@ -159,43 +159,35 @@ router.beforeEach(async (to, from, next) => {
     if (requiresAdmin) {
       if (!authStore.isAdmin) {
         console.log('Admin access denied:', {
-          userRole: authStore.userRole,
-          requiredRole: 'admin',
-          path: to.path
+          user: authStore.currentUser,
+          role: authStore.currentUser?.role
         })
         next('/dashboard')
         return
       }
     }
 
-    // If user is authenticated and trying to access login/signup, redirect to dashboard
-    if (to.path === '/login' || to.path === '/signup') {
-      next('/dashboard')
-      return
-    }
-    
-    // If user is authenticated and accessing root or home, redirect to dashboard
-    if (to.path === '/' || to.path === '/home') {
-      next('/dashboard')
-      return
-    }
-    
-    // Allow access to other authenticated routes
-    next()
-  } else {
-    // User is not authenticated
+    // If route requires auth and user is authenticated, proceed
     if (requiresAuth) {
-      // Save the attempted URL for redirecting after login (default to dashboard)
-      const redirectPath = to.path === '/' || to.path === '/home' ? '/dashboard' : to.fullPath
-      next({
-        path: '/login',
-        query: { redirect: redirectPath }
-      })
-    } else {
-      // Allow access to public routes
       next()
+      return
+    }
+
+    // If user is authenticated and trying to access auth pages, redirect to dashboard
+    if (to.meta.requiresAuth === false) {
+      next('/dashboard')
+      return
+    }
+  } else {
+    // If route requires auth and user is not authenticated, redirect to login
+    if (requiresAuth) {
+      next('/login')
+      return
     }
   }
+
+  // Default case: proceed to requested route
+  next()
 })
 
 export default router

@@ -4,6 +4,7 @@ import { useEventsStore } from '@/stores/events'
 import type { EventWithMetadata, EventStatus } from '@/types/event'
 import EventForm from '@/components/events/EventForm.vue'
 import { formatDateIST } from '@/utils/dateUtils'
+import { supabase } from '@/lib/supabase'
 
 const eventsStore = useEventsStore()
 const showEventDialog = ref(false)
@@ -30,6 +31,7 @@ const selectedEventId = ref<string | null>(null)
 const error = ref<string | null>(null)
 const successMessage = ref('')
 const deleteDialog = ref(false)
+const creatorName = ref('')
 
 // Add view mode state
 const viewMode = ref<'table' | 'cards'>('table')
@@ -77,14 +79,43 @@ const pastEvents = computed(() => {
   return eventsStore.sortedEvents.filter((event: EventWithMetadata) => event.status === 'past')
 })
 
-const editEvent = (eventToEdit: EventWithMetadata) => {
-  event.value = {
-    ...eventToEdit,
-    formatted_date: eventToEdit.formatted_date || formatDateIST(eventToEdit.event_date)
+interface UserData {
+  full_name: string | null
+}
+
+const editEvent = async (eventToEdit: EventWithMetadata) => {
+  try {
+    // Only fetch creator's name if created_by exists
+    if (eventToEdit.created_by) {
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('full_name')
+        .eq('id', eventToEdit.created_by)
+        .single<UserData>()
+
+      if (userError) {
+        console.error('Error fetching creator name:', userError)
+        creatorName.value = 'Unknown'
+      } else if (userData) {
+        creatorName.value = userData.full_name || 'Unknown'
+      } else {
+        creatorName.value = 'Unknown'
+      }
+    } else {
+      creatorName.value = 'Unknown'
+    }
+
+    editingEvent.value = true
+    event.value = {
+      ...eventToEdit,
+      formatted_date: eventToEdit.formatted_date || formatDateIST(eventToEdit.event_date)
+    }
+    showEventDialog.value = true
+    valid.value = true
+  } catch (err) {
+    console.error('Error preparing event edit:', err)
+    error.value = err instanceof Error ? err.message : 'Failed to prepare event edit'
   }
-  editingEvent.value = true
-  showEventDialog.value = true
-  valid.value = true
 }
 
 const formRef = ref()
@@ -214,6 +245,26 @@ const handleEventSuccess = () => {
 const handleEventError = (error: string) => {
   console.error('Event error:', error)
 }
+
+// Add helper function for category colors
+const getCategoryColor = (category: string): string => {
+  switch (category) {
+    case 'Satsang':
+      return 'primary'
+    case 'Sevadal Training Camp':
+      return 'success'
+    case 'Samagam':
+      return 'info'
+    case 'Blood Donation Camp':
+      return 'error'
+    case 'Swatchata Abhiyan':
+      return 'warning'
+    case 'other':
+      return 'grey'
+    default:
+      return 'grey'
+  }
+}
 </script>
 
 <template>
@@ -298,6 +349,15 @@ const handleEventError = (error: string) => {
           :items-per-page="10"
           class="elevation-1"
         >
+          <template v-slot:item.category="{ item }">
+            <v-chip
+              :color="getCategoryColor(item.category)"
+              size="small"
+            >
+              {{ item.category }}
+            </v-chip>
+          </template>
+
           <template v-slot:item.status="{ item }">
             <v-chip
               :color="getStatusColor(item.status)"
@@ -369,9 +429,18 @@ const handleEventError = (error: string) => {
                         <v-icon class="me-2">mdi-calendar</v-icon>
                         {{ event.formatted_date }}
                       </div>
-                      <div v-if="event.location" class="d-flex align-center">
+                      <div v-if="event.location" class="d-flex align-center mb-2">
                         <v-icon class="me-2">mdi-map-marker</v-icon>
                         {{ event.location }}
+                      </div>
+                      <div class="d-flex align-center mb-2">
+                        <v-icon class="me-2">mdi-tag</v-icon>
+                        <v-chip
+                          size="small"
+                          :color="getCategoryColor(event.category)"
+                        >
+                          {{ event.category }}
+                        </v-chip>
                       </div>
                       <div v-if="event.remarks" class="mt-2">
                         <v-icon class="me-2">mdi-note-text</v-icon>
@@ -563,20 +632,73 @@ const handleEventError = (error: string) => {
                   label="Event Name"
                   required
                   :rules="[(v) => !!v || 'Event name is required']"
+                  variant="outlined"
                 ></v-text-field>
+
                 <v-text-field
                   v-model="event.event_date"
                   label="Event Date"
                   type="date"
                   required
                   :rules="[(v) => !!v || 'Event date is required']"
+                  variant="outlined"
                 ></v-text-field>
+
                 <v-text-field
                   v-model="event.location"
                   label="Location"
-                  required
-                  :rules="[(v) => !!v || 'Location is required']"
+                  variant="outlined"
                 ></v-text-field>
+
+                <v-select
+                  v-model="event.category"
+                  label="Category"
+                  :items="[
+                    { title: 'Satsang', value: 'Satsang' },
+                    { title: 'Sevadal Training Camp', value: 'Sevadal Training Camp' },
+                    { title: 'Samagam', value: 'Samagam' },
+                    { title: 'Blood Donation Camp', value: 'Blood Donation Camp' },
+                    { title: 'Swatchata Abhiyan', value: 'Swatchata Abhiyan' },
+                    { title: 'Other', value: 'other' }
+                  ]"
+                  item-title="title"
+                  item-value="value"
+                  variant="outlined"
+                ></v-select>
+
+                <v-textarea
+                  v-model="event.remarks"
+                  label="Remarks"
+                  variant="outlined"
+                  rows="3"
+                ></v-textarea>
+
+                <!-- Additional fields for edit mode -->
+                <template v-if="editingEvent">
+                  <v-divider class="my-4"></v-divider>
+                  <div class="text-subtitle-1 mb-2">Additional Information</div>
+                  
+                  <v-text-field
+                    v-model="creatorName"
+                    label="Created By"
+                    readonly
+                    variant="outlined"
+                  />
+
+                  <v-text-field
+                    v-model="event.created_at"
+                    label="Created At"
+                    readonly
+                    variant="outlined"
+                  />
+
+                  <v-text-field
+                    v-model="event.updated_at"
+                    label="Last Updated"
+                    readonly
+                    variant="outlined"
+                  />
+                </template>
               </v-form>
             </v-card-text>
             <v-card-actions>
@@ -592,6 +714,7 @@ const handleEventError = (error: string) => {
                 color="primary"
                 variant="text"
                 @click="saveEvent"
+                :disabled="!valid"
               >
                 {{ editingEvent ? 'Update' : 'Create' }}
               </v-btn>

@@ -188,29 +188,8 @@
     <v-row v-if="!loading">
       <v-col cols="12">
         <v-card>
-          <v-card-title class="d-flex justify-space-between align-center">
+          <v-card-title>
             <span>Attendance Report</span>
-            <div>
-              <v-btn
-                color="primary"
-                class="me-2"
-                @click="exportToCSV"
-                :loading="loading"
-                :disabled="loading"
-              >
-                <v-icon start>mdi-file-excel</v-icon>
-                Export CSV
-              </v-btn>
-              <v-btn
-                color="primary"
-                @click="exportToPDF"
-                :loading="loading"
-                :disabled="loading"
-              >
-                <v-icon start>mdi-file-pdf-box</v-icon>
-                Export PDF
-              </v-btn>
-            </div>
           </v-card-title>
           <v-card-text>
             <v-data-table
@@ -218,6 +197,8 @@
               :items="members"
               :loading="loading"
               class="elevation-1"
+              :mobile-breakpoint="600"
+              :items-per-page="10"
             >
               <!-- Member Name -->
               <template v-slot:item.full_name="{ item }">
@@ -274,6 +255,33 @@
             </v-data-table>
           </v-card-text>
         </v-card>
+      </v-col>
+    </v-row>
+
+    <!-- Export Buttons Row -->
+    <v-row v-if="!loading" class="mt-4">
+      <v-col cols="12" class="d-flex justify-end">
+        <v-btn
+          color="primary"
+          class="me-2"
+          @click="exportToCSV"
+          :loading="loading"
+          :disabled="loading"
+          size="large"
+        >
+          <v-icon start>mdi-file-excel</v-icon>
+          Export CSV
+        </v-btn>
+        <v-btn
+          color="primary"
+          @click="exportToPDF"
+          :loading="loading"
+          :disabled="loading"
+          size="large"
+        >
+          <v-icon start>mdi-file-pdf-box</v-icon>
+          Export PDF
+        </v-btn>
       </v-col>
     </v-row>
 

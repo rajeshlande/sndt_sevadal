@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useAuthStore } from './stores/auth'
+import GlobalMessage from '@/components/GlobalMessage.vue'
 
 const authStore = useAuthStore()
 
@@ -16,7 +17,12 @@ onMounted(async () => {
 </script>
 
 <template>
-  <router-view></router-view>
+  <v-app>
+    <v-main>
+      <router-view />
+    </v-main>
+    <GlobalMessage />
+  </v-app>
 </template>
 
 <style>

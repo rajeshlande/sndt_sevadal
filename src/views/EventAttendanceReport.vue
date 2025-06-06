@@ -399,16 +399,21 @@ const fetchEvents = async () => {
     // Check for event_id in query parameters
     const eventIdFromQuery = route.query.event_id as string
     if (eventIdFromQuery) {
+      console.log('Found event_id in query params:', eventIdFromQuery)
       const eventFromQuery = events.value.find(e => e.event_id === eventIdFromQuery)
       if (eventFromQuery) {
+        console.log('Found matching event:', eventFromQuery)
         selectedEvent.value = eventFromQuery
         fetchEventAttendance()
         return
+      } else {
+        console.warn('No event found for event_id:', eventIdFromQuery)
       }
     }
 
     // If no event_id in query or event not found, select the most recent event
     if (events.value.length > 0) {
+      console.log('Selecting most recent event:', events.value[0])
       selectedEvent.value = events.value[0]
       fetchEventAttendance()
     }
@@ -427,6 +432,7 @@ const fetchEventAttendance = async () => {
 
   try {
     loading.value = true
+    console.log('Fetching attendance for event:', selectedEvent.value.event_id)
 
     // Fetch all members with their units
     const { data: members, error: membersError } = await supabase
@@ -542,7 +548,7 @@ const fetchEventAttendance = async () => {
     }
 
   } catch (error) {
-    console.error('Error fetching attendance:', error)
+    console.error('Error fetching event attendance:', error)
     // Reset state on error
     memberAttendance.value = []
     unitAttendance.value = []
@@ -589,17 +595,27 @@ const exportToPDF = async () => {
     doc.text('Attendance Summary', margin, yPos)
     yPos += 10
 
+    // Calculate gender-wise statistics
+    const maleMembers = memberAttendance.value.filter(m => m.gender === 'male')
+    const femaleMembers = memberAttendance.value.filter(m => m.gender === 'female')
+    
+    const malePresent = maleMembers.filter(m => m.attendance_status === 'Present' || m.attendance_status === 'Present on Vardi').length
+    const femalePresent = femaleMembers.filter(m => m.attendance_status === 'Present' || m.attendance_status === 'Present on Vardi').length
+    
+    const maleAbsent = maleMembers.length - malePresent
+    const femaleAbsent = femaleMembers.length - femalePresent
+
     const summaryData = [
-      ['Total Present', summary.value.totalPresent],
-      ['Male Present', `${summary.value.malePresent} (${((summary.value.malePresent / summary.value.totalMembers) * 100).toFixed(1)}%)`],
-      ['Female Present', `${summary.value.femalePresent} (${((summary.value.femalePresent / summary.value.totalMembers) * 100).toFixed(1)}%)`],
-      ['Overall Attendance', `${summary.value.overallAttendanceRate.toFixed(1)}%`]
+      ['Category', 'Total', 'Present', 'Absent', 'Attendance %'],
+      ['Male Members', maleMembers.length, malePresent, maleAbsent, `${((malePresent / maleMembers.length) * 100).toFixed(1)}%`],
+      ['Female Members', femaleMembers.length, femalePresent, femaleAbsent, `${((femalePresent / femaleMembers.length) * 100).toFixed(1)}%`],
+      ['Total', memberAttendance.value.length, summary.value.totalPresent, memberAttendance.value.length - summary.value.totalPresent, `${summary.value.overallAttendanceRate.toFixed(1)}%`]
     ]
 
     autoTable(doc, {
       startY: yPos,
-      head: [['Metric', 'Value']],
-      body: summaryData,
+      head: [summaryData[0]],
+      body: summaryData.slice(1),
       theme: 'grid',
       headStyles: { fillColor: [66, 66, 66] },
       margin: { left: margin }
@@ -633,28 +649,53 @@ const exportToPDF = async () => {
 
     yPos = (doc as any).lastAutoTable.finalY + 15
 
-    // Add member attendance table
-    doc.setFontSize(14)
-    doc.text('Member Attendance Details', margin, yPos)
-    yPos += 10
+    // Add Male Members Attendance
+    if (maleMembers.length > 0) {
+      doc.setFontSize(14)
+      doc.text('Male Members Attendance', margin, yPos)
+      yPos += 10
 
-    const memberData = memberAttendance.value.map(member => [
-      member.full_name,
-      member.gender,
-      member.unit_name,
-      member.attendance_status,
-      member.attendance_time ? formatTime(member.attendance_time) : '-'
-    ])
+      const maleData = maleMembers.map(member => [
+        member.full_name,
+        member.unit_name,
+        member.attendance_status,
+        member.attendance_time ? formatTime(member.attendance_time) : '-'
+      ])
 
-    autoTable(doc, {
-      startY: yPos,
-      head: [['Name', 'Gender', 'Unit', 'Status', 'Time']],
-      body: memberData,
-      theme: 'grid',
-      headStyles: { fillColor: [66, 66, 66] },
-      margin: { left: margin },
-      pageBreak: 'auto'
-    })
+      autoTable(doc, {
+        startY: yPos,
+        head: [['Name', 'Unit', 'Status', 'Time']],
+        body: maleData,
+        theme: 'grid',
+        headStyles: { fillColor: [66, 66, 66] },
+        margin: { left: margin }
+      })
+
+      yPos = (doc as any).lastAutoTable.finalY + 15
+    }
+
+    // Add Female Members Attendance
+    if (femaleMembers.length > 0) {
+      doc.setFontSize(14)
+      doc.text('Female Members Attendance', margin, yPos)
+      yPos += 10
+
+      const femaleData = femaleMembers.map(member => [
+        member.full_name,
+        member.unit_name,
+        member.attendance_status,
+        member.attendance_time ? formatTime(member.attendance_time) : '-'
+      ])
+
+      autoTable(doc, {
+        startY: yPos,
+        head: [['Name', 'Unit', 'Status', 'Time']],
+        body: femaleData,
+        theme: 'grid',
+        headStyles: { fillColor: [66, 66, 66] },
+        margin: { left: margin }
+      })
+    }
 
     // Save the PDF
     doc.save(`attendance-report-${selectedEvent.value.event_name}-${format(new Date(), 'yyyy-MM-dd')}.pdf`)

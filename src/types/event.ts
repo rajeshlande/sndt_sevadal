@@ -1,5 +1,5 @@
 export type EventStatus = 'ongoing' | 'upcoming' | 'past'
-export type EventCategory = 'meeting' | 'celebration' | 'workshop' | 'other'
+export type EventCategory = 'Satsang' | 'Sevadal Training Camp' | 'Samagam' | 'Blood Donation Camp' | 'Swatchata Abhiyan' | 'other'
 
 export interface Event {
   event_id: string
@@ -20,6 +20,10 @@ export interface CreateEvent {
   event_date: string
   location?: string
   remarks?: string
+  category?: EventCategory
+  created_by?: string | null
+  created_at?: string | null
+  updated_at?: string | null
 }
 
 export interface EventWithMetadata extends Event {

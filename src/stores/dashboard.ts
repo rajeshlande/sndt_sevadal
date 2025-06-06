@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { format, subDays, startOfDay, endOfDay } from 'date-fns'
 
@@ -27,6 +27,7 @@ interface Event {
 
 interface DisplayEvent {
   id: number
+  event_id: string
   event_name: string
   event_date: string
   location: string
@@ -68,11 +69,33 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const summary = ref<AttendanceSummary | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
+  const lastFetchTime = ref<number>(0)
+  const FETCH_INTERVAL = 5 * 60 * 1000 // 5 minutes in milliseconds
 
-  const fetchDashboardStats = async () => {
+  // Reset store state
+  const resetStore = () => {
+    stats.value = null
+    events.value = []
+    summary.value = null
+    lastFetchTime.value = 0
+    error.value = null
+  }
+
+  const shouldRefetch = computed(() => {
+    const now = Date.now()
+    return now - lastFetchTime.value > FETCH_INTERVAL
+  })
+
+  const fetchDashboardStats = async (force = false) => {
+    if (!force && !shouldRefetch.value && stats.value) {
+      console.log('Using cached dashboard stats')
+      return stats.value
+    }
+
     try {
       loading.value = true
       error.value = null
+      console.log('Fetching fresh dashboard stats...')
 
       // Fetch total members
       const { data: membersData, error: membersError } = await supabase
@@ -182,6 +205,8 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
       console.log('Final stats data:', statsData)
       stats.value = statsData
+      lastFetchTime.value = Date.now()
+      return statsData
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'An error occurred'
       console.error('Error in fetchDashboardStats:', err)
@@ -191,10 +216,16 @@ export const useDashboardStore = defineStore('dashboard', () => {
     }
   }
 
-  const fetchRecentEvents = async () => {
+  const fetchRecentEvents = async (force = false) => {
+    if (!force && !shouldRefetch.value && events.value.length > 0) {
+      console.log('Using cached recent events')
+      return events.value
+    }
+
     try {
       loading.value = true
       error.value = null
+      console.log('Fetching fresh recent events...')
 
       // First fetch recent events
       const { data: eventsData, error: eventsError } = await supabase
@@ -222,7 +253,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
       }
 
       // Process events with attendance data
-      events.value = (eventsData || []).map(event => {
+      const processedEvents = (eventsData || []).map(event => {
         const eventAttendance = (attendanceData as unknown as AttendanceWithMember[]).filter(a => a.event_id === event.event_id) || []
         const totalAttendance = eventAttendance.length
         
@@ -252,10 +283,13 @@ export const useDashboardStore = defineStore('dashboard', () => {
           female_attendance: femaleAttendance,
           male_percentage: Math.round(malePercentage * 100) / 100,
           female_percentage: Math.round(femalePercentage * 100) / 100
-        }
+        } as DisplayEvent
       })
 
-      console.log('Recent events loaded:', events.value)
+      console.log('Recent events loaded:', processedEvents)
+      events.value = processedEvents
+      lastFetchTime.value = Date.now()
+      return processedEvents
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'An error occurred'
       console.error('Error fetching recent events:', err)
@@ -265,10 +299,16 @@ export const useDashboardStore = defineStore('dashboard', () => {
     }
   }
 
-  const fetchAttendanceSummary = async () => {
+  const fetchAttendanceSummary = async (force = false) => {
+    if (!force && !shouldRefetch.value && summary.value) {
+      console.log('Using cached attendance summary')
+      return summary.value
+    }
+
     try {
       loading.value = true
       error.value = null
+      console.log('Fetching fresh attendance summary...')
 
       const today = new Date()
       const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1)
@@ -321,7 +361,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
         ? (presentToday / totalToday) * 100
         : 0
 
-      summary.value = {
+      const summaryData = {
         presentToday,
         absentToday,
         totalToday,
@@ -329,10 +369,50 @@ export const useDashboardStore = defineStore('dashboard', () => {
         averageMonthlyAttendance,
         monthlyAttendanceRate: Math.round(monthlyAttendanceRate * 100) / 100
       }
+
+      summary.value = summaryData
+      lastFetchTime.value = Date.now()
+      return summaryData
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'An error occurred'
       console.error('Error fetching attendance summary:', err)
-      throw err // Re-throw to handle in component
+      throw err
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const refreshAll = async () => {
+    try {
+      loading.value = true
+      error.value = null
+      console.log('Refreshing all dashboard data...')
+      
+      // Reset store state before fetching fresh data
+      resetStore()
+      
+      // Fetch all data in parallel
+      const [statsData, eventsData, summaryData] = await Promise.all([
+        fetchDashboardStats(true),
+        fetchRecentEvents(true),
+        fetchAttendanceSummary(true)
+      ])
+
+      console.log('Dashboard data refreshed successfully:', {
+        stats: statsData,
+        events: eventsData,
+        summary: summaryData
+      })
+
+      return {
+        stats: statsData,
+        events: eventsData,
+        summary: summaryData
+      }
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : 'An error occurred'
+      console.error('Error refreshing dashboard data:', err)
+      throw err
     } finally {
       loading.value = false
     }
@@ -346,6 +426,8 @@ export const useDashboardStore = defineStore('dashboard', () => {
     error,
     fetchDashboardStats,
     fetchRecentEvents,
-    fetchAttendanceSummary
+    fetchAttendanceSummary,
+    refreshAll,
+    resetStore
   }
 }) 

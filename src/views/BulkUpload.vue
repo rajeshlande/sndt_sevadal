@@ -1,23 +1,41 @@
 <template>
   <v-container fluid class="pa-4">
-    <!-- Page Header -->
-    <v-row>
-      <v-col cols="12">
-        <v-card>
+    <!-- Access Restricted Message -->
+    <v-row justify="center">
+      <v-col cols="12" md="8" lg="6">
+        <v-card v-if="!hasAuth" class="mb-4">
+          <v-card-text class="text-center py-8">
+            <v-icon
+              color="error"
+              size="64"
+              class="mb-4"
+            >
+              mdi-shield-lock
+            </v-icon>
+            <h2 class="text-h5 mb-2">Access Restricted</h2>
+            <p class="text-body-1 mb-4">
+              This feature is only available to administrators. Please contact your system administrator if you need access.
+            </p>
+            <v-btn
+              color="primary"
+              variant="tonal"
+              :to="{ name: 'dashboard' }"
+              prepend-icon="mdi-arrow-left"
+            >
+              Return to Dashboard
+            </v-btn>
+          </v-card-text>
+        </v-card>
+
+        <!-- Upload Section -->
+        <v-card v-else class="pa-4">
           <v-card-title class="d-flex flex-column gap-4">
             <div class="text-h5">Bulk Upload Sevadal Members</div>
             <div class="text-subtitle-1 text-medium-emphasis">
               Upload an Excel file (.xlsx/.xls) to import multiple Sevadal members at once
             </div>
           </v-card-title>
-        </v-card>
-      </v-col>
-    </v-row>
 
-    <!-- Upload Section -->
-    <v-row>
-      <v-col cols="12">
-        <v-card>
           <v-card-text>
             <div class="d-flex flex-column gap-4">
               <v-file-input
@@ -275,6 +293,10 @@ const headers = [
 // Computed
 const isValid = computed(() => {
   return parsedData.value.every(row => row.full_name && isValidUnit(row.unit_id))
+})
+
+const hasAuth = computed(() => {
+  return authStore.isAdmin
 })
 
 // Methods

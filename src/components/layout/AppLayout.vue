@@ -87,16 +87,16 @@
       v-model="snackbar.show"
       :color="snackbar.color"
       :timeout="3000"
+      location="top"
     >
-      {{ snackbar.text }}
-      <template v-slot:actions>
-        <v-btn
-          variant="text"
-          @click="snackbar.show = false"
-        >
-          Close
-        </v-btn>
-      </template>
+      <div class="d-flex align-center">
+        <v-icon
+          v-if="snackbar.text.startsWith('mdi-')"
+          :icon="snackbar.text.split(' ')[0]"
+          class="me-2"
+        />
+        <span>{{ snackbar.text.split(' ').slice(1).join(' ') }}</span>
+      </div>
     </v-snackbar>
   </v-app>
 </template>
@@ -195,7 +195,7 @@ const menuItems = computed(() => {
 
 const handleNavigation = (item: MenuItem) => {
   if (item.adminOnly && !authStore.isAdmin) {
-    showSnackbar('You do not have permission to access this feature. Please contact your administrator.')
+    showSnackbar('mdi-shield-lock You do not have permission to access this feature. Please contact your administrator.', 'error')
     return
   }
   navigateTo(item.to)
@@ -211,7 +211,7 @@ const logout = async () => {
     router.push('/login') // Redirect to login page after successful logout
   } catch (error) {
     console.error('Error during logout:', error)
-    showSnackbar('Failed to logout. Please try again.')
+    showSnackbar('Failed to logout. Please try again.', 'error')
   }
 };
 

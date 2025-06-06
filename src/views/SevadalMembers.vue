@@ -21,6 +21,7 @@ const headers = [
 const search = ref('')
 const itemsPerPage = ref(10)
 const showDeleted = ref(false)
+const statusFilter = ref<string[]>(['Active', 'Inactive', 'Deleted'])
 const options = ref({
   page: 1,
   itemsPerPage: 10,
@@ -31,15 +32,15 @@ const options = ref({
 // Use storeToRefs to maintain reactivity with the store
 const { members, loading, error } = storeToRefs(sevadalMembersStore)
 
-// Computed property to filter members based on search and deleted status
+// Computed property to filter members based on search and status filter
 const filteredMembers = computed(() => {
   if (!members.value) return []
   
   let result = [...members.value]
   
-  // Filter out deleted members if showDeleted is false
-  if (!showDeleted.value) {
-    result = result.filter(member => member?.status !== 'Deleted')
+  // Apply status filter
+  if (statusFilter.value.length > 0) {
+    result = result.filter(member => statusFilter.value.includes(member?.status || ''))
   }
   
   // Apply search filter
@@ -163,10 +164,20 @@ const selectedMember = ref<Member | null>(null)
 onMounted(async () => {
   await sevadalMembersStore.fetchMembers()
 })
+
+function formatDOB(dateStr: string | null | undefined) {
+  if (!dateStr) return 'N/A';
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return 'N/A';
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = date.toLocaleString('en-US', { month: 'short' });
+  const year = date.getFullYear();
+  return `${day}-${month}-${year}`;
+}
 </script>
 
 <template>
-  <v-container fluid>
+  <v-container fluid class="pa-0">
     <!-- Loading State -->
     <v-overlay v-model="loading" class="align-center justify-center">
       <v-progress-circular indeterminate size="64"></v-progress-circular>
@@ -185,8 +196,8 @@ onMounted(async () => {
     </v-alert>
 
     <!-- Header Section -->
-    <div class="d-flex align-center mb-6">
-      <div class="pa-4">
+    <v-row class="ma-0">
+      <v-col cols="12" class="pa-4">
         <div class="d-flex align-center mb-4">
           <v-btn
             color="primary"
@@ -198,57 +209,71 @@ onMounted(async () => {
           </v-btn>
         </div>
 
-        <v-card class="full-width">
-          <v-card-text class="full-width">
-            <v-data-table
-              :headers="headers"
-              :items="filteredMembers"
-              :items-per-page="itemsPerPage"
-              :items-per-page-options="[5, 10, 25, 50, 100]"
-              :loading="loading"
-              loading-text="Loading members..."
-              class="elevation-1 full-width"
-              item-value="id"
-              :footer-props="{
-                'items-per-page-options': [5, 10, 25, 50, 100],
-                'items-per-page-text': 'Members per page',
-              }"
-            >
-              <template v-slot:top>
-                <v-toolbar flat>
-                  <v-toolbar-title>Sevadal Members</v-toolbar-title>
-                  <v-spacer></v-spacer>
+        <v-card class="table-card">
+          <v-card-title class="d-flex justify-space-between align-center">
+            <span>Sevadal Members</span>
                   <v-text-field
                     v-model="search"
                     append-inner-icon="mdi-magnify"
                     label="Search"
                     single-line
                     hide-details
-                    class="mr-4"
                     density="compact"
+              class="ml-4"
+              style="max-width: 300px"
                   ></v-text-field>
-                  <v-switch
-                    v-model="showDeleted"
-                    label="Show Deleted"
-                    density="compact"
-                    hide-details
-                    class="mt-2"
-                  ></v-switch>
-                </v-toolbar>
+            <v-select
+              v-model="statusFilter"
+              :items="[
+                { title: 'Active', value: 'Active' },
+                { title: 'Inactive', value: 'Inactive' },
+                { title: 'Deleted', value: 'Deleted' }
+              ]"
+              label="Status Filter"
+              multiple
+              chips
+              density="compact"
+              class="ml-4"
+              style="max-width: 300px"
+            ></v-select>
+          </v-card-title>
+          <v-card-text class="pa-0">
+            <div class="table-scroll-container">
+              <v-data-table
+                :headers="headers"
+                :items="filteredMembers"
+                :items-per-page="itemsPerPage"
+                :items-per-page-options="[5, 10, 25, 50, 100, { title: 'All', value: -1 }]"
+                :loading="loading"
+                loading-text="Loading members..."
+                class="elevation-1"
+                item-value="id"
+                :footer-props="{
+                  'items-per-page-options': [5, 10, 25, 50, 100, { title: 'All', value: -1 }],
+                  'items-per-page-text': 'Members per page',
+                }"
+                fixed-header
+                :mobile-breakpoint="0"
+              >
+                <template v-slot:item.full_name="{ item }">
+                  <div>
+                    <div class="font-weight-medium">{{ item?.full_name || 'N/A' }}</div>
+                    <div class="text-caption text-medium-emphasis">{{ item?.gender || 'N/A' }}</div>
+                  </div>
               </template>
 
-              <template v-slot:item.full_name="{ item }">
-                {{ item?.full_name || 'N/A' }}
-              </template>
               <template v-slot:item.new_p_no="{ item }">
                 {{ item?.new_p_no || 'N/A' }}
               </template>
+
               <template v-slot:item.father_name="{ item }">
                 {{ item?.father_name || 'N/A' }}
               </template>
+
               <template v-slot:item.contact_no="{ item }">
                 {{ item?.contact_no || 'N/A' }}
               </template>
+
               <template v-slot:item.blood_group="{ item }">
                 {{ item?.blood_group || 'N/A' }}
               </template>
@@ -258,47 +283,40 @@ onMounted(async () => {
               </template>
 
               <template v-slot:item.date_of_birth="{ item }">
-                {{ formatDate(item?.date_of_birth as string | undefined) }}
+                  {{ formatDOB(item?.date_of_birth) }}
               </template>
 
               <template v-slot:item.status="{ item }">
                 <v-chip
-                  v-if="item?.status"
                   :color="getStatusColor(item?.status)"
                   size="small"
-                  class="text-capitalize"
                 >
-                  {{ item?.status || 'Unknown' }}
-                </v-chip>
-                <v-chip v-else color="grey" size="small" class="text-capitalize">
-                  Unknown
+                    {{ item?.status || 'N/A' }}
                 </v-chip>
               </template>
+
               <template v-slot:item.actions="{ item }">
                 <v-btn
-                  v-if="item?.id"
-                  variant="text"
+                    color="primary"
+                    variant="tonal"
                   size="small"
                   :to="{
                     name: 'sevadal-member-details',
                     params: { id: item.id }
                   }"
                   :disabled="loading"
+                    class="text-none"
                 >
-                  <v-icon class="me-1">mdi-eye</v-icon>
+                    <v-icon start size="small">mdi-eye</v-icon>
                   View
                 </v-btn>
               </template>
-              <template v-slot:no-data>
-                <v-alert type="info" class="mt-4">
-                  {{ loading ? 'Loading...' : error ? error : 'No members found' }}
-                </v-alert>
-              </template>
             </v-data-table>
+            </div>
           </v-card-text>
         </v-card>
-      </div>
-    </div>
+      </v-col>
+    </v-row>
 
     <!-- Edit Member Dialog -->
     <v-dialog v-model="showEditDialog" max-width="800px">
@@ -410,15 +428,99 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.table-card {
+  width: 100%;
+  overflow: hidden;
+}
+
+.table-scroll-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  position: relative;
+  margin: 0 -16px;
+  padding: 0 16px;
+}
+
 .v-data-table {
-  background: #fff;
+  width: 100%;
+  min-width: 800px;
 }
 
-.v-chip {
-  text-transform: capitalize;
+/* Ensure the table header stays fixed */
+.v-data-table__wrapper {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -webkit-overflow-scrolling: touch;
 }
 
-.cursor-pointer {
-  cursor: pointer;
+/* Make sure the table cells don't wrap */
+.v-data-table__wrapper table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.v-data-table__wrapper th,
+.v-data-table__wrapper td {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 8px 16px;
+}
+
+/* Custom scrollbar styling */
+.table-scroll-container::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.table-scroll-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.table-scroll-container::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+.table-scroll-container::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Responsive adjustments */
+@media (max-width: 600px) {
+  .v-card-title {
+    flex-direction: column;
+    align-items: flex-start !important;
+    padding: 16px;
+  }
+
+  .v-text-field {
+    margin-top: 8px;
+    margin-left: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .table-scroll-container {
+    margin: 0 -8px;
+    padding: 0 8px;
+  }
+
+  .v-data-table {
+    min-width: 800px;
+  }
+
+  .v-data-table__wrapper th,
+  .v-data-table__wrapper td {
+    padding: 8px;
+  }
+
+  /* Improve touch scrolling on mobile */
+  .table-scroll-container {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #888 #f1f1f1;
+  }
 }
 </style>
