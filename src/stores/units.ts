@@ -28,7 +28,7 @@ export const useUnitsStore = defineStore('units', () => {
 
       if (fetchError) throw fetchError
 
-      units.value = data || []
+      units.value = (data as unknown as Unit[]) || []
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'An error occurred'
       console.error('Error fetching units:', err)

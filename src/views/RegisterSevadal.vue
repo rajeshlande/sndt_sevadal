@@ -147,7 +147,7 @@ const formData = ref<Partial<Member>>({
   date_of_enrollment: '',
   date_of_deletion: '',
   email: '',
-  status: '',
+  status: undefined,
   designation: '',
   group_local: undefined,
   created_by: undefined,
