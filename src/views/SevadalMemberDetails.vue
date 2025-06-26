@@ -170,6 +170,22 @@
               variant="outlined"
             ></v-text-field>
           </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="unitsStore.getUnitName(member?.unit_id || '')"
+              label="Unit"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.group_local || 'Not specified'"
+              label="Seva Group"
+              readonly
+              variant="outlined"
+            ></v-text-field>
+          </v-col>
         </v-row>
       </v-card-text>
 
@@ -220,6 +236,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSevadalMembersStore } from '@/stores/sevadalMembers'
 import { useAuthStore } from '@/stores/auth'
+import { useUnitsStore } from '@/stores/units'
 import { supabase } from '@/lib/supabase'
 import type { Member } from '@/types/sevadalMember'
 
@@ -227,6 +244,7 @@ const route = useRoute()
 const router = useRouter()
 const store = useSevadalMembersStore()
 const authStore = useAuthStore()
+const unitsStore = useUnitsStore()
 const member = ref<Member | null>(null)
 const loading = ref(true)
 const canEdit = ref(false)
@@ -322,6 +340,7 @@ onMounted(async () => {
 
     const memberId = route.params.id as string
     await store.fetchMembers() // Ensure we have the latest data
+    await unitsStore.fetchUnits() // Fetch units data
     await loadMemberDetails(memberId)
   } catch (error) {
     console.error('Error loading member details:', error)

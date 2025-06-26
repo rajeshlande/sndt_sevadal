@@ -220,9 +220,13 @@ export const formatDateTimeForInput = (date: DateInput): string => {
   }
 }
 
-export const getDateRangeForFilter = (type: 'monthly' | 'quarterly' | 'semi-annual' | 'annual' | 'custom'): { start: string; end: string } => {
+export const getDateRangeForFilter = (
+  type: 'monthly' | 'quarterly' | 'semi-annual' | 'annual' | 'custom',
+  selectedQuarter?: number,
+  selectedYear?: number
+): { start: string; end: string } => {
   const now = new Date()
-  const year = now.getFullYear()
+  const year = selectedYear || now.getFullYear()
   const month = now.getMonth()
 
   switch (type) {
@@ -232,16 +236,19 @@ export const getDateRangeForFilter = (type: 'monthly' | 'quarterly' | 'semi-annu
         end: new Date(year, month + 1, 0).toISOString()
       }
     case 'quarterly':
-      const quarterStart = new Date(year, Math.floor(month / 3) * 3, 1)
+      // Use selected quarter if provided, otherwise calculate from current month
+      const quarter = selectedQuarter || Math.floor(month / 3) + 1
+      const startMonth = (quarter - 1) * 3 // 0 for Q1, 3 for Q2, 6 for Q3, 9 for Q4
       return {
-        start: quarterStart.toISOString(),
-        end: new Date(year, Math.floor(month / 3) * 3 + 3, 0).toISOString()
+        start: new Date(year, startMonth, 1).toISOString(),
+        end: new Date(year, startMonth + 3, 0).toISOString()
       }
     case 'semi-annual':
-      const halfYearStart = new Date(year, Math.floor(month / 6) * 6, 1)
+      const halfYear = Math.floor(month / 6) + 1
+      const halfYearStart = new Date(year, (halfYear - 1) * 6, 1)
       return {
         start: halfYearStart.toISOString(),
-        end: new Date(year, Math.floor(month / 6) * 6 + 6, 0).toISOString()
+        end: new Date(year, (halfYear - 1) * 6 + 6, 0).toISOString()
       }
     case 'annual':
       return {

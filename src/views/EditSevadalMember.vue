@@ -145,6 +145,35 @@
                 variant="outlined"
               ></v-select>
             </v-col>
+            <v-col cols="12" md="6">
+              <v-select
+                v-model="memberForm.unit_id"
+                :items="unitsStore.units"
+                item-title="name"
+                item-value="id"
+                label="Unit"
+                variant="outlined"
+                :loading="unitsStore.loading"
+                :disabled="unitsStore.loading"
+              >
+                <template v-slot:item="{ props, item }">
+                  <v-list-item v-bind="props">
+                    <v-list-item-title>
+                      {{ item.raw.name ? `Unit ${item.raw.number} - ${item.raw.name}` : `Unit ${item.raw.number}` }}
+                    </v-list-item-title>
+                  </v-list-item>
+                </template>
+              </v-select>
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-select
+                v-model="memberForm.group_local"
+                :items="['Group A', 'Group B']"
+                label="Seva Group"
+                variant="outlined"
+                clearable
+              ></v-select>
+            </v-col>
           </v-row>
         </v-form>
       </v-card-text>
@@ -178,6 +207,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSevadalMembersStore } from '@/stores/sevadalMembers'
 import { useAuthStore } from '@/stores/auth'
+import { useUnitsStore } from '@/stores/units'
 import { supabase } from '@/lib/supabase'
 import type { Member } from '@/types/sevadalMember'
 
@@ -185,6 +215,7 @@ const route = useRoute()
 const router = useRouter()
 const store = useSevadalMembersStore()
 const authStore = useAuthStore()
+const unitsStore = useUnitsStore()
 const loading = ref(false)
 const isFormValid = ref(false)
 const snackbar = ref({
@@ -211,7 +242,8 @@ const memberForm = ref<Partial<Member>>({
   date_of_enrollment: '',
   gender: '',
   email: '',
-  designation: ''
+  designation: '',
+  unit_id: ''
 })
 
 const showError = (message: string) => {
@@ -271,6 +303,7 @@ onMounted(async () => {
 
     const memberId = route.params.id as string
     await store.fetchMembers()
+    await unitsStore.fetchUnits()
     const foundMember = store.members.find(m => m.id === memberId)
     
     if (foundMember) {
@@ -305,7 +338,8 @@ const setMemberData = (foundMember: Member) => {
     date_of_enrollment: foundMember.date_of_enrollment,
     gender: foundMember.gender,
     email: foundMember.email,
-    designation: foundMember.designation
+    designation: foundMember.designation,
+    unit_id: foundMember.unit_id
   }
 }
 

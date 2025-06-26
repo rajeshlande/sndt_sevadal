@@ -93,6 +93,15 @@ const refreshData = async () => {
   }
 }
 
+// Store for the interval ID
+const refreshInterval = ref<number | null>(null)
+
+// Set up auto-refresh interval
+const setupAutoRefresh = () => {
+  console.log('Setting up auto-refresh interval...')
+  refreshInterval.value = window.setInterval(refreshData, 5 * 60 * 1000)
+}
+
 // Single onMounted hook to handle both initial data fetch and auto-refresh setup
 onMounted(async () => {
   console.log('Dashboard mounted, fetching initial data...')
@@ -101,15 +110,16 @@ onMounted(async () => {
   store.resetStore()
   await refreshData()
   
-  // Set up auto-refresh interval
-  console.log('Setting up auto-refresh interval...')
-  const interval = window.setInterval(refreshData, 5 * 60 * 1000)
-  
-  // Clean up interval on unmount
-  onUnmounted(() => {
-    console.log('Cleaning up auto-refresh interval...')
-    clearInterval(interval)
-  })
+  // Set up auto-refresh
+  setupAutoRefresh()
+})
+
+// Clean up interval on unmount
+onUnmounted(() => {
+  console.log('Cleaning up auto-refresh interval...')
+  if (refreshInterval.value) {
+    clearInterval(refreshInterval.value)
+  }
 })
 
 // Expose store state to template

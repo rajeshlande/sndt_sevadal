@@ -2,7 +2,7 @@
   <div class="attendance-list">
     <!-- Search and Save Section -->
     <v-row class="mb-4">
-      <v-col cols="12" sm="3">
+      <v-col cols="12" sm="3" :class="$vuetify.display.xs || $vuetify.display.sm ? 'filter-mobile-full-width' : ''" style="max-width: 150px; min-width: 110px;">
         <v-text-field
           v-model="search"
           label="Search members"
@@ -10,9 +10,10 @@
           variant="outlined"
           density="comfortable"
           hide-details
+          :style="$vuetify.display.xs || $vuetify.display.sm ? 'width: 100%' : 'min-width: 110px; max-width: 150px;'"
         />
       </v-col>
-      <v-col cols="12" sm="3">
+      <v-col cols="12" sm="3" :class="$vuetify.display.xs || $vuetify.display.sm ? 'filter-mobile-full-width' : ''" style="max-width: 150px; min-width: 110px;">
         <v-select
           v-model="genderFilter"
           :items="genderOptions"
@@ -21,9 +22,10 @@
           density="comfortable"
           hide-details
           clearable
+          :style="$vuetify.display.xs || $vuetify.display.sm ? 'width: 100%' : 'min-width: 110px; max-width: 150px;'"
         />
       </v-col>
-      <v-col cols="12" sm="3">
+      <v-col cols="12" sm="3" :class="$vuetify.display.xs || $vuetify.display.sm ? 'filter-mobile-full-width' : ''" style="max-width: 150px; min-width: 110px;">
         <v-select
           v-model="statusFilter"
           :items="statusOptions"
@@ -32,6 +34,19 @@
           density="comfortable"
           hide-details
           clearable
+          :style="$vuetify.display.xs || $vuetify.display.sm ? 'width: 100%' : 'min-width: 110px; max-width: 150px;'"
+        />
+      </v-col>
+      <v-col cols="12" sm="3" :class="$vuetify.display.xs || $vuetify.display.sm ? 'filter-mobile-full-width' : ''" style="max-width: 180px; min-width: 120px;">
+        <v-select
+          v-model="sevaGroupFilter"
+          :items="sevaGroupOptions"
+          label="Filter by Seva Group"
+          variant="outlined"
+          density="comfortable"
+          hide-details
+          clearable
+          :style="$vuetify.display.xs || $vuetify.display.sm ? 'width: 100%' : 'min-width: 120px; max-width: 180px;'"
         />
       </v-col>
       <v-col cols="12" sm="3" class="d-flex justify-end">
@@ -60,7 +75,18 @@
       <template v-slot:item.full_name="{ item }">
         <div>
           <div class="font-weight-medium">{{ item.full_name }}</div>
-          <div class="text-caption text-medium-emphasis">{{ item.gender }}</div>
+          <div class="text-caption text-medium-emphasis d-flex align-center">
+            <v-icon small class="mr-1">{{ item.gender === 'Male' ? 'mdi-gender-male' : 'mdi-gender-female' }}</v-icon>
+            {{ item.gender }}
+            <template v-if="(item as any).designation">
+              <v-divider vertical class="mx-2" />
+              {{ (item as any).designation }}
+            </template>
+            <template v-if="(item as any).group_local">
+              <v-divider vertical class="mx-2" />
+              {{ (item as any).group_local }}
+            </template>
+          </div>
         </div>
       </template>
 
@@ -98,6 +124,19 @@
           {{ item.attendance_status }}
         </v-chip>
       </template>
+
+      <!-- Seva Group -->
+      <template v-slot:item.group_local="{ item }">
+        <v-chip
+          color="primary"
+          variant="tonal"
+          size="small"
+          v-if="item.group_local"
+        >
+          {{ item.group_local }}
+        </v-chip>
+        <span v-else>N/A</span>
+      </template>
     </v-data-table>
 
     <!-- Mobile View -->
@@ -112,7 +151,9 @@
           <div class="d-flex justify-space-between align-center mb-2">
             <div>
               <div class="text-h6">{{ member.full_name }}</div>
-              <div class="text-caption">{{ member.gender }}</div>
+              <div class="text-caption">
+                {{ member.gender }}
+              </div>
             </div>
           </div>
 
@@ -144,6 +185,16 @@
               size="small"
             >
               {{ member.attendance_status }}
+            </v-chip>
+            <v-chip
+              v-if="member.group_local"
+              color="primary"
+              variant="tonal"
+              size="small"
+              class="ml-2"
+              style="vertical-align: middle;"
+            >
+              {{ member.group_local }}
             </v-chip>
           </div>
         </v-card-text>
@@ -205,6 +256,7 @@ const store = useAttendanceStore()
 const search = ref('')
 const genderFilter = ref<string | null>(null)
 const statusFilter = ref<string | null>(null)
+const sevaGroupFilter = ref<string | null>(null)
 const editedItems = ref<AttendanceWithMember[]>([])
 const snackbar = ref(false)
 const snackbarMessage = ref('')
@@ -234,10 +286,17 @@ const genderOptions = [
 ]
 const headers = [
   { title: 'Member', key: 'full_name' },
+  { title: 'Seva Group', key: 'group_local' },
   { title: 'Attendance Status', key: 'attendance_status' },
   { title: 'Time', key: 'attendance_time' },
   { title: 'Current Status', key: 'event_status' }
 ]
+
+// Compute unique seva group options from members
+const sevaGroupOptions = computed(() => {
+  const groups = new Set(props.members.map(m => m.group_local).filter(Boolean))
+  return Array.from(groups).map(g => ({ title: g as string, value: g as string }))
+})
 
 // Computed
 const filteredMembers = computed(() => {
@@ -260,6 +319,11 @@ const filteredMembers = computed(() => {
   // Apply status filter
   if (statusFilter.value) {
     filtered = filtered.filter(member => member.attendance_status === statusFilter.value)
+  }
+
+  // Apply seva group filter
+  if (sevaGroupFilter.value) {
+    filtered = filtered.filter(member => member.group_local === sevaGroupFilter.value)
   }
 
   return filtered
@@ -431,5 +495,12 @@ const showMessage = (message: string, type: 'success' | 'error' | 'info') => {
 <style scoped>
 .attendance-list {
   width: 100%;
+}
+
+.filter-mobile-full-width {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-bottom: 8px;
 }
 </style> 

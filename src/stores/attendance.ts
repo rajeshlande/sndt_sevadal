@@ -41,6 +41,8 @@ export interface AttendanceWithMember {
   member_id: string
   full_name: string
   gender: string
+  designation?: string
+  group_local?: string
   attendance_status: 'Present on Vardi' | 'Present' | 'Absent'
   attendance_time: string | null
   attendance_date: string
@@ -70,6 +72,8 @@ interface SevadalMember {
   gender: string
   status: string
   unit_id: string | null
+  designation?: string
+  group_local?: string
 }
 
 export interface AttendanceResponse {
@@ -164,8 +168,8 @@ export const useAttendanceStore = defineStore('attendance', () => {
       // First, fetch all active members
       let query = supabase
         .from('sevadal_members')
-        .select('id, full_name, gender, status')
-        .eq('status', 'Active')
+        .select('id, full_name, gender, status, designation, group_local')
+        //.eq('status', 'Active')
 
       // Apply gender filter if it exists
       if (genderFilter.value) {
@@ -209,6 +213,8 @@ export const useAttendanceStore = defineStore('attendance', () => {
           member_id: member.id,
           full_name: member.full_name,
           gender: member.gender,
+          designation: member.designation || '',
+          group_local: member.group_local || '',
           attendance_status: existingRecord?.attendance_status || 'Absent',
           attendance_time: existingRecord?.attendance_time || null,
           attendance_date: selectedEvent.value.event_date,

@@ -581,21 +581,21 @@ const exportToPDF = async () => {
     doc.text('Event Attendance Report', margin, yPos)
     yPos += 10
 
-    // Add event details
+    // Add event details using existing data
     doc.setFontSize(12)
     doc.text(`Event: ${selectedEvent.value.event_name}`, margin, yPos)
     yPos += 7
     doc.text(`Date: ${formatDate(selectedEvent.value.event_date)}`, margin, yPos)
     yPos += 7
-    doc.text(`Location: ${selectedEvent.value.location}`, margin, yPos)
+    doc.text(`Location: ${selectedEvent.value.location || 'Not specified'}`, margin, yPos)
     yPos += 15
 
-    // Add summary section
+    // Add summary section using existing data
     doc.setFontSize(14)
     doc.text('Attendance Summary', margin, yPos)
     yPos += 10
 
-    // Calculate gender-wise statistics
+    // Calculate gender-wise statistics using existing data
     const maleMembers = memberAttendance.value.filter(m => m.gender === 'male')
     const femaleMembers = memberAttendance.value.filter(m => m.gender === 'female')
     
@@ -623,7 +623,7 @@ const exportToPDF = async () => {
 
     yPos = (doc as any).lastAutoTable.finalY + 15
 
-    // Add unit-wise attendance table
+    // Add unit-wise attendance table using existing data
     doc.setFontSize(14)
     doc.text('Unit-wise Attendance', margin, yPos)
     yPos += 10
@@ -649,7 +649,7 @@ const exportToPDF = async () => {
 
     yPos = (doc as any).lastAutoTable.finalY + 15
 
-    // Add Male Members Attendance
+    // Add Male Members Attendance using existing data
     if (maleMembers.length > 0) {
       doc.setFontSize(14)
       doc.text('Male Members Attendance', margin, yPos)
@@ -674,7 +674,7 @@ const exportToPDF = async () => {
       yPos = (doc as any).lastAutoTable.finalY + 15
     }
 
-    // Add Female Members Attendance
+    // Add Female Members Attendance using existing data
     if (femaleMembers.length > 0) {
       doc.setFontSize(14)
       doc.text('Female Members Attendance', margin, yPos)
@@ -697,8 +697,9 @@ const exportToPDF = async () => {
       })
     }
 
-    // Save the PDF
-    doc.save(`attendance-report-${selectedEvent.value.event_name}-${format(new Date(), 'yyyy-MM-dd')}.pdf`)
+    // Save the PDF with event name and date
+    const eventName = selectedEvent.value.event_name.replace(/[^a-z0-9]/gi, '_').toLowerCase()
+    doc.save(`attendance-report-${eventName}-${format(new Date(), 'yyyy-MM-dd')}.pdf`)
 
   } catch (error) {
     console.error('Error generating PDF:', error)

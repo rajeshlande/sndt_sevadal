@@ -120,8 +120,7 @@
               <template v-if="selectedFilter === 'custom'">
                 <v-col cols="12" md="3">
                   <v-menu
-                    ref="startMenu"
-                    v-model="startMenu"
+                    v-model="menuStates.start"
                     :close-on-content-click="false"
                     transition="scale-transition"
                     min-width="auto"
@@ -144,8 +143,7 @@
                 </v-col>
                 <v-col cols="12" md="3">
                   <v-menu
-                    ref="endMenu"
-                    v-model="endMenu"
+                    v-model="menuStates.end"
                     :close-on-content-click="false"
                     transition="scale-transition"
                     min-width="auto"
@@ -222,12 +220,12 @@
               <template v-slot:item.stats="{ item }">
                 <div class="d-flex align-center">
                   <div class="me-4">
-                    <div class="text-caption">Present</div>
-                    <div class="font-weight-medium">{{ item.stats.present }}</div>
-                  </div>
-                  <div class="me-4">
                     <div class="text-caption">Present on Vardi</div>
                     <div class="font-weight-medium">{{ item.stats.presentOnVardi }}</div>
+                  </div>
+                  <div class="me-4">
+                    <div class="text-caption">Present</div>
+                    <div class="font-weight-medium">{{ item.stats.present }}</div>
                   </div>
                   <div class="me-4">
                     <div class="text-caption">Absent</div>
@@ -312,25 +310,44 @@ import { ref, computed, onMounted } from 'vue'
 import { useAttendanceReportStore } from '@/stores/attendanceReport'
 import { formatDateForDisplay, getAttendanceColor } from '@/utils/dateUtils'
 import { supabase } from '@/lib/supabase'
+import { useMessageStore } from '@/stores/message'
 
 type FilterType = 'monthly' | 'quarterly' | 'semi-annual' | 'annual' | 'custom'
 
-interface AttendanceRecord {
-  id: string
-  attendance_status: string
-  sevadal_members: {
-    id: string
-    full_name: string
-    new_p_no: string
+interface AttendanceViewRecord {
+  event_id: string
+  event_name: string
+  member_id: string
+  member_name: string
+  gender: string
+  status: 'Present' | 'Present on Vardi' | 'Absent'
+  event_date: string
+  attendance_time: string | null
+}
+
+interface MemberAttendance {
+  member_id: string
+  full_name: string
+  gender: string
+  attendance: {
+    [eventId: string]: {
+      status: 'Present' | 'Present on Vardi' | 'Absent'
+      date: string
+      time?: string
+      remarks?: string
+    }
   }
-  events: {
-    event_id: string
-    event_name: string
-    event_date: string
+  stats: {
+    present: number
+    presentOnVardi: number
+    absent: number
+    totalEvents: number
+    percentage: number
   }
 }
 
 const store = useAttendanceReportStore()
+const messageStore = useMessageStore()
 
 // State
 const selectedFilter = ref<FilterType>('monthly')
@@ -364,8 +381,11 @@ const months = [
   { title: 'December', value: '12' },
 ]
 const years = Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i)
-const startMenu = ref(false)
-const endMenu = ref(false)
+// Menu states
+const menuStates = ref({
+  start: false,
+  end: false
+})
 
 // Initialize default filter based on current date
 const initializeDefaultFilter = () => {
@@ -455,9 +475,9 @@ const handleMonthYearChange = () => {
   const year = selectedYear.value
   const month = parseInt(selectedMonth.value)
   
-  // Set start date to first day of the month
+  // Set start date to first day of the month (month is 0-based in Date)
   const startDate = new Date(year, month - 1, 1)
-  // Set end date to last day of the month by using the next month's 0th day
+  // Set end date to last day of the month by using the first day of next month minus 1 day
   const endDate = new Date(year, month, 0)
   
   // Format dates as YYYY-MM-DD
@@ -468,12 +488,22 @@ const handleMonthYearChange = () => {
     return `${year}-${month}-${day}`
   }
   
-  dateRange.value = {
+  const newDateRange = {
     start: formatDate(startDate),
     end: formatDate(endDate)
   }
   
-  console.log('Date range for month filter:', dateRange.value)
+  // Update both local state and store with selected month and year
+  dateRange.value = newDateRange
+  store.updateDateRange('monthly', newDateRange)
+  
+  console.log('Date range for month filter:', {
+    newDateRange,
+    selectedMonth: month,
+    selectedYear: year,
+    startDate: startDate.toISOString(),
+    endDate: endDate.toISOString()
+  })
   fetchAttendanceData()
 }
 
@@ -492,12 +522,14 @@ const handleQuarterChange = () => {
   // Set end date to last day of the last month in quarter
   const endDate = new Date(year, endMonth + 1, 0)
   
-  dateRange.value = {
+  const newDateRange = {
     start: startDate.toISOString().split('T')[0],
     end: endDate.toISOString().split('T')[0]
   }
   
-  fetchAttendanceData()
+  // Update both local state and store with selected quarter and year
+  dateRange.value = newDateRange
+  store.loadReport('quarterly', undefined, quarter, year)
 }
 
 const handleHalfYearChange = () => {
@@ -542,89 +574,97 @@ const handleDateRangeChange = () => {
   fetchAttendanceData()
 }
 
+// Helper function to format date as YYYY-MM-DD
+const formatDateForQuery = (dateInput: Date | string): string => {
+  const date = new Date(dateInput)
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 const fetchAttendanceData = async () => {
   try {
     isLoading.value = true
-    console.log('Fetching attendance data for range:', dateRange.value)
+    
+    // Format dates for query (YYYY-MM-DD)
+    const startDate = formatDateForQuery(dateRange.value.start)
+    const endDate = formatDateForQuery(dateRange.value.end)
+    
+    console.log('Fetching attendance data for range:', { start: startDate, end: endDate })
     
     // First fetch all events in the date range
     const { data: eventsData, error: eventsError } = await supabase
       .from('events')
       .select('*')
-      .gte('event_date', dateRange.value.start)
-      .lte('event_date', dateRange.value.end)
+      .gte('event_date', startDate)
+      .lte('event_date', endDate)
       .order('event_date', { ascending: true })
 
-    if (eventsError) throw eventsError
+    if (eventsError) {
+      console.error('Error fetching events:', eventsError)
+      throw new Error(eventsError.message)
+    }
 
     // Get total number of events in the date range
     const totalEventsInRange = eventsData?.length || 0
     console.log('Total events in date range:', totalEventsInRange)
 
-    // Then fetch attendance records
+    // Fetch attendance records using the view
     const { data, error } = await supabase
-      .from('sevadal_attendance')
-      .select(`
-        id,
-        attendance_status,
-        sevadal_members!inner (
-          id,
-          full_name,
-          new_p_no
-        ),
-        events!inner (
-          event_id,
-          event_name,
-          event_date
-        )
-      `)
-      .gte('events.event_date', dateRange.value.start)
-      .lte('events.event_date', dateRange.value.end)
-      .order('events(event_date)', { ascending: true })
-      .not('events', 'is', null)
+      .from('sevadal_attendance_view')
+      .select('*')
+      .gte('event_date', startDate)
+      .lte('event_date', endDate)
+      .order('event_date', { ascending: true })
 
-    if (error) throw error
+    if (error) {
+      console.error('Error fetching attendance records:', error)
+      throw new Error(error.message)
+    }
 
     // Process the data
     if (data) {
       console.log('Fetched attendance records:', data.length)
-      // Cast the data to unknown first, then to our type
-      const attendanceData = (data as unknown) as AttendanceRecord[]
       
       // Group attendance by member
-      const memberAttendance = new Map()
+      const memberAttendance = new Map<string, MemberAttendance>()
       
-      attendanceData.forEach(record => {
-        const memberId = record.sevadal_members.id
+      // Type assertion with validation
+      const attendanceRecords = data as unknown as AttendanceViewRecord[]
+      
+      attendanceRecords.forEach((record: AttendanceViewRecord) => {
+        const memberId = record.member_id
         if (!memberAttendance.has(memberId)) {
           memberAttendance.set(memberId, {
-            id: memberId,
-            full_name: record.sevadal_members.full_name,
-            new_p_no: record.sevadal_members.new_p_no,
+            member_id: memberId,
+            full_name: record.member_name,
+            gender: record.gender,
             attendance: {},
             stats: {
               present: 0,
               presentOnVardi: 0,
               absent: 0,
-              totalEvents: totalEventsInRange, // Use total events in range
+              totalEvents: totalEventsInRange,
               percentage: 0
             }
           })
         }
         
-        const member = memberAttendance.get(memberId)
-        const eventId = record.events.event_id
+        const member = memberAttendance.get(memberId)!
+        const eventId = record.event_id
         
         member.attendance[eventId] = {
-          status: record.attendance_status,
-          event_date: record.events.event_date,
-          event_name: record.events.event_name
+          status: record.status,
+          date: record.event_date,
+          time: record.attendance_time || undefined,
+          remarks: undefined
         }
         
         // Update stats
-        if (record.attendance_status === 'Present on Vardi') {
+        if (record.status === 'Present on Vardi') {
           member.stats.presentOnVardi++
-        } else if (record.attendance_status === 'Present') {
+        } else if (record.status === 'Present') {
           member.stats.present++
         } else {
           member.stats.absent++
@@ -645,7 +685,15 @@ const fetchAttendanceData = async () => {
     }
   } catch (error) {
     console.error('Error fetching attendance data:', error)
-    showError('Failed to fetch attendance data')
+    // Use the message store to show the error
+    if (messageStore && typeof messageStore.showMessage === 'function') {
+      messageStore.showMessage(
+        error instanceof Error ? error.message : 'Failed to fetch attendance data',
+        'error'
+      )
+    } else {
+      console.error('Message store not properly initialized')
+    }
   } finally {
     isLoading.value = false
   }

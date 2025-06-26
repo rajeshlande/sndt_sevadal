@@ -131,3 +131,15 @@ create table public.users (
   )
 
 ) TABLESPACE pg_default;
+
+create table public.units (
+  id uuid not null default gen_random_uuid (),
+  number integer not null,
+  name text null,
+  kshetra_id uuid null,
+  created_at timestamp with time zone null default now(),
+  constraint units_pkey primary key (id),
+  constraint units_number_kshetra_id_key unique (number, kshetra_id),
+  constraint units_kshetra_id_fkey foreign KEY (kshetra_id) references kshetras (id) on delete CASCADE,
+  constraint units_number_check check ((number >= 0))
+) TABLESPACE pg_default;

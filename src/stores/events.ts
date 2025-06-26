@@ -13,7 +13,7 @@ type DatabaseEvent = {
   created_at: string | null
   updated_at: string | null
   remarks: string | null
-  category: string | null
+  category: EventCategory | null
 }
 
 // Helper function to calculate event status
@@ -32,10 +32,16 @@ const calculateEventStatus = (eventDate: string): EventStatus => {
 
 const createEventWithMetadata = (dbEvent: DatabaseEvent): EventWithMetadata => {
   const eventDate = dbEvent.event_date
+  // Ensure category is a valid EventCategory or default to 'other'
+  const validCategories: EventCategory[] = ['Satsang', 'Sevadal Training Camp', 'Samagam', 'Blood Donation Camp', 'Swatchata Abhiyan', 'other']
+  const category = validCategories.includes(dbEvent.category as EventCategory) 
+    ? dbEvent.category as EventCategory 
+    : 'other'
+    
   return {
     ...dbEvent,
     status: getEventCategory(eventDate),
-    category: 'other', // Default category
+    category,
     formatted_date: formatDateIST(eventDate)
   }
 }
@@ -74,12 +80,19 @@ export const useEventsStore = defineStore('events', () => {
     past.sort((a, b) => compareDatesIST(b.event_date, a.event_date)) // Descending for past events
 
     // Add category and formatted date to each event
-    const addEventMetadata = (event: Event, status: EventStatus): EventWithMetadata => ({
-      ...event,
-      formatted_date: formatDateIST(event.event_date),
-      category: 'other',
-      status
-    })
+    const addEventMetadata = (event: Event, status: EventStatus): EventWithMetadata => {
+      const validCategories: EventCategory[] = ['Satsang', 'Sevadal Training Camp', 'Samagam', 'Blood Donation Camp', 'Swatchata Abhiyan', 'other']
+      const category = validCategories.includes(event.category as EventCategory) 
+        ? event.category as EventCategory 
+        : 'other'
+
+      return {
+        ...event,
+        formatted_date: formatDateIST(event.event_date),
+        category,
+        status
+      }
+    }
 
     // Combine all categories with metadata
     return [
@@ -145,7 +158,7 @@ export const useEventsStore = defineStore('events', () => {
             event_date: eventData.event_date,
             location: eventData.location,
             remarks: eventData.remarks,
-            category: eventData.category || 'other'
+            category: eventData.category
           }
         ])
         .select()

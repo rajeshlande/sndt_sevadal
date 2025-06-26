@@ -21,6 +21,7 @@ export interface Member {
   email?: string
   status: 'Active' | 'Inactive' | 'Deleted'
   designation?: string
+  group_local?: 'Group A' | 'Group B'
   created_by?: string
   updated_by?: string
 }
