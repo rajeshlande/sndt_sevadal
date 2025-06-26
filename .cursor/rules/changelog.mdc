@@ -1,0 +1,65 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+Rule Title: Update Changelog for Vue Page Changes
+
+Scope:
+Applies to any Vue file changed under src/views/ (e.g., RegisterSevadal.vue, Dashboard.vue, etc.)
+
+Rule Description:
+
+For every change made to a Vue component in src/views/, automatically update the README.md file to include a changelog entry under a dedicated section titled with the filename (e.g., ### [RegisterSevadal.vue]).
+
+Follow these standards:
+
+Changelog Standards:
+
+📁 Section Header:
+Use the Vue filename as the section title, in the format:
+### [<ComponentName>.vue]
+(e.g., ### [RegisterSevadal.vue])
+
+🧾 Entry Format:
+Each change should include:
+
+Date (YYYY-MM-DD)
+
+Version (optional or auto-incremented if your project uses semantic versioning)
+
+Change type (grouped):
+
+Added, Changed, Fixed, Removed, Deprecated, Security
+
+Description: Clear, concise language explaining what changed
+
+🔁 Order:
+
+List changes in reverse chronological order (most recent at the top)
+
+Group entries by type of change
+
+✅ Example Format:
+
+markdown
+Copy
+Edit
+### [RegisterSevadal.vue]
+
+#### 2025-06-26
+- **Added:** Seva Group (`group_local`) display on member attendance card
+- **Fixed:** Layout overflow issue on small mobile screens
+
+#### 2025-06-20
+- **Changed:** Updated attendance status label styling
+⚠️ Notes:
+
+If a section for the page does not exist in README.md, create it.
+
+If no relevant changes were made to a Vue page, skip changelog update for that file.
+
+
+
+
+
