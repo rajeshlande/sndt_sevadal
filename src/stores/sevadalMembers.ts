@@ -67,7 +67,8 @@ export const useSevadalMembersStore = defineStore('sevadalMembers', () => {
         gender: data.gender as string | undefined,
         email: data.email as string | undefined,
         designation: data.designation as string | undefined,
-        contact_no: data.contact_no as string | undefined
+        contact_no: data.contact_no as string | undefined,
+        group_local: data.group_local as 'Group A' | 'Group B' | undefined
       }
     } catch {
       return null

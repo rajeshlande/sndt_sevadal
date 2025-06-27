@@ -41,6 +41,8 @@ interface DisplayEvent {
 interface DashboardStats {
   totalMembers: number
   activeMembers: number
+  activeMaleMembers: number
+  activeFemaleMembers: number
   growthPercentage: number
   totalEvents: number
   eventsThisMonth: number
@@ -110,6 +112,8 @@ export const useDashboardStore = defineStore('dashboard', () => {
       console.log('Members data:', membersData)
       const totalMembers = membersData?.length || 0
       const activeMembers = membersData?.filter(m => m.status === 'Active').length || 0
+      const activeMaleMembers = membersData?.filter(m => m.status === 'Active' && m.gender === 'male').length || 0
+      const activeFemaleMembers = membersData?.filter(m => m.status === 'Active' && m.gender === 'female').length || 0
 
       // Fetch total events
       const { data: eventsData, error: eventsError } = await supabase
@@ -190,6 +194,8 @@ export const useDashboardStore = defineStore('dashboard', () => {
       const statsData: DashboardStats = {
         totalMembers,
         activeMembers,
+        activeMaleMembers,
+        activeFemaleMembers,
         growthPercentage: Math.round(growthPercentage * 100) / 100,
         totalEvents,
         eventsThisMonth,

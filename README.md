@@ -1,6 +1,28 @@
 # Sevadal Member Management System
 
+![Version](https://img.shields.io/badge/version-0.2.3-blue.svg)
+
 A web application for managing Sevadal members, attendance, events, and reporting. Designed for organizations to efficiently register, track, and manage their Sevadal teams and activities.
+
+## Versioning
+
+This project uses Semantic Versioning (SemVer) with automated version bumping and changelog generation. See [VERSIONING.md](./VERSIONING.md) for detailed information about the versioning system.
+
+### Quick Version Commands
+```bash
+npm run version:patch  # Bug fixes and minor improvements
+npm run version:minor  # New features
+npm run version:major  # Breaking changes
+```
+
+### Version Display
+The current app version is automatically displayed in:
+- **About page**: Shows version, build date, and environment
+- **README.md**: Version badge in the header
+- **CHANGELOG.md**: Detailed version history
+- **VERSION file**: Centralized version tracking
+
+The version is automatically updated across all locations when you run version bump commands.
 
 ## Tech Stack
 
@@ -89,7 +111,30 @@ User registration page. Allows new users to create an account.
 
 ## Changelog
 
+### [Dashboard.vue]
+
+#### 2025-06-27
+- **Changed:** Updated Total Members tile to show active members as the main count instead of total members
+- **Added:** Gender-specific active member counts (Male/Female) display in the Total Members tile with appropriate icons
+
 ### [RegisterSevadal.vue]
 - Added a vertical registration form for Sevadal members.
 - Only Full Name, Gender, and Unit are required fields; all others are optional.
 - Styled using Sneat Vuetify vertical form layout.
+
+### [SevadalMembers.vue]
+
+#### 2025-06-27
+- **Added:** Mobile responsive filter adjustments for screens up to 768px width
+- **Fixed:** Filter input fields now resize to fit mobile screens without horizontal scrolling
+- **Improved:** Mobile filter layout with proper spacing and touch-friendly sizing
+- **Enhanced:** Chip sizes and font sizes optimized for mobile devices
+
+#### 2025-06-27
+- **Changed:** Renamed 'Seva Group' column to 'Group' and moved it after the Status column in the members table.
+
+#### 2025-06-27
+- **Added:** Seva Group column to the members table, styled like the status column using a chip.
+
+#### 2025-06-27
+- **Added:** Gender filter to the Sevadal Members page, allowing users to filter members by gender.

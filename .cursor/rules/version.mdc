@@ -1,0 +1,74 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Cursor AI Rules for Sevadal App
+
+## Version Management Rules
+
+### Rule: Enforce Version Bump on App Changes
+- **Scope**: Applies to any changes in src/, components/, views/, stores/, lib/
+- **Trigger**: When any Vue component, TypeScript file, or store is modified
+- **Requirement**: Must update version in package.json, VERSION file, and CHANGELOG.md
+- **Action**: Prompt user to run appropriate version bump command
+
+### Rule: Semantic Versioning Enforcement
+- **Patch (0.0.X)**: Bug fixes, minor improvements
+- **Minor (0.X.0)**: New features, non-breaking changes
+- **Major (X.0.0)**: Breaking changes, major refactoring
+
+### Rule: Changelog Maintenance
+- **Format**: Follow Keep a Changelog format
+- **Categories**: Added, Changed, Fixed, Removed, Deprecated, Security
+- **Date**: Include date in YYYY-MM-DD format
+- **Scope**: Document all user-facing changes
+
+## Code Quality Rules
+
+### Rule: Vue Component Standards
+- Use Composition API with `<script setup>`
+- Include proper TypeScript types
+- Follow Vuetify 3 design patterns
+- Implement responsive design for mobile
+
+### Rule: State Management
+- Use Pinia stores for global state
+- Implement proper error handling
+- Follow reactive patterns
+- Document store actions and getters
+
+### Rule: Database Integration
+- Use Supabase client consistently
+- Implement proper error handling
+- Follow RLS (Row Level Security) patterns
+- Document database schema changes
+
+## Documentation Rules
+
+### Rule: README Updates
+- Update changelog section for Vue page changes
+- Document new features and breaking changes
+- Include setup and deployment instructions
+- Maintain API documentation
+
+### Rule: Code Comments
+- Comment complex business logic
+- Document API endpoints
+- Explain database queries
+- Include usage examples
+
+## Testing Rules
+
+### Rule: Component Testing
+- Test user interactions
+- Verify responsive behavior
+- Test error states
+- Validate form submissions
+
+### Rule: Integration Testing
+- Test API integrations
+- Verify database operations
+- Test authentication flows
+
+- Validate data transformations 

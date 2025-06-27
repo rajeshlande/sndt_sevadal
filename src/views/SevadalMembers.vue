@@ -15,6 +15,7 @@ const headers = [
   { title: 'Gender', key: 'gender' },
   { title: 'Date of Birth', key: 'date_of_birth' },
   { title: 'Status', key: 'status' },
+  { title: 'Group', key: 'group_local' },
   { title: 'Actions', key: 'actions', sortable: false }
 ]
 
@@ -22,6 +23,8 @@ const search = ref('')
 const itemsPerPage = ref(10)
 const showDeleted = ref(false)
 const statusFilter = ref<string[]>(['Active', 'Inactive', 'Deleted'])
+const genderFilter = ref('')
+const genderOptions = ['male', 'female', 'other']
 const options = ref({
   page: 1,
   itemsPerPage: 10,
@@ -41,6 +44,11 @@ const filteredMembers = computed(() => {
   // Apply status filter
   if (statusFilter.value.length > 0) {
     result = result.filter(member => statusFilter.value.includes(member?.status || ''))
+  }
+  
+  // Apply gender filter
+  if (genderFilter.value) {
+    result = result.filter(member => (member.gender || '').toLowerCase() === genderFilter.value)
   }
   
   // Apply search filter
@@ -212,16 +220,16 @@ function formatDOB(dateStr: string | null | undefined) {
         <v-card class="table-card">
           <v-card-title class="d-flex justify-space-between align-center">
             <span>Sevadal Members</span>
-                  <v-text-field
-                    v-model="search"
-                    append-inner-icon="mdi-magnify"
-                    label="Search"
-                    single-line
-                    hide-details
-                    density="compact"
+            <v-text-field
+              v-model="search"
+              append-inner-icon="mdi-magnify"
+              label="Search"
+              single-line
+              hide-details
+              density="compact"
               class="ml-4"
               style="max-width: 300px"
-                  ></v-text-field>
+            ></v-text-field>
             <v-select
               v-model="statusFilter"
               :items="[
@@ -235,6 +243,15 @@ function formatDOB(dateStr: string | null | undefined) {
               density="compact"
               class="ml-4"
               style="max-width: 300px"
+            ></v-select>
+            <v-select
+              v-model="genderFilter"
+              :items="genderOptions"
+              label="Gender Filter"
+              clearable
+              density="compact"
+              class="ml-4"
+              style="max-width: 200px"
             ></v-select>
           </v-card-title>
           <v-card-text class="pa-0">
@@ -280,6 +297,15 @@ function formatDOB(dateStr: string | null | undefined) {
 
               <template v-slot:item.gender="{ item }">
                 {{ item?.gender || 'N/A' }}
+              </template>
+
+              <template v-slot:item.group_local="{ item }">
+                <v-chip
+                  :color="item?.group_local === 'Group A' ? 'primary' : item?.group_local === 'Group B' ? 'secondary' : 'grey'"
+                  size="small"
+                >
+                  {{ item?.group_local || 'N/A' }}
+                </v-chip>
               </template>
 
               <template v-slot:item.date_of_birth="{ item }">
@@ -500,8 +526,61 @@ function formatDOB(dateStr: string | null | undefined) {
     margin-top: 8px;
     margin-left: 0 !important;
     max-width: 100% !important;
+    width: 100% !important;
   }
+  
+  .v-select {
+    margin-top: 8px;
+    margin-left: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+}
 
+/* Mobile responsive filters (max-width: 768px) */
+@media (max-width: 768px) {
+  .v-card-title {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    padding: 12px !important;
+  }
+  
+  .v-card-title .d-flex {
+    width: 100% !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+  
+  .v-text-field,
+  .v-select {
+    margin: 0 !important;
+    margin-top: 8px !important;
+    margin-left: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    min-width: unset !important;
+  }
+  
+  /* Ensure no horizontal scrolling on mobile */
+  .v-card-title {
+    overflow-x: hidden !important;
+  }
+  
+  /* Adjust input field density for mobile */
+  .v-text-field,
+  .v-select {
+    font-size: 14px !important;
+  }
+  
+  /* Make chips smaller on mobile for status filter */
+  .v-chip {
+    font-size: 12px !important;
+    height: 20px !important;
+  }
+}
+
+/* Table responsive styles */
+@media (max-width: 600px) {
   .table-scroll-container {
     margin: 0 -8px;
     padding: 0 8px;

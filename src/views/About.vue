@@ -187,11 +187,21 @@
         <v-card elevation="2" class="mb-4">
           <v-card-title class="text-h6">
             <v-icon icon="mdi-information" class="me-2"></v-icon>
-            App Version
+            App Information
           </v-card-title>
           <v-card-text>
-            <div class="text-body-1">
-              Version: <strong>{{ appVersion }}</strong>
+            <div class="text-body-1 mb-2">
+              <strong>Version:</strong> {{ appVersion }}
+            </div>
+            <div class="text-body-2 text-medium-emphasis mb-2">
+              <strong>Build Date:</strong> {{ buildDate }}
+            </div>
+            <div class="text-body-2 text-medium-emphasis">
+              <strong>Environment:</strong> {{ environment }}
+            </div>
+            <v-divider class="my-3"></v-divider>
+            <div class="text-caption text-medium-emphasis">
+              Sevadal Member Management System
             </div>
           </v-card-text>
         </v-card>
@@ -324,10 +334,14 @@
 </template>
 
 <script setup lang="ts">
-// Get app version from Vite's environment variable
+// Get app version information
 import { computed } from 'vue'
+import { getAppVersion } from '@/utils/version'
 
-const appVersion = computed(() => import.meta.env.VITE_APP_VERSION || '0.0.1')
+const appVersionInfo = computed(() => getAppVersion())
+const appVersion = computed(() => appVersionInfo.value.version)
+const buildDate = computed(() => appVersionInfo.value.buildDate)
+const environment = computed(() => appVersionInfo.value.environment)
 </script>
 
 <style scoped>

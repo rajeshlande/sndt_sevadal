@@ -1,0 +1,122 @@
+name: Version Bump & Release
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'src/**'
+      - 'components/**'
+      - 'views/**'
+      - 'stores/**'
+      - '!CHANGELOG.md'
+      - '!VERSION'
+      - '!package.json'
+
+jobs:
+  version-bump:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        token: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Configure Git
+      run: |
+        git config --local user.email "action@github.com"
+        git config --local user.name "GitHub Action"
+
+    - name: Determine version bump type
+      id: bump-type
+      run: |
+        # Analyze commit messages to determine bump type
+        COMMITS=$(git log --oneline --since="1 day ago")
+        if echo "$COMMITS" | grep -q "BREAKING CHANGE\|!:"; then
+          echo "bump=major" >> $GITHUB_OUTPUT
+        elif echo "$COMMITS" | grep -q "feat:"; then
+          echo "bump=minor" >> $GITHUB_OUTPUT
+        else
+          echo "bump=patch" >> $GITHUB_OUTPUT
+        fi
+
+    - name: Bump version
+      run: |
+        BUMP_TYPE=${{ steps.bump-type.outputs.bump }}
+        if [ "$BUMP_TYPE" = "major" ]; then
+          npm run version:major
+        elif [ "$BUMP_TYPE" = "minor" ]; then
+          npm run version:minor
+        else
+          npm run version:patch
+        fi
+
+    - name: Generate changelog
+      run: npm run changelog:generate
+
+    - name: Commit and push changes
+      run: |
+        git add .
+        git commit -m "chore: bump version and update changelog [skip ci]"
+        git push
+
+  release:
+    needs: version-bump
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        token: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Build application
+      run: npm run build
+
+    - name: Create Release
+      uses: actions/create-release@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        tag_name: v${{ env.VERSION }}
+        release_name: Release v${{ env.VERSION }}
+        body: |
+          ## What's Changed
+          
+          See [CHANGELOG.md](./CHANGELOG.md) for detailed information about this release.
+          
+          ## Installation
+          
+          ```bash
+          npm install
+          npm run dev
+          ```
+          
+          ## Build
+          
+          ```bash
+          npm run build
+          ```
+        draft: false
+        prerelease: false 

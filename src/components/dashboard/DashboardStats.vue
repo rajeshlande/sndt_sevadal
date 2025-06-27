@@ -5,11 +5,11 @@
       <v-card class="stat-card" :loading="loading">
         <v-card-text>
           <div class="d-flex justify-space-between align-center mb-2">
-            <div class="text-subtitle-1 text-medium-emphasis">Total Members</div>
+            <div class="text-subtitle-1 text-medium-emphasis">Active Members</div>
             <v-icon color="primary" icon="mdi-account-group" />
           </div>
           <div class="d-flex align-center">
-            <div class="text-h4 font-weight-bold">{{ stats?.totalMembers || 0 }}</div>
+            <div class="text-h4 font-weight-bold">{{ stats?.activeMembers || 0 }}</div>
             <div class="ml-2">
               <v-chip
                 size="small"
@@ -21,7 +21,17 @@
             </div>
           </div>
           <div class="text-caption text-medium-emphasis mt-2">
-            {{ stats?.activeMembers || 0 }} Active Members
+            {{ stats?.totalMembers || 0 }} Total Members
+          </div>
+          <div class="d-flex align-center mt-2">
+            <div class="d-flex align-center me-4">
+              <v-icon icon="mdi-gender-male" color="primary" size="small" class="me-1" />
+              <span class="text-body-2">{{ stats?.activeMaleMembers || 0 }}</span>
+            </div>
+            <div class="d-flex align-center">
+              <v-icon icon="mdi-gender-female" color="error" size="small" class="me-1" />
+              <span class="text-body-2">{{ stats?.activeFemaleMembers || 0 }}</span>
+            </div>
           </div>
         </v-card-text>
       </v-card>
@@ -106,6 +116,8 @@ interface DashboardStats {
   recentEventName?: string
   recentEventMaleAttendance?: number
   recentEventFemaleAttendance?: number
+  activeMaleMembers?: number
+  activeFemaleMembers?: number
 }
 
 defineProps<{
