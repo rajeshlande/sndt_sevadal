@@ -325,7 +325,7 @@ const filteredMembers = computed(() => {
 
   // Apply seva group filter (now supports multiple)
   if (sevaGroupFilter.value && sevaGroupFilter.value.length > 0) {
-    filtered = filtered.filter(member => sevaGroupFilter.value.includes(member.group_local))
+    filtered = filtered.filter(member => sevaGroupFilter.value.includes(member.group_local || ''))
   }
 
   return filtered
