@@ -34,6 +34,7 @@
           density="comfortable"
           hide-details
           clearable
+          multiple
           :style="$vuetify.display.xs || $vuetify.display.sm ? 'width: 100%' : 'min-width: 110px; max-width: 150px;'"
         />
       </v-col>
@@ -46,6 +47,7 @@
           density="comfortable"
           hide-details
           clearable
+          multiple
           :style="$vuetify.display.xs || $vuetify.display.sm ? 'width: 100%' : 'min-width: 120px; max-width: 180px;'"
         />
       </v-col>
@@ -255,8 +257,8 @@ const store = useAttendanceStore()
 // State
 const search = ref('')
 const genderFilter = ref<string | null>(null)
-const statusFilter = ref<string | null>(null)
-const sevaGroupFilter = ref<string | null>(null)
+const statusFilter = ref<string[]>([])
+const sevaGroupFilter = ref<string[]>([])
 const editedItems = ref<AttendanceWithMember[]>([])
 const snackbar = ref(false)
 const snackbarMessage = ref('')
@@ -316,14 +318,14 @@ const filteredMembers = computed(() => {
     filtered = filtered.filter(member => member.gender === genderFilter.value)
   }
 
-  // Apply status filter
-  if (statusFilter.value) {
-    filtered = filtered.filter(member => member.attendance_status === statusFilter.value)
+  // Apply status filter (multiple)
+  if (statusFilter.value && statusFilter.value.length > 0) {
+    filtered = filtered.filter(member => statusFilter.value.includes(member.attendance_status))
   }
 
-  // Apply seva group filter
-  if (sevaGroupFilter.value) {
-    filtered = filtered.filter(member => member.group_local === sevaGroupFilter.value)
+  // Apply seva group filter (now supports multiple)
+  if (sevaGroupFilter.value && sevaGroupFilter.value.length > 0) {
+    filtered = filtered.filter(member => sevaGroupFilter.value.includes(member.group_local))
   }
 
   return filtered

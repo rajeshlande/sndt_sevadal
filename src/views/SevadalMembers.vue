@@ -528,7 +528,7 @@ function formatDOB(dateStr: string | null | undefined) {
     max-width: 100% !important;
     width: 100% !important;
   }
-  
+
   .v-select {
     margin-top: 8px;
     margin-left: 0 !important;
