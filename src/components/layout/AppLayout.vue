@@ -9,7 +9,7 @@
       @mouseleave="rail = true"
     >
       <v-list-item
-        prepend-avatar="https://randomuser.me/api/portraits/men/85.jpg"
+        prepend-avatar="/profile-icon.svg"
         :title="authStore.profile?.full_name || 'Loading...'"
       >
         <template v-slot:append>
@@ -53,7 +53,7 @@
             v-bind="props"
           >
             <v-avatar size="32">
-              <v-img src="https://randomuser.me/api/portraits/men/85.jpg"></v-img>
+              <v-img src="/profile-icon.svg"></v-img>
             </v-avatar>
           </v-btn>
         </template>

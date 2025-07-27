@@ -24,11 +24,8 @@
 
         <v-card class="pa-4">
           <v-card-title class="text-center">
-            <v-avatar size="120" class="mb-4">
-              <v-img
-                :src="defaultAvatar"
-                alt="Profile Picture"
-              ></v-img>
+            <v-avatar size="96">
+              <v-img src="/profile-icon.svg" alt="Profile Icon" />
             </v-avatar>
             <h2 class="text-h5 mb-2">{{ userName }}</h2>
             <v-chip

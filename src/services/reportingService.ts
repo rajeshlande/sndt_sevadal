@@ -1,5 +1,7 @@
 import { ref, computed, readonly } from 'vue'
 import { defineStore } from 'pinia'
+import { supabase } from '@/lib/supabase';
+import type { Member } from '@/types/sevadalMember';
 
 // Essential interfaces for reporting
 export interface ReportFilter {
@@ -157,3 +159,61 @@ export const useReportingService = defineStore('reporting', () => {
     averageAttendanceRate
   }
 })
+
+// Returns a list of sevadars with attendance percentage for the given date range, showing all active members
+export async function fetchSevadalAttendanceSummary(from: string, to: string, gender?: string) {
+  // 1. Get all active members (optionally filter by gender)
+  let memberQuery = supabase
+    .from('sevadal_members')
+    .select('id, full_name, gender, group_local')
+    .eq('status', 'Active');
+  if (gender) {
+    memberQuery = memberQuery.eq('gender', gender);
+  }
+  const { data: members, error: memberError } = await memberQuery;
+  if (memberError) throw memberError;
+  if (!members) return [];
+
+  // 2. Get all attendance records in the range from the view
+  const { data: records, error } = await supabase
+    .from('sevadal_attendance_view')
+    .select('member_id, status, event_date')
+    .gte('event_date', from)
+    .lte('event_date', to);
+  if (error) throw error;
+
+  // 3. For each member, calculate attendance percentage
+  let idx = 1;
+  return members.map(m => {
+    const memberRecords = (records || []).filter(r => r.member_id === m.id);
+    const total = memberRecords.length;
+    const present = memberRecords.filter(r => r.status === 'Present' || r.status === 'Present on Vardi').length;
+    return {
+      id: m.id,
+      no: idx++,
+      name: m.full_name,
+      gender: m.gender,
+      sevaGroup: m.group_local,
+      percentage: total > 0 ? (present / total) * 100 : 0,
+    };
+  });
+}
+
+// Returns attendance records for a sevadal member in the given date range using the attendance view
+export async function fetchSevadalAttendanceRecords(sevadalId: string, from: string, to: string) {
+  const { data, error } = await supabase
+    .from('sevadal_attendance_view')
+    .select('event_date, status, event_name, attendance_time')
+    .eq('member_id', sevadalId)
+    .gte('event_date', from)
+    .lte('event_date', to)
+    .order('event_date', { ascending: true });
+  if (error) throw error;
+  if (!data) return [];
+  return data.map(rec => ({
+    date: rec.event_date,
+    status: rec.status,
+    event: rec.event_name,
+    time: rec.attendance_time,
+  }));
+}
