@@ -20,7 +20,8 @@ const event = ref<EventWithMetadata>({
   formatted_date: '',
   status: 'upcoming',
   remarks: '',
-  category: 'other'
+  category: 'other',
+  participation_gender: 'both'
 })
 const valid = ref(true)
 const search = ref('')
@@ -156,7 +157,8 @@ const saveEvent = async () => {
       formatted_date: '',
       status: 'upcoming',
       remarks: '',
-      category: 'other'
+      category: 'other',
+      participation_gender: 'both'
     }
     editingEvent.value = false
     valid.value = true
@@ -220,7 +222,7 @@ const filteredEvents = computed(() => {
   // Apply search filter
   if (search.value) {
     const searchTerm = search.value.toLowerCase()
-    filtered = filtered.filter(event => 
+    filtered = filtered.filter(event =>
       event.event_name.toLowerCase().includes(searchTerm) ||
       event.location?.toLowerCase().includes(searchTerm) ||
       event.status?.toLowerCase().includes(searchTerm)
@@ -251,6 +253,8 @@ const getCategoryColor = (category: string): string => {
   switch (category) {
     case 'Satsang':
       return 'primary'
+      case 'Nari Satsang':
+      return 'primary'      
     case 'Sevadal Training Camp':
       return 'success'
     case 'Samagam':
@@ -259,8 +263,10 @@ const getCategoryColor = (category: string): string => {
       return 'error'
     case 'Swatchata Abhiyan':
       return 'warning'
+    case 'Annual Satsang Program':
+      return 'sky'
     case 'other':
-      return 'grey'
+      return 'orange'
     default:
       return 'grey'
   }
@@ -275,23 +281,14 @@ const getCategoryColor = (category: string): string => {
     </v-alert>
 
     <!-- Success Message -->
-    <v-alert
-      v-if="successMessage"
-      type="success"
-      class="mb-4"
-      closable
-      @click:close="successMessage = ''"
-    >
+    <v-alert v-if="successMessage" type="success" class="mb-4" closable @click:close="successMessage = ''">
       {{ successMessage }}
     </v-alert>
 
     <!-- Header Section -->
     <div class="d-flex justify-space-between align-center mb-6">
       <h1 class="text-h4 font-weight-bold">Events</h1>
-      <EventForm
-        @success="handleEventSuccess"
-        @error="handleEventError"
-      />
+      <EventForm @success="handleEventSuccess" @error="handleEventError" />
     </div>
 
     <v-row>
@@ -306,32 +303,15 @@ const getCategoryColor = (category: string): string => {
           <v-card-text>
             <v-row>
               <v-col cols="12" md="4">
-                <v-text-field
-                  v-model="search"
-                  prepend-inner-icon="mdi-magnify"
-                  label="Search events"
-                  variant="outlined"
-                  density="comfortable"
-                  hide-details
-                ></v-text-field>
+                <v-text-field v-model="search" prepend-inner-icon="mdi-magnify" label="Search events" variant="outlined"
+                  density="comfortable" hide-details></v-text-field>
               </v-col>
               <v-col cols="12" md="4">
-                <v-select
-                  v-model="statusFilter"
-                  label="Status"
-                  :items="['All', 'Upcoming', 'Ongoing', 'Completed']"
-                  variant="outlined"
-                  density="comfortable"
-                  hide-details
-                ></v-select>
+                <v-select v-model="statusFilter" label="Status" :items="['All', 'upcoming', 'ongoing', 'past']"
+                  variant="outlined" density="comfortable" hide-details></v-select>
               </v-col>
               <v-col cols="12" md="4" class="d-flex align-center">
-                <v-btn-toggle
-                  v-model="viewMode"
-                  mandatory
-                  color="primary"
-                  class="ml-auto"
-                >
+                <v-btn-toggle v-model="viewMode" mandatory color="primary" class="ml-auto">
                   <v-btn value="table" icon="mdi-table" />
                   <v-btn value="cards" icon="mdi-view-grid" />
                 </v-btn-toggle>
@@ -341,56 +321,27 @@ const getCategoryColor = (category: string): string => {
         </v-card>
 
         <!-- Desktop Table View -->
-        <v-data-table
-          v-if="viewMode === 'table' && $vuetify.display.mdAndUp"
-          :headers="headers"
-          :items="filteredEvents"
-          :loading="loading"
-          :items-per-page="10"
-          class="elevation-1"
-        >
+        <v-data-table v-if="viewMode === 'table' && $vuetify.display.mdAndUp" :headers="headers" :items="filteredEvents"
+          :loading="loading" :items-per-page="10" class="elevation-1">
           <template v-slot:item.category="{ item }">
-            <v-chip
-              :color="getCategoryColor(item.category)"
-              size="small"
-            >
+            <v-chip :color="getCategoryColor(item.category)" size="small">
               {{ item.category }}
             </v-chip>
           </template>
 
           <template v-slot:item.status="{ item }">
-            <v-chip
-              :color="getStatusColor(item.status)"
-              size="small"
-            >
+            <v-chip :color="getStatusColor(item.status)" size="small">
               {{ item.status }}
             </v-chip>
           </template>
 
           <template v-slot:item.actions="{ item }">
-            <v-btn
-              icon="mdi-pencil"
-              variant="text"
-              size="small"
-              color="primary"
-              @click="editEvent(item)"
-            />
-            <v-btn
-              icon="mdi-delete"
-              variant="text"
-              size="small"
-              color="error"
-              @click="deleteEvent(item.event_id)"
-            />
+            <v-btn icon="mdi-pencil" variant="text" size="small" color="primary" @click="editEvent(item)" />
+            <v-btn icon="mdi-delete" variant="text" size="small" color="error" @click="deleteEvent(item.event_id)" />
           </template>
 
           <template #no-data>
-            <v-alert
-              type="info"
-              variant="tonal"
-              class="ma-4"
-              border="start"
-            >
+            <v-alert type="info" variant="tonal" class="ma-4" border="start">
               <template v-if="search || statusFilter !== 'All'">
                 No events found matching your filters
               </template>
@@ -415,12 +366,7 @@ const getCategoryColor = (category: string): string => {
                   <v-card>
                     <v-card-title class="d-flex align-center">
                       {{ event.event_name }}
-                      <v-chip
-                        size="small"
-                        color="success"
-                        class="ml-2"
-                        :prepend-icon="getStatusIcon(event.status)"
-                      >
+                      <v-chip size="small" color="success" class="ml-2" :prepend-icon="getStatusIcon(event.status)">
                         {{ event.status }}
                       </v-chip>
                     </v-card-title>
@@ -435,10 +381,7 @@ const getCategoryColor = (category: string): string => {
                       </div>
                       <div class="d-flex align-center mb-2">
                         <v-icon class="me-2">mdi-tag</v-icon>
-                        <v-chip
-                          size="small"
-                          :color="getCategoryColor(event.category)"
-                        >
+                        <v-chip size="small" :color="getCategoryColor(event.category)">
                           {{ event.category }}
                         </v-chip>
                       </div>
@@ -449,21 +392,10 @@ const getCategoryColor = (category: string): string => {
                     </v-card-text>
                     <v-card-actions>
                       <v-spacer />
-                      <v-btn
-                        icon
-                        size="small"
-                        color="primary"
-                        @click="editEvent(event)"
-                        class="me-2"
-                      >
+                      <v-btn icon size="small" color="primary" @click="editEvent(event)" class="me-2">
                         <v-icon>mdi-pencil</v-icon>
                       </v-btn>
-                      <v-btn
-                        icon
-                        size="small"
-                        color="error"
-                        @click="deleteEvent(event.event_id)"
-                      >
+                      <v-btn icon size="small" color="error" @click="deleteEvent(event.event_id)">
                         <v-icon>mdi-delete</v-icon>
                       </v-btn>
                     </v-card-actions>
@@ -485,12 +417,7 @@ const getCategoryColor = (category: string): string => {
                   <v-card>
                     <v-card-title class="d-flex align-center">
                       {{ event.event_name }}
-                      <v-chip
-                        size="small"
-                        color="primary"
-                        class="ml-2"
-                        :prepend-icon="getStatusIcon(event.status)"
-                      >
+                      <v-chip size="small" color="primary" class="ml-2" :prepend-icon="getStatusIcon(event.status)">
                         {{ event.status }}
                       </v-chip>
                     </v-card-title>
@@ -510,21 +437,10 @@ const getCategoryColor = (category: string): string => {
                     </v-card-text>
                     <v-card-actions>
                       <v-spacer />
-                      <v-btn
-                        icon
-                        size="small"
-                        color="primary"
-                        @click="editEvent(event)"
-                        class="me-2"
-                      >
+                      <v-btn icon size="small" color="primary" @click="editEvent(event)" class="me-2">
                         <v-icon>mdi-pencil</v-icon>
                       </v-btn>
-                      <v-btn
-                        icon
-                        size="small"
-                        color="error"
-                        @click="deleteEvent(event.event_id)"
-                      >
+                      <v-btn icon size="small" color="error" @click="deleteEvent(event.event_id)">
                         <v-icon>mdi-delete</v-icon>
                       </v-btn>
                     </v-card-actions>
@@ -546,12 +462,7 @@ const getCategoryColor = (category: string): string => {
                   <v-card>
                     <v-card-title class="d-flex align-center">
                       {{ event.event_name }}
-                      <v-chip
-                        size="small"
-                        color="grey"
-                        class="ml-2"
-                        :prepend-icon="getStatusIcon(event.status)"
-                      >
+                      <v-chip size="small" color="grey" class="ml-2" :prepend-icon="getStatusIcon(event.status)">
                         {{ event.status }}
                       </v-chip>
                     </v-card-title>
@@ -571,21 +482,10 @@ const getCategoryColor = (category: string): string => {
                     </v-card-text>
                     <v-card-actions>
                       <v-spacer />
-                      <v-btn
-                        icon
-                        size="small"
-                        color="primary"
-                        @click="editEvent(event)"
-                        class="me-2"
-                      >
+                      <v-btn icon size="small" color="primary" @click="editEvent(event)" class="me-2">
                         <v-icon>mdi-pencil</v-icon>
                       </v-btn>
-                      <v-btn
-                        icon
-                        size="small"
-                        color="error"
-                        @click="deleteEvent(event.event_id)"
-                      >
+                      <v-btn icon size="small" color="error" @click="deleteEvent(event.event_id)">
                         <v-icon>mdi-delete</v-icon>
                       </v-btn>
                     </v-card-actions>
@@ -598,12 +498,7 @@ const getCategoryColor = (category: string): string => {
           <!-- No Events -->
           <v-row v-if="!ongoingEvents.length && !upcomingEvents.length && !pastEvents.length">
             <v-col cols="12">
-              <v-alert
-                type="info"
-                variant="tonal"
-                class="mb-4"
-                border="start"
-              >
+              <v-alert type="info" variant="tonal" class="mb-4" border="start">
                 <template v-slot:title>No Events Found</template>
                 There are no events to display. Create a new event to get started.
               </v-alert>
@@ -613,109 +508,53 @@ const getCategoryColor = (category: string): string => {
       </v-col>
       <v-col cols="12" md="4">
         <!-- Event Dialog -->
-        <v-dialog
-          v-model="showEventDialog"
-          width="600"
-          persistent
-        >
+        <v-dialog v-model="showEventDialog" width="600" persistent>
           <v-card>
             <v-card-title>
               <span class="text-h5">{{ editingEvent ? 'Edit Event' : 'New Event' }}</span>
             </v-card-title>
             <v-card-text>
-              <v-form
-                ref="formRef"
-                v-model="valid"
-              >
-                <v-text-field
-                  v-model="event.event_name"
-                  label="Event Name"
-                  required
-                  :rules="[(v) => !!v || 'Event name is required']"
-                  variant="outlined"
-                ></v-text-field>
+              <v-form ref="formRef" v-model="valid">
+                <v-text-field v-model="event.event_name" label="Event Name" required
+                  :rules="[(v) => !!v || 'Event name is required']" variant="outlined"></v-text-field>
 
-                <v-text-field
-                  v-model="event.event_date"
-                  label="Event Date"
-                  type="date"
-                  required
-                  :rules="[(v) => !!v || 'Event date is required']"
-                  variant="outlined"
-                ></v-text-field>
+                <v-text-field v-model="event.event_date" label="Event Date" type="date" required
+                  :rules="[(v) => !!v || 'Event date is required']" variant="outlined"></v-text-field>
 
-                <v-text-field
-                  v-model="event.location"
-                  label="Location"
-                  variant="outlined"
-                ></v-text-field>
+                <v-text-field v-model="event.location" label="Location" variant="outlined"></v-text-field>
 
-                <v-select
-                  v-model="event.category"
-                  label="Category"
-                  :items="[
-                    { title: 'Satsang', value: 'Satsang' },
-                    { title: 'Sevadal Training Camp', value: 'Sevadal Training Camp' },
-                    { title: 'Samagam', value: 'Samagam' },
-                    { title: 'Blood Donation Camp', value: 'Blood Donation Camp' },
-                    { title: 'Swatchata Abhiyan', value: 'Swatchata Abhiyan' },
-                    { title: 'Other', value: 'other' }
-                  ]"
-                  item-title="title"
-                  item-value="value"
-                  variant="outlined"
-                ></v-select>
+                <v-select v-model="event.category" label="Category" :items="[
+                  { title: 'Satsang', value: 'Satsang' },
+                  { title: 'Nari Satsang', value: 'Nari Satsang' },
+                  { title: 'Sevadal Training Camp', value: 'Sevadal Training Camp' },
+                  { title: 'Samagam', value: 'Samagam' },
+                  { title: 'Blood Donation Camp', value: 'Blood Donation Camp' },
+                  { title: 'Swatchata Abhiyan', value: 'Swatchata Abhiyan' },
+                   { title: 'Annual Satsang Program', value: 'Annual Satsang Program' },
+                  { title: 'Other', value: 'other' }
+                ]" item-title="title" item-value="value" variant="outlined"></v-select>
 
-                <v-textarea
-                  v-model="event.remarks"
-                  label="Remarks"
-                  variant="outlined"
-                  rows="3"
-                ></v-textarea>
+                <v-textarea v-model="event.remarks" label="Remarks" variant="outlined" rows="3"></v-textarea>
 
                 <!-- Additional fields for edit mode -->
                 <template v-if="editingEvent">
                   <v-divider class="my-4"></v-divider>
                   <div class="text-subtitle-1 mb-2">Additional Information</div>
-                  
-                  <v-text-field
-                    v-model="creatorName"
-                    label="Created By"
-                    readonly
-                    variant="outlined"
-                  />
 
-                  <v-text-field
-                    v-model="event.created_at"
-                    label="Created At"
-                    readonly
-                    variant="outlined"
-                  />
+                  <v-text-field v-model="creatorName" label="Created By" readonly variant="outlined" />
 
-                  <v-text-field
-                    v-model="event.updated_at"
-                    label="Last Updated"
-                    readonly
-                    variant="outlined"
-                  />
+                  <v-text-field v-model="event.created_at" label="Created At" readonly variant="outlined" />
+
+                  <v-text-field v-model="event.updated_at" label="Last Updated" readonly variant="outlined" />
                 </template>
               </v-form>
             </v-card-text>
             <v-card-actions>
               <v-spacer></v-spacer>
-              <v-btn
-                color="secondary"
-                variant="text"
-                @click="showEventDialog = false"
-              >
+              <v-btn color="secondary" variant="text" @click="showEventDialog = false">
                 Cancel
               </v-btn>
-              <v-btn
-                color="primary"
-                variant="text"
-                @click="saveEvent"
-                :disabled="!valid"
-              >
+              <v-btn color="primary" variant="text" @click="saveEvent" :disabled="!valid">
                 {{ editingEvent ? 'Update' : 'Create' }}
               </v-btn>
             </v-card-actions>
@@ -731,18 +570,10 @@ const getCategoryColor = (category: string): string => {
             </v-card-text>
             <v-card-actions>
               <v-spacer></v-spacer>
-              <v-btn
-                color="grey-darken-1"
-                variant="text"
-                @click="deleteDialog = false"
-              >
+              <v-btn color="grey-darken-1" variant="text" @click="deleteDialog = false">
                 Cancel
               </v-btn>
-              <v-btn
-                color="error"
-                variant="text"
-                @click="confirmDelete"
-              >
+              <v-btn color="error" variant="text" @click="confirmDelete">
                 Delete
               </v-btn>
             </v-card-actions>

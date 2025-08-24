@@ -1,5 +1,6 @@
 export type EventStatus = 'ongoing' | 'upcoming' | 'past'
-export type EventCategory = 'Satsang' | 'Sevadal Training Camp' | 'Samagam' | 'Blood Donation Camp' | 'Swatchata Abhiyan' | 'other'
+export type EventCategory = 'Satsang' | 'Nari Satsang' | 'Sevadal Training Camp' | 'Samagam' | 'Blood Donation Camp' | 'Swatchata Abhiyan' | 'Annual Satsang Program' | 'other'
+export type ParticipationGender = 'male' | 'female' | 'both'
 
 export interface Event {
   event_id: string
@@ -12,6 +13,7 @@ export interface Event {
   remarks: string | null
   status: EventStatus
   category: EventCategory
+  participation_gender: ParticipationGender
   formatted_date?: string
 }
 
@@ -21,6 +23,7 @@ export interface CreateEvent {
   location?: string
   remarks?: string
   category?: EventCategory
+  participation_gender?: ParticipationGender
   created_by?: string | null
   created_at?: string | null
   updated_at?: string | null

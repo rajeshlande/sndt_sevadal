@@ -1,6 +1,6 @@
 # Sevadal Member Management System
 
-![Version](https://img.shields.io/badge/version-0.2.4-blue.svg)
+![Version](https://img.shields.io/badge/version-0.2.5-blue.svg)
 
 A web application for managing Sevadal members, attendance, events, and reporting. Designed for organizations to efficiently register, track, and manage their Sevadal teams and activities.
 
@@ -114,6 +114,10 @@ User registration page. Allows new users to create an account.
 ### [Dashboard.vue]
 
 #### 2025-06-27
+- **Changed:** Updated percentage displays to show 2 decimal places for better precision
+- **Fixed:** Recent Event Attendance percentage now displays with 2 decimal points (e.g., 16.35% instead of 16%)
+- **Fixed:** Male/Female attendance percentages in Recent Events now display with 2 decimal points
+- **Fixed:** Monthly Growth and Monthly Attendance Rate percentages now display with 2 decimal points
 - **Changed:** Updated Total Members tile to show active members as the main count instead of total members
 - **Added:** Gender-specific active member counts (Male/Female) display in the Total Members tile with appropriate icons
 
@@ -123,6 +127,17 @@ User registration page. Allows new users to create an account.
 - Styled using Sneat Vuetify vertical form layout.
 
 ### [SevadalMembers.vue]
+### [Events.vue]
+
+#### 2025-08-12
+- **Changed:** Aligned status filter options with internal status keys: `['upcoming', 'ongoing', 'past']` (replaced `Completed` with `past`)
+- **Added:** New event category option: "Annual Satsang Program" in event creation/editing
+
+### [Backup]
+
+#### 2025-08-12
+- **Removed:** Backup feature (view, composable, routes, menu, Edge Functions, and migration)
+
 
 #### 2025-06-27
 - **Added:** Mobile responsive filter adjustments for screens up to 768px width

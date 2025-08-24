@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase'
 import type { Event, CreateEvent, EventWithMetadata, EventStatus, EventCategory } from '@/types/event'
 import { toISTDateString, getTodayIST, formatDateIST, compareDatesIST, getEventCategory } from '@/utils/dateUtils'
 
-type DatabaseEvent = {
+  type DatabaseEvent = {
   event_id: string
   event_name: string
   event_date: string
@@ -14,6 +14,7 @@ type DatabaseEvent = {
   updated_at: string | null
   remarks: string | null
   category: EventCategory | null
+    participation_gender: 'male' | 'female' | 'both' | null
 }
 
 // Helper function to calculate event status
@@ -30,18 +31,19 @@ const calculateEventStatus = (eventDate: string): EventStatus => {
   }
 }
 
-const createEventWithMetadata = (dbEvent: DatabaseEvent): EventWithMetadata => {
+  const createEventWithMetadata = (dbEvent: DatabaseEvent): EventWithMetadata => {
   const eventDate = dbEvent.event_date
   // Ensure category is a valid EventCategory or default to 'other'
-  const validCategories: EventCategory[] = ['Satsang', 'Sevadal Training Camp', 'Samagam', 'Blood Donation Camp', 'Swatchata Abhiyan', 'other']
+  const validCategories: EventCategory[] = ['Satsang', 'Nari Satsang', 'Sevadal Training Camp', 'Samagam', 'Blood Donation Camp', 'Swatchata Abhiyan', 'Annual Satsang Program', 'other']
   const category = validCategories.includes(dbEvent.category as EventCategory) 
     ? dbEvent.category as EventCategory 
     : 'other'
     
-  return {
+    return {
     ...dbEvent,
     status: getEventCategory(eventDate),
     category,
+      participation_gender: (dbEvent.participation_gender ?? 'both') as 'male' | 'female' | 'both',
     formatted_date: formatDateIST(eventDate)
   }
 }
@@ -81,7 +83,7 @@ export const useEventsStore = defineStore('events', () => {
 
     // Add category and formatted date to each event
     const addEventMetadata = (event: Event, status: EventStatus): EventWithMetadata => {
-      const validCategories: EventCategory[] = ['Satsang', 'Sevadal Training Camp', 'Samagam', 'Blood Donation Camp', 'Swatchata Abhiyan', 'other']
+      const validCategories: EventCategory[] = ['Satsang', 'Nari Satsang', 'Sevadal Training Camp', 'Samagam', 'Blood Donation Camp', 'Swatchata Abhiyan', 'Annual Satsang Program', 'other']
       const category = validCategories.includes(event.category as EventCategory) 
         ? event.category as EventCategory 
         : 'other'
@@ -158,7 +160,8 @@ export const useEventsStore = defineStore('events', () => {
             event_date: eventData.event_date,
             location: eventData.location,
             remarks: eventData.remarks,
-            category: eventData.category
+            category: eventData.category,
+            participation_gender: eventData.participation_gender
           }
         ])
         .select()
@@ -182,7 +185,8 @@ export const useEventsStore = defineStore('events', () => {
           event_date: eventData.event_date,
           location: eventData.location,
           remarks: eventData.remarks,
-          category: eventData.category
+          category: eventData.category,
+          participation_gender: eventData.participation_gender
         })
         .eq('event_id', eventId)
         .select()

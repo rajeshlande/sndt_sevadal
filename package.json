@@ -1,7 +1,7 @@
 {
   "name": "sevadal-app",
   "private": true,
-  "version": "0.2.4",
+  "version": "0.2.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -28,6 +28,7 @@
     "jspdf-autotable": "^5.0.2",
     "pinia": "^3.0.2",
     "prismjs": "^1.30.0",
+    "supabase": "^2.33.9",
     "vue": "^3.5.13",
     "vue-chartjs": "^5.3.2",
     "vue-router": "^4.5.1",

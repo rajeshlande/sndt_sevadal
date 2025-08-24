@@ -54,10 +54,26 @@
               { title: 'Samagam', value: 'Samagam' },
               { title: 'Blood Donation Camp', value: 'Blood Donation Camp' },
               { title: 'Swatchata Abhiyan', value: 'Swatchata Abhiyan' },
+              { title: 'Nari Satsang', value: 'Nari Satsang' },
+              { title: 'Annual Satsang Program', value: 'Annual Satsang Program' },
               { title: 'Other', value: 'other' }
             ]"
             item-title="title"
             item-value="value"
+            required
+          />
+
+          <v-select
+            v-model="formData.participation_gender"
+            label="Sevadal Participation"
+            :items="[
+              { title: 'Both', value: 'both' },
+              { title: 'Male', value: 'male' },
+              { title: 'Female', value: 'female' }
+            ]"
+            item-title="title"
+            item-value="value"
+            :rules="[v => !!v || 'Participation is required']"
             required
           />
 
@@ -147,6 +163,7 @@ const formData = reactive({
   location: props.eventData?.location || '',
   remarks: props.eventData?.remarks || '',
   category: props.eventData?.category || 'other',
+  participation_gender: (props.eventData as any)?.participation_gender || 'both',
   created_by: props.eventData?.created_by || '',
   created_at: props.eventData?.created_at || '',
   updated_at: props.eventData?.updated_at || ''

@@ -79,7 +79,7 @@
                   class="text-h6"
                   :class="(summary?.monthlyGrowth ?? 0) > 0 ? 'text-success' : 'text-error'"
                 >
-                  {{ (summary?.monthlyGrowth ?? 0) > 0 ? '+' : '' }}{{ summary?.monthlyGrowth ?? 0 }}%
+                  {{ (summary?.monthlyGrowth ?? 0) > 0 ? '+' : '' }}{{ summary?.monthlyGrowth ? summary.monthlyGrowth.toFixed(2) : '0.00' }}%
                 </span>
               </div>
               <div class="d-flex align-center mb-2">
@@ -100,7 +100,7 @@
                 />
                 <span class="text-body-1">Monthly Attendance Rate</span>
                 <v-spacer />
-                <span class="text-h6">{{ summary?.monthlyAttendanceRate || 0 }}%</span>
+                <span class="text-h6">{{ summary?.monthlyAttendanceRate ? summary.monthlyAttendanceRate.toFixed(2) : '0.00' }}%</span>
               </div>
             </v-card-text>
           </v-card>

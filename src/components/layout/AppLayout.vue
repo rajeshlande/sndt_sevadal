@@ -173,7 +173,8 @@ const menuItems = computed(() => {
       icon: 'mdi-upload',
       to: '/bulk-upload',
       adminOnly: true
-    }
+    },
+    
   ]
 
   // Add common menu items

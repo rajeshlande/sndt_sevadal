@@ -81,3 +81,45 @@ CREATE TRIGGER update_notifications_updated_at
     BEFORE UPDATE ON public.notifications
     FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column(); 
+
+-- Create events table with participation_gender
+CREATE TABLE IF NOT EXISTS public.events (
+  event_id uuid not null default gen_random_uuid (),
+  event_name text not null,
+  event_date date not null,
+  location text null,
+  created_by uuid null default auth.uid (),
+  created_at timestamp with time zone null default now(),
+  updated_at timestamp with time zone null default now(),
+  remarks text null,
+  category text null,
+  participation_gender VARCHAR(10) NOT NULL DEFAULT 'both' CHECK (participation_gender IN ('male', 'female', 'both')),
+  constraint events_pkey primary key (event_id),
+  constraint events_created_by_fkey foreign KEY (created_by) references users (id)
+) TABLESPACE pg_default;
+
+-- Enable Row Level Security for events
+ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
+
+-- Allow any authenticated user to select events
+CREATE POLICY "Authenticated users can select events"
+  ON public.events FOR SELECT
+  USING (auth.role() = 'authenticated');
+
+-- Allow any authenticated user to insert events
+CREATE POLICY "Authenticated users can insert events"
+  ON public.events FOR INSERT
+  WITH CHECK (auth.role() = 'authenticated');
+
+-- Allow any authenticated user to update events
+CREATE POLICY "Authenticated users can update events"
+  ON public.events FOR UPDATE
+  USING (auth.role() = 'authenticated')
+  WITH CHECK (auth.role() = 'authenticated');
+
+-- Allow any authenticated user to delete events
+CREATE POLICY "Authenticated users can delete events"
+  ON public.events FOR DELETE
+  USING (auth.role() = 'authenticated');
+
+-- TODO: Update RLS policies for events if needed 

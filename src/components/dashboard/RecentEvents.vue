@@ -48,7 +48,7 @@
                 class="me-2"
               />
               <span class="text-caption font-weight-medium">
-                {{ item.male_percentage }}%
+                {{ item.male_percentage ? item.male_percentage.toFixed(2) : '0.00' }}%
               </span>
             </div>
             
@@ -68,7 +68,7 @@
                 class="me-2"
               />
               <span class="text-caption font-weight-medium">
-                {{ item.female_percentage }}%
+                {{ item.female_percentage ? item.female_percentage.toFixed(2) : '0.00' }}%
               </span>
             </div>
 

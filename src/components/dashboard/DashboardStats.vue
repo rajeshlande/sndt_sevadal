@@ -16,7 +16,7 @@
                 :color="(stats?.growthPercentage ?? 0) >= 0 ? 'success' : 'error'"
                 class="font-weight-medium"
               >
-                {{ (stats?.growthPercentage ?? 0) >= 0 ? '+' : '' }}{{ stats?.growthPercentage ?? 0 }}%
+                {{ (stats?.growthPercentage ?? 0) >= 0 ? '+' : '' }}{{ stats?.growthPercentage ? stats.growthPercentage.toFixed(2) : '0.00' }}%
               </v-chip>
             </div>
           </div>
@@ -69,7 +69,7 @@
                 :color="getAttendanceRateColor(stats?.attendanceRate)"
                 class="font-weight-medium"
               >
-                {{ stats?.attendanceRate }}%
+                {{ stats?.attendanceRate ? stats.attendanceRate.toFixed(2) : '0.00' }}%
               </v-chip>
             </div>
           </div>

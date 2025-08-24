@@ -146,7 +146,7 @@ const router = createRouter({
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
-  const requiresAdmin = to.matched.some(record => record.meta.requiresAdmin)
+  const requiresAdmin = to.matched.some(record => record.meta.requiresAdmin || record.meta.adminOnly)
   
   // Ensure auth state is initialized
   if (!authStore.isInitialized) {
