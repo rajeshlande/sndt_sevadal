@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.5] - 2025-08-12
+## [0.2.7] - 2025-10-23
 
 ### Added
 - 
@@ -15,6 +15,35 @@
 - 
 
 ---
+
+
+
+## [0.2.6] - 2025-10-23
+
+### Added
+- Supabase RPC function `list_attendance_records` for optimized attendance records listing
+- Server-side date formatting (DD Mon YYYY format) and time formatting (HH24:MI format)
+- SQL-based filtering for date, status, and gender filters
+- Pagination support with LIMIT and OFFSET parameters
+- Flexible sorting by event_date, full_name, or event_name columns
+
+### Changed
+- Updated attendance store to use RPC function instead of direct view queries
+- Moved date formatting from frontend JavaScript to backend SQL
+- Improved performance by reducing frontend processing
+
+### Fixed
+- Optimized attendance records fetching with server-side filtering and sorting
+- Reduced client-side data processing overhead
+
+### Removed
+- Frontend `formatDateIST` calls for attendance records
+- Unused `DatabaseAttendanceRecord` and `DatabaseAttendance` interfaces
+- Direct `sevadal_attendance_view` queries in attendance store
+
+---
+
+## [0.2.5] - 2025-08-12
 
 
 
