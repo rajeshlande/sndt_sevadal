@@ -1,31 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { supabase } from '@/lib/supabase'
-import { formatDateIST } from '@/utils/dateUtils'
 import type { Event } from '@/types/event'
-
-interface DatabaseAttendanceRecord {
-  event_id: string
-  event_name: string
-  full_name: string
-  gender: string
-  status: 'Present' | 'Present on Vardi' | 'Absent'
-  event_date: string
-  attendance_time: string | null
-}
-
-interface DatabaseAttendance {
-  id: string
-  member_id: string
-  event_id: string
-  attendance_status: 'Present on Vardi' | 'Present' | 'Absent'
-  attendance_time: string | null
-  attendance_date: string
-  marked_by: string
-  updated_by: string
-  updated_at: string | null
-  remarks: string | null
-}
 
 export interface AttendanceRecord {
   event_id: string
@@ -106,40 +82,26 @@ export const useAttendanceStore = defineStore('attendance', () => {
     attendances.value = data
   }
 
-  // Fetch attendance records
+  // Fetch attendance records using RPC function
   const fetchAttendanceRecords = async () => {
     loading.value = true
     error.value = null
     try {
-      let query = supabase
-        .from('sevadal_attendance_view')
-        .select('*')
-        .order('event_date', { ascending: false })
-
-      // Apply filters if they exist
-      if (dateFilter.value) {
-        query = query.eq('event_date', dateFilter.value)
-      }
-      if (statusFilter.value) {
-        query = query.eq('status', statusFilter.value)
-      }
-      if (genderFilter.value) {
-        query = query.eq('gender', genderFilter.value)
-      }
-
-      const { data, error: fetchError } = await query
+      // Use RPC function instead of direct query with frontend date formatting
+      const { data, error: fetchError } = await supabase.rpc('list_attendance_records', {
+        p_date_filter: dateFilter.value || null,
+        p_status_filter: statusFilter.value || null,
+        p_gender_filter: genderFilter.value || null,
+        p_sort_column: 'event_date',
+        p_limit: 1000,
+        p_offset: 0
+      })
       
       if (fetchError) throw fetchError
 
       if (data) {
-        const typedData = data as unknown as DatabaseAttendanceRecord[]
-        records.value = typedData.map(record => ({
-          ...record,
-          event_date: record.event_date ? formatDateIST(record.event_date) : '',
-          attendance_time: record.attendance_time && record.attendance_time.includes('T') 
-            ? formatDateIST(record.attendance_time)
-            : record.attendance_time
-        }))
+        // Data is already formatted by SQL, no need for frontend formatting
+        records.value = data as AttendanceRecord[]
       }
     } catch (err) {
       console.error('Error fetching attendance records:', err)
@@ -150,6 +112,7 @@ export const useAttendanceStore = defineStore('attendance', () => {
   }
 
   // Fetch all members and their attendance for the selected event
+  // OPTIMIZED: Uses RPC function get_event_attendance with SQL LEFT JOIN
   const fetchAttendances = async (): Promise<AttendanceResponse> => {
     if (!selectedEvent.value?.event_id) {
       console.error('No event selected or event_id is missing')
@@ -165,68 +128,41 @@ export const useAttendanceStore = defineStore('attendance', () => {
     try {
       console.log('Fetching attendances with gender filter:', genderFilter.value)
       
-      // First, fetch all active members
-      let query = supabase
-        .from('sevadal_members')
-        .select('id, full_name, gender, status, designation, group_local')
-        //.eq('status', 'Active')
-
-      // Apply gender filter if it exists
-      if (genderFilter.value) {
-        console.log('Applying gender filter:', genderFilter.value)
-        query = query.eq('gender', genderFilter.value)
-      }
-
-      const { data: members, error: membersError } = await query
-
-      if (membersError) {
-        console.error('Error fetching members:', membersError)
-        throw membersError
-      }
-
-      console.log('Fetched members:', members)
-
-      // Then, fetch existing attendance records for the event
-      const { data: attendanceRecords, error: attendanceError } = await supabase
-        .from('sevadal_attendance')
-        .select('*')
-        .eq('event_id', selectedEvent.value.event_id)
-
-      if (attendanceError) {
-        console.error('Error fetching attendance records:', attendanceError)
-        throw attendanceError
-      }
-
-      console.log('Fetched attendance records:', attendanceRecords)
-
-      // Map members to attendance records
-      const mappedAttendances = (members as SevadalMember[]).map(member => {
-        const existingRecord = (attendanceRecords as unknown as DatabaseAttendance[]).find(
-          record => record.member_id === member.id
-        )
-
-        if (!selectedEvent.value) {
-          throw new Error('No event selected')
-        }
-
-        return {
-          member_id: member.id,
-          full_name: member.full_name,
-          gender: member.gender,
-          designation: member.designation || '',
-          group_local: member.group_local || '',
-          attendance_status: existingRecord?.attendance_status || 'Absent',
-          attendance_time: existingRecord?.attendance_time || null,
-          attendance_date: selectedEvent.value.event_date,
-          event_status: existingRecord?.attendance_status || 'Absent',
-          id: existingRecord?.id,
-          is_modified: false,
-          marked_by: existingRecord?.marked_by,
-          updated_by: existingRecord?.updated_by,
-          event_id: selectedEvent.value.event_id,
-          remarks: existingRecord?.remarks || null
-        }
+      // Use RPC function instead of dual queries + JS join
+      const { data, error: rpcError } = await supabase.rpc('get_event_attendance', {
+        p_event_id: selectedEvent.value.event_id,
+        p_gender: genderFilter.value || null
       })
+
+      if (rpcError) {
+        console.error('Error calling RPC function:', rpcError)
+        throw rpcError
+      }
+
+      console.log('Fetched attendances via RPC:', data)
+
+      if (!selectedEvent.value) {
+        throw new Error('No event selected')
+      }
+
+      // Map RPC response to AttendanceWithMember format
+      const mappedAttendances: AttendanceWithMember[] = (data as any[] || []).map((record: any) => ({
+        member_id: record.member_id,
+        full_name: record.full_name,
+        gender: record.gender,
+        designation: record.designation || '',
+        group_local: record.group_local || '',
+        attendance_status: record.attendance_status,
+        attendance_time: record.attendance_time ? record.attendance_time.toString() : null,
+        attendance_date: selectedEvent.value!.event_date,
+        event_status: record.attendance_status,
+        id: record.id,
+        is_modified: false,
+        marked_by: record.marked_by,
+        updated_by: record.updated_by,
+        event_id: selectedEvent.value!.event_id,
+        remarks: record.remarks || null
+      }))
 
       // Update the store's state
       attendances.value = mappedAttendances

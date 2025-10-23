@@ -2,7 +2,6 @@ import { defineStore } from 'pinia'
 import { ref, computed, onMounted, watch } from 'vue'
 import { supabase } from '@/lib/supabase'
 import type { Event, CreateEvent, EventWithMetadata, EventStatus, EventCategory } from '@/types/event'
-import { toISTDateString, getTodayIST, formatDateIST, compareDatesIST, getEventCategory } from '@/utils/dateUtils'
 
   type DatabaseEvent = {
   event_id: string
@@ -17,36 +16,6 @@ import { toISTDateString, getTodayIST, formatDateIST, compareDatesIST, getEventC
     participation_gender: 'male' | 'female' | 'both' | null
 }
 
-// Helper function to calculate event status
-const calculateEventStatus = (eventDate: string): EventStatus => {
-  const today = getTodayIST()
-  const eventDateIST = toISTDateString(eventDate)
-
-  if (eventDateIST === today) {
-    return 'ongoing'
-  } else if (eventDateIST > today) {
-    return 'upcoming'
-  } else {
-    return 'past'
-  }
-}
-
-  const createEventWithMetadata = (dbEvent: DatabaseEvent): EventWithMetadata => {
-  const eventDate = dbEvent.event_date
-  // Ensure category is a valid EventCategory or default to 'other'
-  const validCategories: EventCategory[] = ['Satsang', 'Nari Satsang', 'Sevadal Training Camp', 'Samagam', 'Blood Donation Camp', 'Swatchata Abhiyan', 'Annual Satsang Program', 'other']
-  const category = validCategories.includes(dbEvent.category as EventCategory) 
-    ? dbEvent.category as EventCategory 
-    : 'other'
-    
-    return {
-    ...dbEvent,
-    status: getEventCategory(eventDate),
-    category,
-      participation_gender: (dbEvent.participation_gender ?? 'both') as 'male' | 'female' | 'both',
-    formatted_date: formatDateIST(eventDate)
-  }
-}
 
 export const useEventsStore = defineStore('events', () => {
   const events = ref<EventWithMetadata[]>([])
@@ -55,90 +24,45 @@ export const useEventsStore = defineStore('events', () => {
   const search = ref('')
   const statusFilter = ref('All')
 
-  // Watch for changes in search and status filter
+  // Watch for changes in search and status filter to refetch data
   watch([search, statusFilter], () => {
     console.log('Filter changed:', { search: search.value, status: statusFilter.value })
+    fetchEvents() // Refetch with new filters
   })
 
-  // Sort and categorize events
-  const sortedEvents = computed(() => {
-    const today = getTodayIST()
-    
-    // Remove duplicates using Map
-    const uniqueEventsMap = new Map()
-    events.value.forEach(event => {
-      uniqueEventsMap.set(event.event_id, event)
-    })
-    const uniqueEvents = Array.from(uniqueEventsMap.values())
-    
-    // Categorize events
-    const ongoing = uniqueEvents.filter(event => toISTDateString(event.event_date) === today)
-    const upcoming = uniqueEvents.filter(event => toISTDateString(event.event_date) > today)
-    const past = uniqueEvents.filter(event => toISTDateString(event.event_date) < today)
+  // Events are already sorted and filtered by RPC function
+  const sortedEvents = computed(() => events.value)
+  const filteredEvents = computed(() => events.value)
 
-    // Sort each category
-    ongoing.sort((a, b) => compareDatesIST(a.event_date, b.event_date))
-    upcoming.sort((a, b) => compareDatesIST(a.event_date, b.event_date))
-    past.sort((a, b) => compareDatesIST(b.event_date, a.event_date)) // Descending for past events
-
-    // Add category and formatted date to each event
-    const addEventMetadata = (event: Event, status: EventStatus): EventWithMetadata => {
-      const validCategories: EventCategory[] = ['Satsang', 'Nari Satsang', 'Sevadal Training Camp', 'Samagam', 'Blood Donation Camp', 'Swatchata Abhiyan', 'Annual Satsang Program', 'other']
-      const category = validCategories.includes(event.category as EventCategory) 
-        ? event.category as EventCategory 
-        : 'other'
-
-      return {
-        ...event,
-        formatted_date: formatDateIST(event.event_date),
-        category,
-        status
-      }
-    }
-
-    // Combine all categories with metadata
-    return [
-      ...ongoing.map(event => addEventMetadata(event, 'ongoing')),
-      ...upcoming.map(event => addEventMetadata(event, 'upcoming')),
-      ...past.map(event => addEventMetadata(event, 'past'))
-    ]
-  })
-
-  // Filter events based on search and status
-  const filteredEvents = computed(() => {
-    const filtered = sortedEvents.value.filter(event => {
-      if (!event) return false
-
-      // Check search filter - search in name, location, and status
-      const matchesSearch = !search.value || 
-        event.event_name?.toLowerCase().includes(search.value.toLowerCase()) ||
-        event.location?.toLowerCase().includes(search.value.toLowerCase()) ||
-        event.status?.toLowerCase().includes(search.value.toLowerCase())
-
-      // Check status filter
-      const matchesStatus = statusFilter.value === 'All' || event.status === statusFilter.value
-
-      return matchesSearch && matchesStatus
-    })
-
-    console.log('Filtered events:', filtered)
-    return filtered
-  })
-
-  // Fetch all events
+  // Fetch all events using RPC function
   const fetchEvents = async () => {
     loading.value = true
     error.value = null
     try {
-      const { data, error: fetchError } = await supabase
-        .from('events')
-        .select('*')
-        .order('event_date', { ascending: true })
+      const { data, error: fetchError } = await supabase.rpc('list_events_enriched', {
+        p_search: search.value || null,
+        p_status: statusFilter.value === 'All' ? null : statusFilter.value,
+        p_sort_order: 'asc'
+      })
 
       if (fetchError) throw fetchError
       
       if (data) {
-        events.value = (data as DatabaseEvent[]).map(createEventWithMetadata)
+        // Map RPC response to EventWithMetadata format
+        events.value = (data as any[]).map((record: any) => ({
+          event_id: record.event_id,
+          event_name: record.event_name,
+          event_date: record.event_date,
+          location: record.location,
+          created_by: record.created_by,
+          created_at: record.created_at,
+          updated_at: record.updated_at,
+          remarks: record.remarks,
+          category: record.category as EventCategory,
+          participation_gender: record.participation_gender as 'male' | 'female' | 'both',
+          status: record.status as EventStatus,
+          formatted_date: record.formatted_date
+        }))
       }
     } catch (err) {
       console.error('Error fetching events:', err)
