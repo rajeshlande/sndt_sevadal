@@ -1,12 +1,33 @@
 # Changelog
 
-## [0.2.15] - 2025-12-30
+## [0.2.16] - 2025-12-30
 
 ### Added
 - 
 
 ### Changed
 - 
+
+### Fixed
+- Fixed aggregate function errors in get_event_attendance_with_units RPC function
+- Fixed nested aggregate function calls in get_attendance_report RPC function
+- Resolved "column must appear in GROUP BY clause" errors in attendance reporting
+- Implemented CTE approach to avoid complex nested aggregations 
+
+### Removed
+- 
+
+---
+
+
+
+## [0.2.15] - 2025-12-30
+
+### Added
+- 
+
+### Changed
+- Updated event sorting to show upcoming events first, followed by ongoing and past events, with each group sorted by most recent date first
 
 ### Fixed
 - 

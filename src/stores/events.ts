@@ -30,9 +30,23 @@ export const useEventsStore = defineStore('events', () => {
     fetchEvents() // Refetch with new filters
   })
 
-  // Events are already sorted and filtered by RPC function
-  const sortedEvents = computed(() => events.value)
-  const filteredEvents = computed(() => events.value)
+  // Sort events: upcoming first, then ongoing, then past - all in descending date order
+  const sortedEvents = computed(() => {
+    return [...events.value].sort((a, b) => {
+      // First sort by status: upcoming > ongoing > past
+      const statusOrder = { 'upcoming': 1, 'ongoing': 2, 'past': 3 };
+      const statusComparison = statusOrder[a.status] - statusOrder[b.status];
+      
+      // If same status, sort by date (newest first)
+      if (statusComparison === 0) {
+        return new Date(b.event_date).getTime() - new Date(a.event_date).getTime();
+      }
+      
+      return statusComparison;
+    });
+  });
+  
+  const filteredEvents = computed(() => sortedEvents.value)
 
   // Fetch all events using RPC function
   const fetchEvents = async () => {
@@ -42,7 +56,7 @@ export const useEventsStore = defineStore('events', () => {
       const { data, error: fetchError } = await supabase.rpc('list_events_enriched', {
         p_search: search.value || null,
         p_status: statusFilter.value === 'All' ? null : statusFilter.value,
-        p_sort_order: 'asc'
+        p_sort_order: 'desc' // Changed to 'desc' to get latest events first
       })
 
       if (fetchError) throw fetchError
