@@ -193,6 +193,7 @@ import { supabase } from '@/lib/supabase'
 import { format } from 'date-fns'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { logger } from '@/utils/logger'
 
 // Types
 interface Event {
@@ -269,6 +270,47 @@ interface DatabaseAttendance {
   attendance_time: string | null
 }
 
+// RPC Response Types
+interface EventAttendanceRPCResult {
+  event: {
+    event_id: string
+    event_name: string
+    event_date: string
+    location: string
+    category: string | null
+  }
+  summary: {
+    total_members: number
+    present_count: number
+    absent_count: number
+    male_present: number
+    female_present: number
+    attendance_rate: number
+  }
+  unit_statistics: Array<{
+    unit_id: string
+    unit_number: number
+    unit_name: string
+    total_members: number
+    present_members: number
+    male_present: number
+    female_present: number
+    attendance_rate: number
+  }>
+  member_attendance: Array<{
+    id: string
+    member_id: string
+    full_name: string
+    gender: string
+    unit_id: string
+    unit_number: number
+    unit_name: string
+    attendance_status: string
+    attendance_time: string | null
+    remarks: string | null
+  }>
+}
+
 // State
 const loading = ref(false)
 const events = ref<Event[]>([])
@@ -315,7 +357,7 @@ const formatDate = (date: string) => {
     }
     return format(parsedDate, 'MMMM d, yyyy')
   } catch (error) {
-    console.error('Error formatting date:', error)
+    logger.error('Error formatting date:', error)
     return 'Invalid Date'
   }
 }
@@ -346,14 +388,14 @@ const formatTime = (time: string) => {
     date.setMinutes(parseInt(minutes, 10))
     return format(date, 'hh:mm a')
   } catch (error) {
-    console.error('Error formatting time:', error)
+    logger.error('Error formatting time:', error)
     return time
   }
 }
 
 const handleEventSelection = (event: Event | null) => {
   if (!event) {
-    console.warn('No event selected')
+    logger.warn('No event selected')
     return
   }
   
@@ -389,7 +431,7 @@ const fetchEvents = async () => {
           eventData.displayName = `${event.event_name} | ${format(parsedDate, 'dd-MMM-yyyy')} | ${event.location || ''}`
         }
       } catch (error) {
-        console.error('Error formatting event date:', error)
+        logger.error('Error formatting event date:', error)
         eventData.displayName = `${event.event_name} | Invalid Date | ${event.location || ''}`
       }
       
@@ -399,26 +441,26 @@ const fetchEvents = async () => {
     // Check for event_id in query parameters
     const eventIdFromQuery = route.query.event_id as string
     if (eventIdFromQuery) {
-      console.log('Found event_id in query params:', eventIdFromQuery)
+      logger.log('Found event_id in query params:', eventIdFromQuery)
       const eventFromQuery = events.value.find(e => e.event_id === eventIdFromQuery)
       if (eventFromQuery) {
-        console.log('Found matching event:', eventFromQuery)
+        logger.log('Found matching event:', eventFromQuery)
         selectedEvent.value = eventFromQuery
         fetchEventAttendance()
         return
       } else {
-        console.warn('No event found for event_id:', eventIdFromQuery)
+        logger.warn('No event found for event_id:', eventIdFromQuery)
       }
     }
 
     // If no event_id in query or event not found, select the most recent event
     if (events.value.length > 0) {
-      console.log('Selecting most recent event:', events.value[0])
+      logger.log('Selecting most recent event:', events.value[0])
       selectedEvent.value = events.value[0]
       fetchEventAttendance()
     }
   } catch (error) {
-    console.error('Error fetching events:', error)
+    logger.error('Error fetching events:', error)
   } finally {
     loading.value = false
   }
@@ -426,129 +468,87 @@ const fetchEvents = async () => {
 
 const fetchEventAttendance = async () => {
   if (!selectedEvent.value?.event_id) {
-    console.warn('No event selected or invalid event ID')
+    logger.warn('No event selected or invalid event ID')
     return
   }
 
   try {
     loading.value = true
-    console.log('Fetching attendance for event:', selectedEvent.value.event_id)
+    logger.log('Fetching attendance for event via RPC:', selectedEvent.value.event_id)
 
-    // Fetch all members with their units
-    const { data: members, error: membersError } = await supabase
-      .from('sevadal_members')
-      .select(`
-        id,
-        full_name,
-        gender,
-        unit_id,
-        units:unit_id (
-          number,
-          name
-        )
-      `)
-      .eq('status', 'Active')
+    // Single RPC call instead of multiple queries
+    const { data, error: rpcError } = await supabase.rpc('get_event_attendance_with_units', {
+      p_event_id: selectedEvent.value.event_id,
+      p_gender: null // Can be 'male' or 'female' for filtered reports
+    })
 
-    if (membersError) {
-      console.error('Error fetching members:', membersError)
-      throw membersError
+    if (rpcError) {
+      logger.error('Error calling get_event_attendance_with_units RPC:', rpcError)
+      throw rpcError
     }
 
-    // Fetch attendance for the selected event
-    const { data: attendance, error: attendanceError } = await supabase
-      .from('sevadal_attendance')
-      .select('*')
-      .eq('event_id', selectedEvent.value.event_id)
-
-    if (attendanceError) {
-      console.error('Error fetching attendance:', attendanceError)
-      throw attendanceError
-    }
-
-    if (!members || !attendance) {
-      console.warn('No data returned from database')
+    if (!data) {
+      logger.warn('No data returned from RPC')
       return
     }
 
-    // Process attendance data with proper type casting
-    const memberAttendanceData = ((members || []) as unknown as DatabaseMember[]).map(member => {
-      const memberAttendance = ((attendance || []) as unknown as DatabaseAttendance[]).find(a => a.member_id === member.id)
-      return {
-        id: member.id,
-        full_name: member.full_name,
-        gender: member.gender as 'male' | 'female',
-        unit_id: member.unit_id,
-        unit_number: member.units?.number || 0,
-        unit_name: member.units?.name || 'Unknown',
-        attendance_status: memberAttendance?.attendance_status || 'Absent',
-        attendance_time: memberAttendance?.attendance_time || null
+    logger.log('Received event attendance data from RPC')
+
+    // Process the RPC result
+    const result = data as EventAttendanceRPCResult
+
+    // Update event info if available
+    if (result.event && selectedEvent.value) {
+      selectedEvent.value = {
+        ...selectedEvent.value,
+        event_name: result.event.event_name,
+        event_date: result.event.event_date,
+        location: result.event.location
       }
-    })
-
-    // Calculate unit-wise attendance
-    const unitMap = new Map<string, UnitAttendance>()
-    
-    memberAttendanceData.forEach(member => {
-      const unitId = member.unit_id
-      if (!unitMap.has(unitId)) {
-        unitMap.set(unitId, {
-          unit_id: unitId,
-          unit_number: member.unit_number,
-          unit_name: member.unit_name,
-          totalMembers: 0,
-          presentMembers: 0,
-          malePresent: 0,
-          femalePresent: 0,
-          attendanceRate: 0
-        })
-      }
-
-      const unit = unitMap.get(unitId)!
-      unit.totalMembers++
-      
-      if (member.attendance_status === 'Present' || member.attendance_status === 'Present on Vardi') {
-        unit.presentMembers++
-        if (member.gender === 'male') {
-          unit.malePresent++
-        } else if (member.gender === 'female') {
-          unit.femalePresent++
-        }
-      }
-    })
-
-    // Calculate attendance rates
-    unitMap.forEach(unit => {
-      unit.attendanceRate = (unit.presentMembers / unit.totalMembers) * 100
-    })
-
-    // Calculate overall summary
-    const totalPresent = memberAttendanceData.filter(m => 
-      m.attendance_status === 'Present' || m.attendance_status === 'Present on Vardi'
-    ).length
-
-    const malePresent = memberAttendanceData.filter(m => 
-      (m.attendance_status === 'Present' || m.attendance_status === 'Present on Vardi') &&
-      m.gender === 'male'
-    ).length
-
-    const femalePresent = memberAttendanceData.filter(m => 
-      (m.attendance_status === 'Present' || m.attendance_status === 'Present on Vardi') &&
-      m.gender === 'female'
-    ).length
-
-    // Update state
-    memberAttendance.value = memberAttendanceData
-    unitAttendance.value = Array.from(unitMap.values())
-    summary.value = {
-      totalPresent,
-      malePresent,
-      femalePresent,
-      totalMembers: memberAttendanceData.length,
-      overallAttendanceRate: (totalPresent / memberAttendanceData.length) * 100
     }
 
+    // Map summary from RPC response
+    summary.value = {
+      totalPresent: result.summary.present_count,
+      malePresent: result.summary.male_present,
+      femalePresent: result.summary.female_present,
+      totalMembers: result.summary.total_members,
+      overallAttendanceRate: result.summary.attendance_rate
+    }
+
+    // Map unit statistics from RPC response
+    unitAttendance.value = (result.unit_statistics || []).map(unit => ({
+      unit_id: unit.unit_id,
+      unit_number: unit.unit_number,
+      unit_name: unit.unit_name,
+      totalMembers: unit.total_members,
+      presentMembers: unit.present_members,
+      malePresent: unit.male_present,
+      femalePresent: unit.female_present,
+      attendanceRate: unit.attendance_rate
+    }))
+
+    // Map member attendance from RPC response
+    memberAttendance.value = (result.member_attendance || []).map(member => ({
+      id: member.id,
+      member_id: member.member_id,
+      full_name: member.full_name,
+      gender: member.gender as 'male' | 'female',
+      unit_id: member.unit_id,
+      unit_number: member.unit_number,
+      unit_name: member.unit_name,
+      attendance_status: member.attendance_status,
+      attendance_time: member.attendance_time
+    }))
+
+    logger.log('Processed event attendance data:', {
+      totalMembers: summary.value.totalMembers,
+      totalPresent: summary.value.totalPresent,
+      unitsCount: unitAttendance.value.length
+    })
+
   } catch (error) {
-    console.error('Error fetching event attendance:', error)
+    logger.error('Error fetching event attendance:', error)
     // Reset state on error
     memberAttendance.value = []
     unitAttendance.value = []
@@ -702,7 +702,7 @@ const exportToPDF = async () => {
     doc.save(`attendance-report-${eventName}-${format(new Date(), 'yyyy-MM-dd')}.pdf`)
 
   } catch (error) {
-    console.error('Error generating PDF:', error)
+    logger.error('Error generating PDF:', error)
   } finally {
     exporting.value = false
   }

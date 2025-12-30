@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { supabase } from '@/lib/supabase'
-import { format, subDays, startOfDay, endOfDay } from 'date-fns'
+import { format } from 'date-fns'
 
 interface AttendanceWithMember {
   id: string
@@ -12,17 +12,6 @@ interface AttendanceWithMember {
     id: string
     gender: 'male' | 'female'
   } | null
-}
-
-interface Event {
-  event_id: string
-  event_name: string
-  event_date: string
-  location: string
-  created_by: string | null
-  created_at: string
-  updated_at: string
-  remarks: string | null
 }
 
 interface DisplayEvent {
@@ -97,122 +86,22 @@ export const useDashboardStore = defineStore('dashboard', () => {
     try {
       loading.value = true
       error.value = null
-      console.log('Fetching fresh dashboard stats...')
+      console.log('Fetching fresh dashboard stats via RPC...')
 
-      // Fetch total members
-      const { data: membersData, error: membersError } = await supabase
-        .from('sevadal_members')
-        .select('*')
+      const { data, error: statsError } = await supabase.rpc('get_dashboard_stats')
 
-      if (membersError) {
-        console.error('Error fetching members:', membersError)
-        throw membersError
+      if (statsError) {
+        console.error('Error fetching dashboard stats:', statsError)
+        throw statsError
       }
 
-      console.log('Members data:', membersData)
-      const totalMembers = membersData?.length || 0
-      const activeMembers = membersData?.filter(m => m.status === 'Active').length || 0
-      const activeMaleMembers = membersData?.filter(m => m.status === 'Active' && m.gender === 'male').length || 0
-      const activeFemaleMembers = membersData?.filter(m => m.status === 'Active' && m.gender === 'female').length || 0
-
-      // Fetch total events
-      const { data: eventsData, error: eventsError } = await supabase
-        .from('events')
-        .select('*')
-
-      if (eventsError) {
-        console.error('Error fetching events:', eventsError)
-        throw eventsError
+      if (!data) {
+        throw new Error('No dashboard stats returned from RPC')
       }
 
-      console.log('Events data:', eventsData)
-      const totalEvents = eventsData?.length || 0
-
-      // Calculate events this month
-      const currentMonth = new Date()
-      const eventsThisMonth = eventsData?.filter(event => {
-        const eventDate = new Date(String(event.event_date))
-        return eventDate.getMonth() === currentMonth.getMonth() &&
-               eventDate.getFullYear() === currentMonth.getFullYear()
-      }).length || 0
-
-      // Calculate upcoming events
-      const upcomingEvents = eventsData?.filter(event => 
-        new Date(String(event.event_date)) > new Date()
-      ).length || 0
-
-      // Fetch total attendance
-      const { data: attendanceData, error: attendanceError } = await supabase
-        .from('sevadal_attendance')
-        .select(`*, sevadal_members!member_id (id, gender)`)
-
-      if (attendanceError) {
-        console.error('Error fetching attendance:', attendanceError)
-        throw attendanceError
-      }
-
-      console.log('Attendance data:', attendanceData)
-      const totalAttendance = attendanceData?.length || 0
-
-      // Get the most recent past event
-      const mostRecentEvent = eventsData
-        ?.filter(event => new Date(String(event.event_date)) <= new Date())
-        ?.sort((a, b) => new Date(String(b.event_date)).getTime() - new Date(String(a.event_date)).getTime())[0] as unknown as Event | undefined
-
-      console.log('Most recent event:', mostRecentEvent)
-
-      // Calculate recent event attendance with gender segregation
-      let recentEventAttendance = 0
-      let recentEventMaleAttendance = 0
-      let recentEventFemaleAttendance = 0
-
-      if (mostRecentEvent) {
-        const recentAttendance = (attendanceData as unknown as AttendanceWithMember[]).filter(a => a.event_id === mostRecentEvent.event_id) || []
-        recentEventAttendance = recentAttendance.length
-        
-        // Calculate gender-based attendance
-        recentEventMaleAttendance = recentAttendance.filter(a => a.sevadal_members && a.sevadal_members.gender === 'male').length
-        recentEventFemaleAttendance = recentAttendance.filter(a => a.sevadal_members && a.sevadal_members.gender === 'female').length
-      }
-
-      // Calculate growth percentage
-      const lastMonth = new Date()
-      lastMonth.setMonth(lastMonth.getMonth() - 1)
-      const lastMonthMembers = membersData?.filter(m => 
-        new Date(String(m.created_at)) <= lastMonth
-      ).length || 0
-
-      const growthPercentage = lastMonthMembers
-        ? ((totalMembers - lastMonthMembers) / lastMonthMembers) * 100
-        : 0
-
-      // Calculate attendance rate based on recent event
-      const attendanceRate = totalMembers
-        ? (recentEventAttendance / totalMembers) * 100
-        : 0
-
-      const statsData: DashboardStats = {
-        totalMembers,
-        activeMembers,
-        activeMaleMembers,
-        activeFemaleMembers,
-        growthPercentage: Math.round(growthPercentage * 100) / 100,
-        totalEvents,
-        eventsThisMonth,
-        upcomingEvents,
-        totalAttendance,
-        recentEventAttendance,
-        attendanceRate: Math.round(attendanceRate * 100) / 100,
-        recentEventDate: mostRecentEvent?.event_date || undefined,
-        recentEventName: mostRecentEvent?.event_name || undefined,
-        recentEventMaleAttendance,
-        recentEventFemaleAttendance
-      }
-
-      console.log('Final stats data:', statsData)
-      stats.value = statsData
+      stats.value = data as DashboardStats
       lastFetchTime.value = Date.now()
-      return statsData
+      return stats.value
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'An error occurred'
       console.error('Error in fetchDashboardStats:', err)

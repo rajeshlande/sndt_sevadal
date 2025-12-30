@@ -7,6 +7,7 @@ import { aliases, mdi } from 'vuetify/iconsets/mdi'
 import 'vuetify/styles'
 import '@mdi/font/css/materialdesignicons.css'
 
+import { setupLogger } from '@/utils/logger'
 import './style.css'
 import './styles/sneat-theme.scss'
 import App from './App.vue'
@@ -64,6 +65,8 @@ const vuetify = createVuetify({
 
 // Create Pinia instance
 const pinia = createPinia()
+
+setupLogger()
 
 // Create and mount the app
 const app = createApp(App)

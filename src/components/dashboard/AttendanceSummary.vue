@@ -18,7 +18,7 @@
     <v-card-text>
       <v-row>
         <!-- Today's Stats -->
-        <v-col cols="12" md="4">
+        <v-col cols="12">
           <v-card
             variant="outlined"
             class="h-100"
@@ -60,7 +60,7 @@
         </v-col>
 
         <!-- Monthly Trend -->
-        <v-col cols="12" md="8">
+        <v-col cols="12">
           <v-card
             variant="outlined"
             class="h-100"

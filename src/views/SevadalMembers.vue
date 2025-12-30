@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useSevadalMembersStore } from '@/stores/sevadalMembers'
 import { storeToRefs } from 'pinia'
 import type { Member } from '../types/sevadalMember'
@@ -21,47 +21,52 @@ const headers = [
 
 const search = ref('')
 const itemsPerPage = ref(10)
+const currentPage = ref(1)
 const showDeleted = ref(false)
 const statusFilter = ref<string[]>(['Active', 'Inactive', 'Deleted'])
 const genderFilter = ref('')
 const genderOptions = ['male', 'female', 'other']
-const options = ref({
-  page: 1,
-  itemsPerPage: 10,
-  sortBy: [],
-  sortDesc: []
-})
 
 // Use storeToRefs to maintain reactivity with the store
-const { members, loading, error } = storeToRefs(sevadalMembersStore)
+const { members, loading, error, totalMembers } = storeToRefs(sevadalMembersStore)
 
-// Computed property to filter members based on search and status filter
+// Debounce search to avoid too many API calls
+let searchTimeout: ReturnType<typeof setTimeout> | null = null
+
+// Fetch members with current filters
+const fetchMembers = async () => {
+  try {
+    await sevadalMembersStore.fetchMembersPaginated({
+      search: search.value,
+      statusFilter: statusFilter.value,
+      genderFilter: genderFilter.value,
+      page: currentPage.value,
+      itemsPerPage: itemsPerPage.value
+    })
+  } catch (err) {
+    console.error('Error fetching members:', err)
+  }
+}
+
+// Watch for filter changes and refetch
+watch([search, statusFilter, genderFilter], () => {
+  // Reset to page 1 when filters change
+  currentPage.value = 1
+  // Debounce search input
+  if (searchTimeout) clearTimeout(searchTimeout)
+  searchTimeout = setTimeout(() => {
+    fetchMembers()
+  }, 300) // 300ms debounce
+}, { deep: true })
+
+// Watch for page changes
+watch([currentPage, itemsPerPage], () => {
+  fetchMembers()
+})
+
+// Computed property for filtered members (now just returns members from store)
 const filteredMembers = computed(() => {
-  if (!members.value) return []
-  
-  let result = [...members.value]
-  
-  // Apply status filter
-  if (statusFilter.value.length > 0) {
-    result = result.filter(member => statusFilter.value.includes(member?.status || ''))
-  }
-  
-  // Apply gender filter
-  if (genderFilter.value) {
-    result = result.filter(member => (member.gender || '').toLowerCase() === genderFilter.value)
-  }
-  
-  // Apply search filter
-  if (search.value) {
-    const searchTerm = search.value.toLowerCase()
-    result = result.filter(member => 
-      Object.values(member).some(
-        val => val && String(val).toLowerCase().includes(searchTerm)
-      )
-    )
-  }
-  
-  return result
+  return members.value || []
 })
 
 const getStatusColor = (status: string) => {
@@ -92,7 +97,7 @@ const deleteMember = async (id: string) => {
   
   try {
     await sevadalMembersStore.deleteMember(id)
-    await sevadalMembersStore.fetchMembers()
+    await fetchMembers() // Use the new fetch function
   } catch (err) {
     console.error('Error deleting member:', err)
   }
@@ -132,6 +137,7 @@ const saveMember = async () => {
       await sevadalMembersStore.createMember(memberForm.value)
     }
     showEditDialog.value = false
+    await fetchMembers() // Refresh with current filters
   } catch (err) {
     console.error('Error saving member:', err)
   }
@@ -170,7 +176,7 @@ const isFormValid = ref(false)
 const selectedMember = ref<Member | null>(null)
 
 onMounted(async () => {
-  await sevadalMembersStore.fetchMembers()
+  await fetchMembers()
 })
 
 function formatDOB(dateStr: string | null | undefined) {
@@ -259,14 +265,16 @@ function formatDOB(dateStr: string | null | undefined) {
               <v-data-table
                 :headers="headers"
                 :items="filteredMembers"
-                :items-per-page="itemsPerPage"
-                :items-per-page-options="[5, 10, 25, 50, 100, { title: 'All', value: -1 }]"
+                :items-per-page-options="[5, 10, 25, 50, 100]"
                 :loading="loading"
                 loading-text="Loading members..."
                 class="elevation-1"
                 item-value="id"
+                :server-items-length="totalMembers"
+                v-model:page="currentPage"
+                v-model:items-per-page="itemsPerPage"
                 :footer-props="{
-                  'items-per-page-options': [5, 10, 25, 50, 100, { title: 'All', value: -1 }],
+                  'items-per-page-options': [5, 10, 25, 50, 100],
                   'items-per-page-text': 'Members per page',
                 }"
                 fixed-header

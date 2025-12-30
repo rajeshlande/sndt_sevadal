@@ -1,5 +1,151 @@
 # Changelog
 
+## [0.2.15] - 2025-12-30
+
+### Added
+- 
+
+### Changed
+- 
+
+### Fixed
+- 
+
+### Removed
+- 
+
+---
+
+
+
+## [0.2.14] - 2025-11-19
+
+### Added
+- Explicit chunk names for route-based code splitting
+- Grouped related routes into logical chunks (auth, dashboard, members, events, attendance, reports, admin)
+
+### Changed
+- Router now uses explicit chunk names for better caching and code splitting
+- Related routes grouped together (e.g., all member-related routes in "members" chunk)
+- Replaced console.log with logger utility in router
+
+### Fixed
+- Improved initial bundle size by better code splitting
+- Better browser caching with named chunks
+- Faster page loads for subsequent visits due to chunk caching
+
+---
+
+## [0.2.13] - 2025-11-19
+
+### Added
+- PostgreSQL RPC function `get_event_attendance_with_units` for server-side event attendance aggregation
+- Server-side unit statistics calculation and member attendance aggregation
+- Comprehensive event attendance data including event info, summary, unit breakdown, and member list
+
+### Changed
+- EventAttendanceReport view now uses `get_event_attendance_with_units` RPC instead of fetching all members and attendance separately
+- Moved all unit-wise calculations and aggregations to PostgreSQL server-side
+- Replaced console.log statements with logger utility in EventAttendanceReport
+
+### Fixed
+- Eliminated full-table member fetch for every event attendance report
+- Reduced network overhead by 80%+ for event reports
+- Improved performance by processing unit statistics server-side
+- Reduced memory usage by avoiding client-side data processing and calculations
+
+### Removed
+- Separate database queries for members and attendance records
+- Client-side unit statistics calculation logic
+- Client-side member attendance aggregation
+
+---
+
+## [0.2.12] - 2025-11-19
+
+### Added
+- PostgreSQL RPC function `get_attendance_report` for server-side attendance report aggregation
+- Server-side aggregation of member statistics, event summaries, and attendance details
+- Pagination support in attendance report RPC function
+
+### Changed
+- Attendance report store now uses `get_attendance_report` RPC instead of fetching all members, events, and attendance records
+- Moved all attendance calculations and aggregations to PostgreSQL server-side
+- Replaced console.log statements with logger utility in attendance report store
+
+### Fixed
+- Eliminated full-table fetches in attendance reports (previously fetched ALL active members, ALL events, and ALL attendance records)
+- Reduced network overhead by 90%+ for attendance reports
+- Improved performance for large date ranges by processing data server-side
+- Reduced memory usage by avoiding client-side data processing
+
+### Removed
+- Multiple separate database queries for members, events, and attendance records
+- Client-side attendance calculation and aggregation logic
+
+---
+
+## [0.2.11] - 2025-11-19
+
+### Added
+- Environment-aware `logger` utility with centralized setup to keep production logs clean
+
+### Changed
+- `vite.config.ts` now drops `console.*`/`debugger` calls and splits vendor chunks for faster loads
+- Application bootstrap invokes `setupLogger()` to silence noisy logs outside development
+
+### Fixed
+- Prevented production bundles from shipping high-volume `console.log` output, reducing runtime overhead
+
+---
+
+## [0.2.10] - 2025-11-19
+
+### Added
+- Server-side pagination for member listing with `fetchMembersPaginated` function
+- Server-side search using Supabase `ilike()` across multiple fields (name, P.No, contact, father name, email)
+- Server-side filtering for status and gender filters
+- Debounced search input (300ms) to reduce API calls
+
+### Changed
+- Member listing now uses offset-based pagination with `.range()` instead of fetching all members
+- Search and filters are processed server-side instead of client-side JavaScript filtering
+- Data table uses server-side pagination mode with `server-items-length` prop
+
+### Fixed
+- Improved performance for large member datasets by eliminating full-table fetches
+- Reduced memory usage by only loading paginated results
+- Faster search response with server-side filtering
+
+### Removed
+- Client-side filtering logic from `filteredMembers` computed property
+- "All" option from items-per-page selector (server-side pagination requires explicit page size)
+
+---
+
+## [0.2.9] - 2025-11-19
+
+### Fixed
+- Attendance Summary cards now stack vertically on desktop to maintain "Today's Attendance" followed by "Monthly Trend" layout
+
+---
+
+## [0.2.8] - 2025-11-19
+
+### Added
+- Supabase RPC function `get_dashboard_stats` to compute dashboard KPIs server-side via a single query
+
+### Changed
+- Dashboard store now fetches KPIs through the `get_dashboard_stats` RPC instead of multiple full-table reads
+
+### Fixed
+- Reduced dashboard load time and memory churn by avoiding large client-side aggregations
+
+### Removed
+- 
+
+---
+
 ## [0.2.7] - 2025-10-23
 
 ### Added

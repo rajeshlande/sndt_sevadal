@@ -1,6 +1,6 @@
 # Sevadal Member Management System
 
-![Version](https://img.shields.io/badge/version-0.2.7-blue.svg)
+![Version](https://img.shields.io/badge/version-0.2.15-blue.svg)
 
 A web application for managing Sevadal members, attendance, events, and reporting. Designed for organizations to efficiently register, track, and manage their Sevadal teams and activities.
 
@@ -127,6 +127,16 @@ User registration page. Allows new users to create an account.
 - Styled using Sneat Vuetify vertical form layout.
 
 ### [SevadalMembers.vue]
+
+#### 2025-11-19
+- **Added:** Server-side pagination with offset-based fetching using Supabase `.range()`
+- **Added:** Server-side search using `ilike()` across multiple fields (full_name, new_p_no, contact_no, father_name, email)
+- **Added:** Server-side filtering for status and gender with debounced search (300ms)
+- **Changed:** Replaced client-side filtering with server-side filtering and pagination
+- **Changed:** Data table now uses server-side pagination mode with `server-items-length` prop
+- **Fixed:** Improved performance for large member datasets by eliminating full-table fetches
+- **Removed:** "All" option from items-per-page selector (server-side pagination requires explicit page size)
+
 ### [Events.vue]
 
 #### 2025-08-12

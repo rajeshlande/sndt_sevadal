@@ -2,10 +2,11 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import AppLayout from '../components/layout/AppLayout.vue'
 import Profile from '../views/Profile.vue'
+import { logger } from '@/utils/logger'
 
 // Error handling for dynamic imports
 const handleImportError = (error: any, componentName: string) => {
-  console.error(`Failed to load component ${componentName}:`, error)
+  logger.error(`Failed to load component ${componentName}:`, error)
   // Return a fallback component
   return import('../views/Home.vue').catch(() => {
     // Ultimate fallback
@@ -20,13 +21,21 @@ const routes: Array<RouteRecordRaw> = [
   {
     path: '/login',
     name: 'login',
-    component: () => import('../views/Login.vue'),
+    component: () => import(
+      /* webpackChunkName: "auth" */
+      /* viteChunkName: "auth" */
+      '../views/Login.vue'
+    ),
     meta: { requiresAuth: false }
   },
   {
     path: '/signup',
     name: 'signup',
-    component: () => import('../views/SignUp.vue'),
+    component: () => import(
+      /* webpackChunkName: "auth" */
+      /* viteChunkName: "auth" */
+      '../views/SignUp.vue'
+    ),
     meta: { requiresAuth: false }
   },
   // Protected routes - Dashboard-first architecture
@@ -42,7 +51,11 @@ const routes: Array<RouteRecordRaw> = [
       {
         path: 'dashboard',
         name: 'dashboard',
-        component: () => import('../views/Dashboard.vue').catch(error => handleImportError(error, 'Dashboard')),
+        component: () => import(
+          /* webpackChunkName: "dashboard" */
+          /* viteChunkName: "dashboard" */
+          '../views/Dashboard.vue'
+        ).catch(error => handleImportError(error, 'Dashboard')),
         meta: { requiresAuth: true, title: 'Dashboard - Member Management System' }
       },
       {
@@ -52,7 +65,11 @@ const routes: Array<RouteRecordRaw> = [
       {
         path: 'events',
         name: 'events',
-        component: () => import('../views/Events.vue'),
+        component: () => import(
+          /* webpackChunkName: "events" */
+          /* viteChunkName: "events" */
+          '../views/Events.vue'
+        ),
         meta: { requiresAuth: true }
       },
       {
@@ -64,43 +81,71 @@ const routes: Array<RouteRecordRaw> = [
       {
         path: 'about',
         name: 'about',
-        component: () => import('../views/About.vue'),
+        component: () => import(
+          /* webpackChunkName: "about" */
+          /* viteChunkName: "about" */
+          '../views/About.vue'
+        ),
         meta: { requiresAuth: false }
       },
       {
         path: 'sevadal-members',
         name: 'sevadal-members',
-        component: () => import('../views/SevadalMembers.vue'),
+        component: () => import(
+          /* webpackChunkName: "members" */
+          /* viteChunkName: "members" */
+          '../views/SevadalMembers.vue'
+        ),
         meta: { requiresAuth: true }
       },
       {
         path: 'attendance',
         name: 'attendance',
-        component: () => import('../views/Attendance.vue'),
+        component: () => import(
+          /* webpackChunkName: "attendance" */
+          /* viteChunkName: "attendance" */
+          '../views/Attendance.vue'
+        ),
         meta: { requiresAuth: true }
       },
       {
         path: 'sevadal-member/:id',
         name: 'sevadal-member-details',
-        component: () => import('../views/SevadalMemberDetails.vue'),
+        component: () => import(
+          /* webpackChunkName: "members" */
+          /* viteChunkName: "members" */
+          '../views/SevadalMemberDetails.vue'
+        ),
         meta: { requiresAuth: true }
       },
       {
         path: 'sevadal-member/:id/edit',
         name: 'edit-sevadal-member',
-        component: () => import('../views/EditSevadalMember.vue'),
+        component: () => import(
+          /* webpackChunkName: "members" */
+          /* viteChunkName: "members" */
+          '../views/EditSevadalMember.vue'
+        ),
         meta: { requiresAuth: true }
       },
       {
         path: 'register-sevadal',
         name: 'register-sevadal',
-        component: () => import('../views/RegisterSevadal.vue'),
+        component: () => import(
+          /* webpackChunkName: "members" */
+          /* viteChunkName: "members" */
+          '../views/RegisterSevadal.vue'
+        ),
         meta: { requiresAuth: false }
       },
       {
         path: 'attendance-report',
         name: 'attendance-report',
-        component: () => import('@/views/AttendanceReport.vue'),
+        component: () => import(
+          /* webpackChunkName: "reports" */
+          /* viteChunkName: "reports" */
+          '@/views/AttendanceReport.vue'
+        ),
         meta: {
           requiresAuth: true,
           title: 'Attendance Report'
@@ -109,7 +154,11 @@ const routes: Array<RouteRecordRaw> = [
       {
         path: 'event-attendance-report',
         name: 'event-attendance-report',
-        component: () => import('@/views/EventAttendanceReport.vue'),
+        component: () => import(
+          /* webpackChunkName: "reports" */
+          /* viteChunkName: "reports" */
+          '@/views/EventAttendanceReport.vue'
+        ),
         meta: {
           requiresAuth: true,
           title: 'Event Attendance Report'
@@ -118,7 +167,11 @@ const routes: Array<RouteRecordRaw> = [
       {
         path: 'bulk-upload',
         name: 'bulk-upload',
-        component: () => import('@/views/BulkUpload.vue'),
+        component: () => import(
+          /* webpackChunkName: "admin" */
+          /* viteChunkName: "admin" */
+          '@/views/BulkUpload.vue'
+        ),
         meta: {
           requiresAuth: true,
           requiresAdmin: true,
@@ -158,7 +211,7 @@ router.beforeEach(async (to, from, next) => {
     // Check admin access first
     if (requiresAdmin) {
       if (!authStore.isAdmin) {
-        console.log('Admin access denied:', {
+        logger.log('Admin access denied:', {
           user: authStore.currentUser,
           role: authStore.currentUser?.role
         })

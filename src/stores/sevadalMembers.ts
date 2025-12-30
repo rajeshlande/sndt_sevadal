@@ -3,12 +3,30 @@ import { ref, computed } from 'vue'
 import { supabase } from '@/lib/supabase'
 import type { Member } from '@/types/sevadalMember'
 
+interface FetchMembersOptions {
+  search?: string
+  statusFilter?: string[]
+  genderFilter?: string
+  page?: number
+  itemsPerPage?: number
+}
+
+interface PaginatedMembersResult {
+  members: Member[]
+  total: number
+  page: number
+  itemsPerPage: number
+}
+
 export const useSevadalMembersStore = defineStore('sevadalMembers', () => {
   const members = ref<Member[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
   const selectedMember = ref<Member | null>(null)
   const showEditDialog = ref(false)
+  const totalMembers = ref(0)
+  const currentPage = ref(1)
+  const currentItemsPerPage = ref(10)
 
   // Initialize store
   const initialize = () => {
@@ -75,7 +93,7 @@ export const useSevadalMembersStore = defineStore('sevadalMembers', () => {
     }
   }
 
-  // Fetch all members
+  // Fetch all members (kept for backward compatibility)
   const fetchMembers = async () => {
     try {
       loading.value = true
@@ -99,6 +117,83 @@ export const useSevadalMembersStore = defineStore('sevadalMembers', () => {
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'An error occurred'
       console.error('Error fetching members:', err)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // Fetch members with server-side pagination and filtering
+  const fetchMembersPaginated = async (options: FetchMembersOptions = {}): Promise<PaginatedMembersResult> => {
+    try {
+      loading.value = true
+      error.value = null
+
+      const {
+        search = '',
+        statusFilter = ['Active', 'Inactive', 'Deleted'],
+        genderFilter = '',
+        page = 1,
+        itemsPerPage = 10
+      } = options
+
+      // Calculate offset for pagination
+      const from = (page - 1) * itemsPerPage
+      const to = from + itemsPerPage - 1
+
+      // Build the query
+      let query = supabase
+        .from('sevadal_members')
+        .select('*', { count: 'exact' })
+
+      // Apply status filter
+      if (statusFilter.length > 0 && statusFilter.length < 3) {
+        query = query.in('status', statusFilter)
+      }
+
+      // Apply gender filter
+      if (genderFilter) {
+        query = query.eq('gender', genderFilter)
+      }
+
+      // Apply search filter (search across multiple fields)
+      if (search) {
+        query = query.or(
+          `full_name.ilike.%${search}%,new_p_no.ilike.%${search}%,contact_no.ilike.%${search}%,father_name.ilike.%${search}%,email.ilike.%${search}%`
+        )
+      }
+
+      // Apply ordering
+      query = query.order('created_at', { ascending: false })
+
+      // Apply pagination
+      query = query.range(from, to)
+
+      const { data, error: fetchError, count } = await query
+
+      if (fetchError) throw fetchError
+
+      // Transform and validate the data
+      const validMembers = Array.isArray(data)
+        ? data
+            .map(transformToMember)
+            .filter((member): member is Member => member !== null)
+        : []
+
+      members.value = validMembers
+      totalMembers.value = count || 0
+      currentPage.value = page
+      currentItemsPerPage.value = itemsPerPage
+
+      return {
+        members: validMembers,
+        total: count || 0,
+        page,
+        itemsPerPage
+      }
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : 'An error occurred'
+      console.error('Error fetching paginated members:', err)
+      throw err
     } finally {
       loading.value = false
     }
@@ -172,7 +267,11 @@ export const useSevadalMembersStore = defineStore('sevadalMembers', () => {
     selectedMember,
     showEditDialog,
     filteredMembers,
+    totalMembers,
+    currentPage,
+    currentItemsPerPage,
     fetchMembers,
+    fetchMembersPaginated,
     createMember,
     updateMember,
     deleteMember,

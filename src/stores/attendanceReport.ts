@@ -5,6 +5,7 @@ import { formatDateIST, getDateRangeForFilter } from '@/utils/dateUtils'
 import type { Event, EventStatus, EventCategory } from '@/types/event'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { logger } from '@/utils/logger'
 
 interface SevadalMember {
   id: string
@@ -60,6 +61,54 @@ interface AttendanceViewRecord {
   attendance_time: string | null
 }
 
+interface AttendanceReportRPCResult {
+  summary: {
+    total_events: number
+    total_members: number
+    date_range: {
+      start: string
+      end: string
+    }
+  }
+  events: Array<{
+    event_id: string
+    event_name: string
+    event_date: string
+    location: string
+    total_attendance: number
+    present_count: number
+    absent_count: number
+  }>
+  member_stats: Array<{
+    member_id: string
+    full_name: string
+    gender: string
+    designation: string | null
+    group_local: string | null
+    date_of_admission: string | null
+    date_of_belt_badges: string | null
+    date_of_enrollment: string | null
+    present_count: number
+    present_on_vardi_count: number
+    absent_count: number
+    total_events: number
+    attendance_percentage: number
+    attendance_details: Array<{
+      event_id: string
+      event_name: string
+      event_date: string
+      attendance_status: string
+      attendance_time: string | null
+      remarks: string | null
+    }>
+  }>
+  pagination: {
+    limit: number
+    offset: number
+    total_members: number
+  }
+}
+
 export const useAttendanceReportStore = defineStore('attendanceReport', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
@@ -73,7 +122,7 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
     loading.value = true
     error.value = null
     try {
-      console.log('Fetching events for range:', range)
+      logger.log('Fetching events for range:', range)
       const { data, error: fetchError } = await supabase
         .from('events')
         .select('*')
@@ -82,15 +131,15 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
         .order('event_date', { ascending: true })
 
       if (fetchError) {
-        console.error('Error fetching events:', fetchError)
+        logger.error('Error fetching events:', fetchError)
         throw fetchError
       }
 
-      console.log('Fetched events:', data)
+      logger.log('Fetched events:', data)
       events.value = (data as unknown as Event[]) || []
       return data
     } catch (err) {
-      console.error('Error fetching events:', err)
+      logger.error('Error fetching events:', err)
       error.value = err instanceof Error ? err.message : 'Failed to fetch events'
       return []
     } finally {
@@ -98,154 +147,109 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
     }
   }
 
-  // Fetch attendance records for members
+  // Fetch attendance records for members using optimized RPC function
   const fetchAttendance = async (range: DateRange) => {
     try {
-      // Fetch all active members first
-      const { data: membersData, error: membersError } = await supabase
-        .from('sevadal_members')
-        .select('*')
-        .eq('status', 'Active')
-        .order('full_name')
-        .returns<SevadalMember[]>()
+      loading.value = true
+      error.value = null
 
-      if (membersError) {
-        console.error('Error fetching members:', membersError)
-        throw new Error('Failed to fetch members')
+      logger.log('Fetching attendance report via RPC for range:', range)
+
+      // Use RPC function instead of multiple queries
+      const { data, error: rpcError } = await supabase.rpc('get_attendance_report', {
+        p_start_date: range.start,
+        p_end_date: range.end,
+        p_limit: 10000, // Large limit for reports, can be paginated if needed
+        p_offset: 0
+      })
+
+      if (rpcError) {
+        logger.error('Error calling get_attendance_report RPC:', rpcError)
+        throw rpcError
       }
 
-      console.log('Fetched members:', membersData?.length)
-      console.log('Members data:', membersData)
-
-      // Fetch all events in the date range
-      const { data: eventsData, error: eventsError } = await supabase
-        .from('events')
-        .select('*')
-        .gte('event_date', range.start)
-        .lte('event_date', range.end)
-        .order('event_date')
-        .returns<Event[]>()
-
-      if (eventsError) {
-        console.error('Error fetching events:', eventsError)
-        throw new Error('Failed to fetch events')
+      if (!data) {
+        throw new Error('No data returned from attendance report RPC')
       }
 
-      console.log('Fetched events:', eventsData?.length)
-      console.log('Events data:', eventsData)
+      logger.log('Received attendance report data from RPC')
 
-      // Fetch attendance records for all events
-      const { data: attendanceData, error: attendanceError } = await supabase
-        .from('sevadal_attendance_view')
-        .select('*')
-        .gte('event_date', range.start)
-        .lte('event_date', range.end)
-        .returns<AttendanceViewRecord[]>()
+      // Process the aggregated result
+      const result = data as AttendanceReportRPCResult
 
-      if (attendanceError) {
-        console.error('Error fetching attendance:', attendanceError)
-        throw new Error('Failed to fetch attendance records')
-      }
+      // Map RPC events to Event type
+      events.value = (result.events || []).map(event => ({
+        event_id: event.event_id,
+        event_name: event.event_name,
+        event_date: event.event_date,
+        location: event.location,
+        created_by: null,
+        created_at: '',
+        updated_at: '',
+        remarks: null,
+        category: 'other' as EventCategory,
+        participation_gender: 'both' as const,
+        status: 'past' as EventStatus
+      })) as Event[]
 
-      console.log('Fetched attendance records:', attendanceData?.length)
-      console.log('Attendance data:', attendanceData)
-
-      // Initialize member attendance map
-      const memberAttendance = new Map<string, MemberAttendance>()
-
-      // Initialize all members with empty attendance
-      membersData.forEach(member => {
-        if (typeof member.id === 'string') {
-          memberAttendance.set(member.id, {
-            member_id: member.id,
-            full_name: member.full_name,
-            gender: member.gender,
-            designation: member.designation || undefined,
-            group_local: member.group_local || undefined,
-            date_of_admission: member.date_of_admission || undefined,
-            date_of_belt_badges: member.date_of_belt_badges || undefined,
-            date_of_enrollment: member.date_of_enrollment || undefined,
-            stats: {
-              present: 0,
-              presentOnVardi: 0,
-              absent: 0,
-              totalEvents: eventsData.length,
-              percentage: 0
-            },
-            attendance: {}
+      // Map RPC member_stats to MemberAttendance type
+      members.value = (result.member_stats || []).map(member => {
+        // Build attendance details map from attendance_details array
+        const attendanceMap: { [key: string]: { date: string; time?: string; status: 'Present' | 'Present on Vardi' | 'Absent'; remarks?: string } } = {}
+        
+        if (member.attendance_details) {
+          member.attendance_details.forEach(detail => {
+            attendanceMap[detail.event_id] = {
+              date: detail.event_date,
+              time: detail.attendance_time || undefined,
+              status: detail.attendance_status as 'Present' | 'Present on Vardi' | 'Absent',
+              remarks: detail.remarks || undefined
+            }
           })
         }
+
+        // Calculate present count (excluding "Present on Vardi")
+        const presentCount = member.present_count - member.present_on_vardi_count
+
+        return {
+          member_id: member.member_id,
+          full_name: member.full_name,
+          gender: member.gender,
+          designation: member.designation || undefined,
+          group_local: member.group_local || undefined,
+          date_of_admission: member.date_of_admission || undefined,
+          date_of_belt_badges: member.date_of_belt_badges || undefined,
+          date_of_enrollment: member.date_of_enrollment || undefined,
+          stats: {
+            present: presentCount,
+            presentOnVardi: member.present_on_vardi_count,
+            absent: member.absent_count,
+            totalEvents: member.total_events,
+            percentage: member.attendance_percentage
+          },
+          attendance: attendanceMap
+        } as MemberAttendance
       })
-
-      // Process attendance records
-      if (attendanceData) {
-        attendanceData.forEach(record => {
-          if (typeof record.member_id === 'string') {
-            const member = memberAttendance.get(record.member_id)
-            if (member) {
-              // Update attendance record
-              member.attendance[record.event_id] = {
-                date: record.event_date,
-                time: record.attendance_time || undefined,
-                status: record.status,
-                remarks: undefined
-              }
-
-              // Update statistics
-              if (record.status === 'Present') {
-                member.stats.present++
-              } else if (record.status === 'Present on Vardi') {
-                member.stats.presentOnVardi++
-              } else if (record.status === 'Absent') {
-                member.stats.absent++
-              }
-            }
-          }
-        })
-      }
-
-      // Calculate attendance percentages and mark absent for events without records
-      const totalEvents = eventsData.length
-      memberAttendance.forEach(member => {
-        // For each event, if no attendance record exists, mark as absent
-        eventsData.forEach(event => {
-          if (!member.attendance[event.event_id]) {
-            member.attendance[event.event_id] = {
-              date: event.event_date,
-              status: 'Absent'
-            }
-            member.stats.absent++
-          }
-        })
-
-        // Calculate percentage
-        const totalPresent = member.stats.present + member.stats.presentOnVardi
-        member.stats.percentage = totalEvents > 0 ? (totalPresent / totalEvents) * 100 : 0
-      })
-
-      // Convert map to array and sort by name
-      const sortedMembers = Array.from(memberAttendance.values()).sort((a, b) => 
-        a.full_name.localeCompare(b.full_name)
-      )
-
-      // Update store state
-      members.value = sortedMembers
-      events.value = eventsData
 
       // Update date range
       dateRange.value = range
 
-      console.log('Final members count:', members.value.length)
-      console.log('Final members data:', members.value)
-      console.log('Final events count:', events.value.length)
+      logger.log('Processed attendance report:', {
+        membersCount: members.value.length,
+        eventsCount: events.value.length,
+        summary: result.summary
+      })
 
       return {
         members: members.value,
         events: events.value
       }
     } catch (err) {
-      console.error('Error in fetchAttendance:', err)
+      logger.error('Error in fetchAttendance:', err)
+      error.value = err instanceof Error ? err.message : 'Failed to fetch attendance report'
       throw err
+    } finally {
+      loading.value = false
     }
   }
 
@@ -281,7 +285,7 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
       }
     }
     
-    console.log('Updated date range:', {
+    logger.log('Updated date range:', {
       filterType: type,
       dateRange: dateRange.value,
       selectedQuarter,
@@ -305,7 +309,7 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
       await fetchEvents(dateRange.value)
       await fetchAttendance(dateRange.value)
       
-      console.log('Report loaded with:', {
+      logger.log('Report loaded with:', {
         filterType: filterType.value,
         dateRange: dateRange.value,
         selectedQuarter,
@@ -315,7 +319,7 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
         isCustomRange: !!customRange
       })
     } catch (err) {
-      console.error('Error loading report:', err)
+      logger.error('Error loading report:', err)
       throw err
     }
   }
