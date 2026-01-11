@@ -1,6 +1,6 @@
 # Sevadal Member Management System
 
-![Version](https://img.shields.io/badge/version-0.2.16-blue.svg)
+![Version](https://img.shields.io/badge/version-0.3.6-blue.svg)
 
 A web application for managing Sevadal members, attendance, events, and reporting. Designed for organizations to efficiently register, track, and manage their Sevadal teams and activities.
 
@@ -98,6 +98,22 @@ Information about the app and organization. Describes the app's purpose and back
 ### BulkUpload.vue
 Bulk upload of Sevadal members. Upload members via Excel/CSV template with validation.
 
+### QRCodeManagement.vue
+Complete QR code assignment and management system for members. Features include:
+- Member search with filtering by name, ID, and designation
+- QR code scanner with camera support and manual entry fallback
+- Real-time QR code status display (assigned/unassigned)
+- QR code replacement functionality with confirmation dialog
+- Statistics dashboard showing QR code coverage
+
+### QRAttendance.vue
+Dedicated QR code attendance marking page. Features include:
+- QR code scanner for quick attendance marking
+- Support for both JSON format and raw QR codes
+- Automatic "Present on Vardi" status for QR scans
+- Mobile-friendly camera access with fallback options
+- Real-time attendance statistics and recent check-ins
+
 ### SevadalMembers.vue
 List and manage all Sevadal members. Search, filter, and view all members.
 
@@ -106,6 +122,36 @@ Home or landing page for the app. Welcome message and quick stats.
 
 ### SignUp.vue
 User registration page. Allows new users to create an account.
+
+---
+
+## Key Features
+
+### 🔍 QR Code Management (New in v0.3.0)
+- **Assign QR Codes**: Scan or manually enter QR codes for any member
+- **Member Search**: Fast search by name, ID, or designation
+- **Status Tracking**: See which members have QR codes assigned
+- **Replace QR Codes**: Update existing QR codes with confirmation
+- **Mobile Support**: Camera scanner with manual entry fallback
+
+### 📱 QR Attendance (Enhanced in v0.3.0)
+- **Quick Check-in**: Scan QR codes for instant attendance marking
+- **Auto Status**: QR scans automatically mark "Present on Vardi"
+- **Flexible Validation**: Supports both JSON and raw QR code formats
+- **Real-time Updates**: Live attendance statistics and recent check-ins
+- **Mobile Optimized**: Works on all devices with camera support
+
+### 📊 Member Management
+- **Complete Registration**: Full member profile management
+- **Advanced Search**: Filter by name, ID, designation, gender, status
+- **Bulk Operations**: Excel/CSV upload with validation
+- **Detailed Profiles**: Comprehensive member information display
+
+### 📅 Event & Attendance
+- **Event Management**: Create, edit, and track events
+- **Attendance Tracking**: Manual and QR-based attendance marking
+- **Comprehensive Reports**: Detailed attendance analytics
+- **Export Options**: PDF, Excel, and CSV exports
 
 ---
 

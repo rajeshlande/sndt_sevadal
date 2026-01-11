@@ -186,6 +186,26 @@
               variant="outlined"
             ></v-text-field>
           </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              :model-value="member?.qr_code || 'Not assigned'"
+              label="QR Code"
+              readonly
+              variant="outlined"
+              :append-inner-icon="member?.qr_code ? 'mdi-qrcode' : 'mdi-qrcode-off'"
+            >
+              <template v-slot:append-inner>
+                <v-icon 
+                  v-if="member?.qr_code"
+                  color="success"
+                  @click="copyQRCode"
+                  class="cursor-pointer"
+                >
+                  mdi-content-copy
+                </v-icon>
+              </template>
+            </v-text-field>
+          </v-col>
         </v-row>
       </v-card-text>
 
@@ -354,6 +374,23 @@ onMounted(async () => {
 const editMember = () => {
   if (member.value && canEdit.value) {
     router.push({ name: 'edit-sevadal-member', params: { id: member.value.id } })
+  }
+}
+
+const copyQRCode = async () => {
+  if (member.value?.qr_code) {
+    try {
+      await navigator.clipboard.writeText(member.value.qr_code)
+      // Show success message
+      snackbar.value = {
+        show: true,
+        text: 'QR Code copied to clipboard!',
+        color: 'success'
+      }
+    } catch (error) {
+      console.error('Failed to copy QR code:', error)
+      showError('Failed to copy QR code')
+    }
   }
 }
 </script>

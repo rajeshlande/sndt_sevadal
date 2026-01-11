@@ -31,7 +31,6 @@
           :to="item.to"
           :prepend-icon="item.icon"
           :title="item.title"
-          @click="handleNavigation(item)"
         >
         </v-list-item>
       </v-list>
@@ -135,9 +134,9 @@ const showSnackbar = (text: string, color: 'error' | 'success' = 'error') => {
 }
 
 const menuItems = computed(() => {
-  console.log('Current user role:', authStore.currentUser?.role) // Debug log
-
-  const items: MenuItem[] = [
+  const authStore = useAuthStore()
+  
+  const items = [
     {
       title: 'Dashboard',
       icon: 'mdi-view-dashboard',
@@ -154,6 +153,11 @@ const menuItems = computed(() => {
       to: '/attendance'
     },
     {
+      title: 'QR Attendance',
+      icon: 'mdi-qrcode-scan',
+      to: '/qr-attendance'
+    },
+    {
       title: 'Attendance Report',
       icon: 'mdi-file-document',
       to: '/attendance-report'
@@ -167,16 +171,25 @@ const menuItems = computed(() => {
       title: 'Sevadal Members',
       icon: 'mdi-account-group',
       to: '/sevadal-members'
-    },
-    {
-      title: 'Bulk Upload',
-      icon: 'mdi-upload',
-      to: '/bulk-upload',
-      adminOnly: true
-    },
-    
+    }
   ]
 
+  // Add admin-only items if user is admin
+  if (authStore.isAdmin) {
+    items.push(
+      {
+        title: 'QR Code Management',
+        icon: 'mdi-qrcode-edit',
+        to: '/qr-code-management'
+      },
+      {
+        title: 'Bulk Upload',
+        icon: 'mdi-upload',
+        to: '/bulk-upload'
+      }
+    )
+  }
+  
   // Add common menu items
   items.push(
     {
@@ -193,14 +206,6 @@ const menuItems = computed(() => {
 
   return items
 })
-
-const handleNavigation = (item: MenuItem) => {
-  if (item.adminOnly && !authStore.isAdmin) {
-    showSnackbar('mdi-shield-lock You do not have permission to access this feature. Please contact your administrator.', 'error')
-    return
-  }
-  navigateTo(item.to)
-}
 
 const navigateTo = (route: string) => {
   router.push(route)

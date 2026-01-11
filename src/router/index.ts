@@ -38,6 +38,16 @@ const routes: Array<RouteRecordRaw> = [
     ),
     meta: { requiresAuth: false }
   },
+  {
+    path: '/access-denied',
+    name: 'access-denied',
+    component: () => import(
+      /* webpackChunkName: "access-denied" */
+      /* viteChunkName: "access-denied" */
+      '../views/AccessDenied.vue'
+    ),
+    meta: { requiresAuth: false }
+  },
   // Protected routes - Dashboard-first architecture
   {
     path: '/',
@@ -105,6 +115,16 @@ const routes: Array<RouteRecordRaw> = [
           /* webpackChunkName: "attendance" */
           /* viteChunkName: "attendance" */
           '../views/Attendance.vue'
+        ),
+        meta: { requiresAuth: true }
+      },
+      {
+        path: 'qr-attendance',
+        name: 'qr-attendance',
+        component: () => import(
+          /* webpackChunkName: "qr-attendance" */
+          /* viteChunkName: "qr-attendance" */
+          '../views/QRAttendance.vue'
         ),
         meta: { requiresAuth: true }
       },
@@ -177,6 +197,20 @@ const routes: Array<RouteRecordRaw> = [
           requiresAdmin: true,
           title: 'Bulk Upload Members'
         }
+      },
+      {
+        path: 'qr-code-management',
+        name: 'qr-code-management',
+        component: () => import(
+          /* webpackChunkName: "qr-management" */
+          /* viteChunkName: "qr-management" */
+          '@/views/QRCodeManagement.vue'
+        ),
+        meta: {
+          requiresAuth: true,
+          requiresAdmin: true,
+          title: 'QR Code Management'
+        }
       }
     ]
 },
@@ -206,18 +240,12 @@ router.beforeEach(async (to, from, next) => {
     await authStore.initialize()
   }
 
-  // Dashboard-first authentication flow
   if (authStore.isAuthenticated) {
-    // Check admin access first
-    if (requiresAdmin) {
-      if (!authStore.isAdmin) {
-        logger.log('Admin access denied:', {
-          user: authStore.currentUser,
-          role: authStore.currentUser?.role
-        })
-        next('/dashboard')
-        return
-      }
+    // If route requires admin and user is not admin, redirect to access denied
+    if (requiresAdmin && !authStore.isAdmin) {
+      console.warn(`Access denied: User ${authStore.currentUser?.id} attempted to access admin route: ${to.path}`)
+      next('/access-denied')
+      return
     }
 
     // If route requires auth and user is authenticated, proceed
@@ -239,7 +267,7 @@ router.beforeEach(async (to, from, next) => {
     }
   }
 
-  // Default case: proceed to requested route
+  // For all other cases, proceed
   next()
 })
 

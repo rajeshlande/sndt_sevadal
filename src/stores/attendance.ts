@@ -29,6 +29,8 @@ export interface AttendanceWithMember {
   updated_by?: string
   event_id?: string
   remarks?: string | null
+  check_in_method?: 'manual' | 'qr_scan'
+  qr_scanned_at?: string | null
 }
 
 export interface CreateAttendance {
@@ -40,6 +42,8 @@ export interface CreateAttendance {
   marked_by: string
   updated_by: string
   remarks?: string
+  check_in_method?: 'manual' | 'qr_scan'
+  qr_scanned_at?: string
 }
 
 interface SevadalMember {
@@ -259,6 +263,8 @@ export const useAttendanceStore = defineStore('attendance', () => {
           attendance_time: record.attendance_status === 'Absent' ? null : record.attendance_time,
           attendance_date: event.event_date,
           remarks: record.remarks || null,
+          check_in_method: record.check_in_method || 'manual',
+          qr_scanned_at: record.check_in_method === 'qr_scan' ? now : null,
           created_at: now,
           marked_by: user.id,
           updated_by: user.id
@@ -286,7 +292,9 @@ export const useAttendanceStore = defineStore('attendance', () => {
           attendance_date: event.event_date,
           updated_at: now,
           updated_by: user.id,
-          remarks: record.remarks || null
+          remarks: record.remarks || null,
+          check_in_method: record.check_in_method || 'manual',
+          qr_scanned_at: record.check_in_method === 'qr_scan' ? now : null
         }))
 
         const { error: updateError } = await supabase
@@ -324,6 +332,114 @@ export const useAttendanceStore = defineStore('attendance', () => {
         success: false,
         message: error.value,
         error: err
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // Quick QR attendance marking (for scanner)
+  const markQRAttendance = async (memberId: string, attendanceStatus: string = 'Present on Vardi', customTime?: string) => {
+    if (!selectedEvent.value?.event_id) {
+      return {
+        success: false,
+        message: 'No event selected'
+      }
+    }
+
+    loading.value = true
+    try {
+      const now = new Date().toISOString()
+      const currentTime = customTime || new Date().toLocaleTimeString('en-IN', { 
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      })
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        return {
+          success: false,
+          message: 'User not authenticated'
+        }
+      }
+
+      // Check if attendance already exists
+      const { data: existingAttendance, error: checkError } = await supabase
+        .from('sevadal_attendance')
+        .select('id')
+        .eq('member_id', memberId)
+        .eq('event_id', selectedEvent.value.event_id)
+        .single()
+
+      if (checkError && checkError.code !== 'PGRST116') {
+        return {
+          success: false,
+          message: 'Error checking existing attendance'
+        }
+      }
+
+      // For QR scans, always set attendance_status to 'Present on Vardi'
+      const qrAttendanceStatus = 'Present on Vardi'
+
+      const attendanceRecord = {
+        member_id: memberId,
+        event_id: selectedEvent.value.event_id,
+        attendance_status: qrAttendanceStatus,
+        attendance_time: currentTime, // Use custom time or current time
+        attendance_date: selectedEvent.value.event_date,
+        remarks: null,
+        check_in_method: 'qr_scan' as const,
+        qr_scanned_at: now,
+        marked_by: user.id,
+        updated_by: user.id
+      }
+
+      let result
+      if (existingAttendance) {
+        // Update existing record
+        const { error } = await supabase
+          .from('sevadal_attendance')
+          .update({
+            ...attendanceRecord,
+            updated_at: now
+          } as any)
+          .eq('id', (existingAttendance as any).id)
+
+        result = { error, message: 'Attendance updated successfully' }
+      } else {
+        // Insert new record
+        const { error } = await supabase
+          .from('sevadal_attendance')
+          .insert({
+            ...attendanceRecord,
+            created_at: now
+          })
+
+        result = { error, message: 'Attendance marked successfully' }
+      }
+
+      if (result.error) {
+        return {
+          success: false,
+          message: 'Failed to mark attendance'
+        }
+      }
+
+      // Refresh attendance list
+      await fetchAttendances()
+
+      return {
+        success: true,
+        message: result.message
+      }
+    } catch (err) {
+      console.error('Error marking QR attendance:', err)
+      return {
+        success: false,
+        message: 'Failed to mark attendance'
       }
     } finally {
       loading.value = false
@@ -389,6 +505,7 @@ export const useAttendanceStore = defineStore('attendance', () => {
     fetchAttendanceRecords,
     fetchAttendances,
     saveAttendance,
+    markQRAttendance,
     exportToCSV
   }
 })

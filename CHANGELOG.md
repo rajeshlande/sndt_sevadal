@@ -1,6 +1,187 @@
 # Changelog
 
-## [0.2.16] - 2025-12-30
+## [0.3.6] - 2026-01-05
+
+### Added
+- 
+
+### Changed
+- 
+
+### Fixed
+- 
+
+### Removed
+- 
+
+---
+
+
+
+## [0.3.6] - 2026-01-05
+
+### Added
+- **Modern QR Code Management Dashboard**: Complete UI overhaul with enhanced user experience
+  - Card-based statistics layout with hover effects and animations
+  - Real-time QR code coverage metrics with visual progress bars
+  - Unit-wise distribution analytics with coverage percentages
+  - Recent activity timeline with visual indicators
+  - Export functionality for QR data (CSV format)
+  - Enhanced search and filtering capabilities
+- **Enhanced QR Attendance Experience**: Streamlined camera-only scanning
+  - Removed Manual QR Code Entry for cleaner interface
+  - Improved camera-focused user guidance
+  - Enhanced error handling with retry functionality
+  - Updated UI messages for better user experience
+
+### Changed
+- **QR Code Management Page**: Complete redesign with modern dashboard layout
+  - Responsive design optimized for all devices
+  - Micro-interactions and smooth transitions
+  - Better visual hierarchy and information architecture
+  - Real-time statistics with loading indicators
+- **QR Attendance Scanner**: Simplified to camera-only operation
+  - Streamlined user flow focused on QR code scanning
+  - Enhanced camera permission handling
+  - Improved error messages and user guidance
+
+### Fixed
+- **Template Structure**: Fixed missing closing div tags in QRScanner component
+- **TypeScript Errors**: Resolved type issues in QRCodeManagement component
+- **Build Issues**: Eliminated Vue template validation errors
+- **UI Consistency**: Standardized component styling and interactions
+
+### Improved
+- **Performance**: Optimized component rendering and data loading
+- **Mobile Experience**: Enhanced responsive design for mobile devices
+- **Accessibility**: Improved WCAG compliance and keyboard navigation
+- **User Experience**: Added loading states, progress indicators, and feedback
+
+---
+
+### Added
+- **QR Code Field in Member Details**: Display QR code information in member profile
+  - Added QR code field to SevadalMemberDetails page
+  - Visual indicator for QR code status (assigned/not assigned)
+  - Copy-to-clipboard functionality for QR codes
+  - Success feedback when QR code is copied
+  - Icons to show QR code availability status
+
+### Changed
+- Enhanced member details view to include QR code information
+- Improved user experience with interactive QR code field
+
+### Fixed
+- Added missing QR code display in member details page
+
+---
+
+## [0.3.4] - 2026-01-05
+
+### Added
+- **Enhanced QR Attendance Instructions**: Comprehensive user guidance for QR attendance
+  - Detailed step-by-step instructions with visual icons
+  - QR code requirements section with best practices
+  - Mobile device tips for better scanning experience
+  - Important notes about attendance rules and time selection
+  - Pro tips for optimal QR code scanning conditions
+  - Contextual scanner instructions when event is selected
+
+### Changed
+- Improved QR attendance page layout with better visual hierarchy
+- Enhanced user experience with clear, actionable instructions
+- Added contextual guidance throughout the attendance workflow
+
+### Fixed
+- Enhanced QR attendance user interface for better usability
+- Improved instruction clarity and organization
+
+---
+
+## [0.3.3] - 2026-01-05
+
+### Added
+- **Role-Based Access Control**: Complete admin-only feature restrictions
+  - Admin-only protection for Bulk Upload and QR Code Management features
+  - Professional Access Denied page with clear messaging and navigation options
+  - Navigation menu filtering based on user roles
+  - Security audit logging for unauthorized access attempts
+  - Direct URL access protection with automatic redirect to access denied page
+
+### Changed
+- Enhanced router navigation guard to support role-based access control
+- Updated AppLayout navigation to dynamically show/hide admin features
+- Improved security logging for access control monitoring
+
+### Fixed
+- Resolved TypeScript build errors in QR scanner components
+- Fixed navigation menu rendering for role-based access control
+
+### Security
+- Implemented comprehensive role-based access control (RBAC) system
+- Added protection against unauthorized direct URL access
+- Enhanced security audit trail for admin feature access attempts
+
+---
+
+## [0.3.2] - 2026-01-05
+
+### Added
+- **QR Attendance Time Selection**: Enhanced QR attendance with time confirmation dialog
+  - Time selection dialog after successful QR scan validation
+  - Option to use current device time or set custom time
+  - Improved user control over attendance marking time
+  - Mobile-friendly time picker interface
+
+### Changed
+- Updated QR attendance flow to include time confirmation step
+- Enhanced attendance store to support custom time parameters
+- Improved QR scanner UI with better time selection workflow
+
+### Fixed
+- Fixed TypeScript build errors in QR scanner components
+- Resolved type mismatches in QR code management components
+- Enhanced error handling for QR attendance time selection
+
+---
+
+## [0.3.1] - 2026-01-05
+
+### Added
+- **QR Code Management System**: Complete QR code assignment and management for members
+  - New QR Code Management page (`/qr-code-management`) for assigning QR codes to members
+  - Member search functionality with filtering by name, ID, and designation
+  - QR code scanner with camera support and manual entry fallback
+  - QR code replacement functionality with confirmation dialog
+  - Real-time QR code status display showing assigned/unassigned members
+- **Enhanced QR Attendance**: Improved QR code validation and attendance marking
+  - Support for both JSON format and raw QR code validation
+  - QR scans now automatically mark attendance as "Present on Vardi"
+  - Fixed QR code display issues in management page
+  - Mobile-friendly camera access with HTTPS/local network support
+- **Database Updates**: Added `qr_code` field to `sevadal_members` table
+- **Navigation**: Added "QR Code Management" menu item to sidebar navigation
+
+### Changed
+- QR attendance always sets status to "Present on Vardi" when scanned via QR code
+- Updated QR service to handle both structured JSON and raw QR code formats
+- Enhanced member data transformation to include QR code field
+- Improved QR scanner UI with better error handling and fallback options
+
+### Fixed
+- Fixed QR codes not displaying in management page despite being stored in database
+- Resolved "Invalid QR format" errors for raw QR codes stored in database
+- Fixed TypeScript errors in QR service validation methods
+- Enhanced camera API detection for better mobile device compatibility
+
+### Removed
+- QR code validation restrictions - now accepts any QR code format for assignment
+
+---
+
+
+
+## [0.2.17] - 2025-12-30
 
 ### Added
 - 

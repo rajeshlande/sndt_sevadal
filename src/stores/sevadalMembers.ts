@@ -86,7 +86,8 @@ export const useSevadalMembersStore = defineStore('sevadalMembers', () => {
         email: data.email as string | undefined,
         designation: data.designation as string | undefined,
         contact_no: data.contact_no as string | undefined,
-        group_local: data.group_local as 'Group A' | 'Group B' | undefined
+        group_local: data.group_local as 'Group A' | 'Group B' | undefined,
+        qr_code: data.qr_code as string | undefined
       }
     } catch {
       return null
@@ -255,6 +256,34 @@ export const useSevadalMembersStore = defineStore('sevadalMembers', () => {
     }
   }
 
+  // Update member QR code
+  const updateMemberQRCode = async (id: string, qrCode: string) => {
+    try {
+      loading.value = true
+      const { error: updateError } = await supabase
+        .from('sevadal_members')
+        .update({ qr_code: qrCode })
+        .eq('id', id)
+
+      if (updateError) throw updateError
+      
+      // Update local member data
+      const memberIndex = members.value.findIndex(m => m.id === id)
+      if (memberIndex !== -1) {
+        members.value[memberIndex].qr_code = qrCode
+      }
+      
+      return { success: true, message: 'QR code updated successfully' }
+    } catch (err) {
+      console.error('Error updating member QR code:', err)
+      const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred'
+      error.value = errorMessage
+      return { success: false, message: errorMessage }
+    } finally {
+      loading.value = false
+    }
+  }
+
   // Reset error
   const resetError = () => {
     error.value = null
@@ -274,6 +303,7 @@ export const useSevadalMembersStore = defineStore('sevadalMembers', () => {
     fetchMembersPaginated,
     createMember,
     updateMember,
+    updateMemberQRCode,
     deleteMember,
     resetError
   }
