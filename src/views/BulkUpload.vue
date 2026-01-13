@@ -216,7 +216,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { supabase } from '@/lib/supabase'
-import * as XLSX from 'xlsx'
+import * as ExcelJS from 'exceljs'
 import { format, parse } from 'date-fns'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
@@ -378,9 +378,37 @@ const handleFileUpload = async (files: File | File[]) => {
   try {
     loading.value = true
     const data = await file.arrayBuffer()
-    const workbook = XLSX.read(data)
-    const worksheet = workbook.Sheets[workbook.SheetNames[0]]
-    const jsonData = XLSX.utils.sheet_to_json(worksheet, { raw: true }) // Changed to raw: true to get Excel dates
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(data)
+    const worksheet = workbook.getWorksheet(1)
+    
+    if (!worksheet) {
+      throw new Error('No worksheet found in the Excel file')
+    }
+
+    const jsonData: any[] = []
+    worksheet.eachRow((row, rowNumber) => {
+      // Skip header row (row 1)
+      if (rowNumber === 1) return
+      
+      const rowData: any = {}
+      row.eachCell((cell, colNumber) => {
+        // Get header from first row
+        const headerCell = worksheet.getRow(1).getCell(colNumber)
+        const header = headerCell.value?.toString() || `Column${colNumber}`
+        
+        // Get cell value
+        let value = cell.value
+        
+        // Handle date cells
+        if (value instanceof Date) {
+          value = format(value, 'yyyy-MM-dd')
+        }
+        
+        rowData[header] = value
+      })
+      jsonData.push(rowData)
+    })
     
     // Process dates in the data
     const processedData = jsonData.map((row: any) => {
@@ -472,6 +500,11 @@ const validateRow = (row: any): { isValid: boolean; errors: string[] } => {
     errors.push('Invalid email format')
   }
 
+  // Status validation
+  if (row.status && !['Active', 'Inactive', 'Deleted'].includes(row.status)) {
+    errors.push('Status must be "Active", "Inactive", or "Deleted"')
+  }
+
   return {
     isValid: errors.length === 0,
     errors
@@ -509,6 +542,9 @@ const uploadToSupabase = async () => {
           date_of_deletion: formatDate(row.date_of_deletion),
           gender: row.gender?.toLowerCase() || null,
           status: row.status || 'active',
+          unit_id: row.unit_id && row.unit_id.trim() !== '' ? row.unit_id : null,
+          created_by: authStore.user?.id || null,
+          updated_by: authStore.user?.id || null,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         }
@@ -588,7 +624,7 @@ const uploadToSupabase = async () => {
   }
 }
 
-const downloadSample = () => {
+const downloadSample = async () => {
   // Create sample data with all fields
   const sampleData = [
     {
@@ -605,47 +641,34 @@ const downloadSample = () => {
       date_of_belt_badges: '01-01-2023',
       remarks: 'Active member',
       date_of_enrollment: '01-01-2023',
-      date_of_deletion: '',
-      unit_id: '',
+      date_of_deletion: '', // Leave empty for active members
+      unit_id: '', // Leave empty if no unit assigned
       gender: 'male',
       email: 'john@example.com',
-      status: 'active',
-      designation: 'Member',
-      group_local: 'Group A'
+      status: 'Active', // Must be Active, Inactive, or Deleted
+      designation: 'Volunteer',
+      group_local: 'City Central'
     }
   ]
 
-  // Create worksheet with column widths
-  const ws = XLSX.utils.json_to_sheet(sampleData)
+  // Create workbook
+  const workbook = new ExcelJS.Workbook()
+  
+  // Create sample data worksheet
+  const worksheet = workbook.addWorksheet('Sample')
+  
+  // Add headers
+  const headers = Object.keys(sampleData[0])
+  worksheet.addRow(headers)
+  
+  // Add sample data
+  worksheet.addRow(Object.values(sampleData[0]))
   
   // Set column widths
   const colWidths = [
-    { wch: 10 }, // new_p_no
-    { wch: 20 }, // full_name
-    { wch: 15 }, // date_of_admission
-    { wch: 20 }, // father_name
-    { wch: 15 }, // date_of_birth
-    { wch: 15 }, // qualification
-    { wch: 15 }, // occupation
-    { wch: 30 }, // address
-    { wch: 15 }, // contact_no
-    { wch: 10 }, // blood_group
-    { wch: 15 }, // date_of_belt_badges
-    { wch: 20 }, // remarks
-    { wch: 15 }, // date_of_enrollment
-    { wch: 15 }, // date_of_deletion
-    { wch: 10 }, // unit_id
-    { wch: 10 }, // gender
-    { wch: 25 }, // email
-    { wch: 10 }, // status
-    { wch: 15 }, // designation
-    { wch: 15 }  // group_local
+    10, 20, 15, 20, 15, 15, 15, 30, 15, 10, 15, 20, 15, 15, 10, 10, 25, 10, 15, 15
   ]
-  ws['!cols'] = colWidths
-
-  // Create workbook and add worksheet
-  const wb = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(wb, ws, 'Sample')
+  worksheet.columns = colWidths.map(width => ({ width }))
 
   // Add instructions sheet with date format information
   const instructions = [
@@ -654,6 +677,7 @@ const downloadSample = () => {
     ['Required Fields:'],
     ['- Full Name (Mandatory)'],
     ['- Gender (Must be either "male" or "female")'],
+    ['- Status (Must be "Active", "Inactive", or "Deleted")'],
     [''],
     ['Date Format:'],
     ['- All dates must be in DD-MM-YYYY format (e.g., 01-01-2023)'],
@@ -675,20 +699,32 @@ const downloadSample = () => {
     ['12. Remarks - Any additional notes'],
     ['13. Date of Enrollment - Date of official enrollment'],
     ['14. Date of Deletion - Leave blank if member is active'],
-    ['15. Unit ID - Member\'s unit identification'],
+    ['15. Unit ID - Member\'s unit identification (Leave blank if no unit)'],
     ['16. Gender - Must be either "male" or "female"'],
     ['17. Email - Member\'s email address'],
-    ['18. Status - Member\'s current status (active/inactive)'],
+    ['18. Status - Must be "Active", "Inactive", or "Deleted"'],
     ['19. Designation - Member\'s designation'],
     ['20. Group Local - Member\'s local group']
   ]
 
-  const wsInstructions = XLSX.utils.aoa_to_sheet(instructions)
-  wsInstructions['!cols'] = [{ wch: 50 }, { wch: 60 }]
-  XLSX.utils.book_append_sheet(wb, wsInstructions, 'Instructions')
+  // Create instructions worksheet
+  const instructionsWorksheet = workbook.addWorksheet('Instructions')
+  
+  instructions.forEach(row => {
+    instructionsWorksheet.addRow(row)
+  })
+  
+  instructionsWorksheet.columns = [{ width: 50 }, { width: 60 }]
 
   // Generate and download file
-  XLSX.writeFile(wb, 'sevadal_members_template.xlsx')
+  const buffer = await workbook.xlsx.writeBuffer()
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+  const url = window.URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'sevadal_members_template.xlsx'
+  link.click()
+  window.URL.revokeObjectURL(url)
 }
 
 // Validation functions

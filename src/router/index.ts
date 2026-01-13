@@ -199,6 +199,19 @@ const routes: Array<RouteRecordRaw> = [
         }
       },
       {
+        path: 'id-card-operations',
+        name: 'id-card-operations',
+        component: () => import(
+          /* webpackChunkName: "id-card-operations" */
+          /* viteChunkName: "id-card-operations" */
+          '@/views/IDCardOperations.vue'
+        ),
+        meta: {
+          requiresAuth: true,
+          title: 'ID Card Operations'
+        }
+      },
+      {
         path: 'qr-code-management',
         name: 'qr-code-management',
         component: () => import(

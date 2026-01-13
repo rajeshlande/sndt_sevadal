@@ -178,6 +178,11 @@ const menuItems = computed(() => {
   if (authStore.isAdmin) {
     items.push(
       {
+        title: 'ID Cards',
+        icon: 'mdi-credit-card',
+        to: '/id-card-operations'
+      },
+      {
         title: 'QR Code Management',
         icon: 'mdi-qrcode-edit',
         to: '/qr-code-management'

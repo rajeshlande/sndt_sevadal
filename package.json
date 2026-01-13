@@ -1,7 +1,7 @@
 {
   "name": "sevadal-app",
   "private": true,
-  "version": "0.3.6",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -24,8 +24,10 @@
     "chart.js": "^4.4.9",
     "date-fns": "^4.1.0",
     "date-fns-tz": "^3.2.0",
-    "jspdf": "^3.0.1",
+    "exceljs": "^4.4.0",
+    "jspdf": "^4.0.0",
     "jspdf-autotable": "^5.0.2",
+    "jsqr": "^1.4.0",
     "pinia": "^3.0.2",
     "prismjs": "^1.30.0",
     "qrcode.vue": "^3.6.0",
@@ -35,12 +37,11 @@
     "vue-router": "^4.5.1",
     "vue3-qr-reader": "^1.0.0",
     "vuetify": "^3.8.8",
-    "vuetify-use-dialog": "^0.6.11",
-    "xlsx": "^0.18.5"
+    "vuetify-use-dialog": "^0.6.11"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.3",
-    "@vue/devtools": "^7.7.6",
+    "@vue/devtools": "^8.0.5",
     "@vue/tsconfig": "^0.7.0",
     "conventional-changelog-cli": "^4.1.0",
     "conventional-changelog-conventionalcommits": "^7.0.2",

@@ -1,6 +1,6 @@
 # Sevadal Member Management System
 
-![Version](https://img.shields.io/badge/version-0.3.6-blue.svg)
+![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)
 
 A web application for managing Sevadal members, attendance, events, and reporting. Designed for organizations to efficiently register, track, and manage their Sevadal teams and activities.
 
@@ -40,6 +40,76 @@ The version is automatically updated across all locations when you run version b
 - **XLSX**: Excel/CSV file parsing and export.
 - **Sass**: CSS preprocessor for advanced styling.
 - **@vueuse/core**: Collection of Vue composition utilities.
+
+## Features
+
+### 🆔 ID Card Management System (v0.4.0)
+Complete ID card operations with modern UI and advanced features:
+
+- **Card Issuance**: Issue new ID cards with QR code scanning and member search
+- **Card Collection**: Collect cards with automatic status updates and transaction logging
+- **Transaction History**: Comprehensive tracking of all card operations with detailed logs
+- **QR Code Integration**: 
+  - Live camera QR code detection using jsQR library
+  - Manual QR code input as backup option
+  - Automatic member lookup via QR codes
+  - Smart workflow for already issued cards (triggers collection)
+- **Bulk Operations**: Upload and process multiple cards efficiently
+- **Real-time Statistics**: Dashboard with card status metrics and analytics
+- **Export Functionality**: Export transaction data to CSV/Excel formats
+
+### 📊 Member Management
+- Member registration and profile management
+- Attendance tracking and reporting
+- Unit-wise organization and management
+- Advanced search and filtering capabilities
+
+### 📈 Analytics & Reporting
+- Real-time dashboards with visual charts
+- Attendance analytics and trends
+- Export reports in multiple formats (PDF, Excel, CSV)
+- Custom date range filtering
+
+### 🔐 Security & Authentication
+- Role-based access control
+- Secure authentication with Supabase
+- Row-level security policies
+- Audit trail for all operations
+
+---
+
+## Getting Started
+
+### Prerequisites
+- Node.js (v16 or higher)
+- npm or yarn
+- Supabase account and project
+
+### Installation
+```bash
+# Clone the repository
+git clone <repository-url>
+cd sevadal-app
+
+# Install dependencies
+npm install
+
+# Set up environment variables
+cp .env.example .env
+# Update .env with your Supabase credentials
+
+# Run database migrations
+npm run db:migrate
+
+# Start development server
+npm run dev
+```
+
+### Environment Variables
+```env
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+```
 
 ---
 
@@ -99,23 +169,32 @@ Information about the app and organization. Describes the app's purpose and back
 Bulk upload of Sevadal members. Upload members via Excel/CSV template with validation.
 
 ### QRCodeManagement.vue
-Complete QR code assignment and management system for members. Features include:
-- Member search with filtering by name, ID, and designation
-- QR code scanner with camera support and manual entry fallback
-- Real-time QR code status display (assigned/unassigned)
-- QR code replacement functionality with confirmation dialog
-- Statistics dashboard showing QR code coverage
+Modern QR code assignment and management dashboard for members. Features include:
+- **Modern Dashboard Layout**: Card-based design with real-time statistics and analytics
+- **Member Search**: Fast search by name, ID, and designation with server-side filtering
+- **QR Code Scanner**: Camera support with streamlined interface (manual entry removed)
+- **Real-time Analytics**: Live coverage metrics, unit distribution, and recent activity
+- **Export Functionality**: CSV export for QR data and analytics
+- **Progress Indicators**: Visual feedback for loading states and operations
+- **Mobile Responsive**: Optimized for all devices with touch-friendly interface
 
 ### QRAttendance.vue
-Dedicated QR code attendance marking page. Features include:
-- QR code scanner for quick attendance marking
-- Support for both JSON format and raw QR codes
-- Automatic "Present on Vardi" status for QR scans
-- Mobile-friendly camera access with fallback options
-- Real-time attendance statistics and recent check-ins
+Streamlined QR code attendance marking page with enhanced user experience. Features include:
+- **Camera-Only Scanning**: Removed manual QR entry for cleaner, focused interface
+- **Quick Check-in**: Scan QR codes for instant attendance marking
+- **Auto Status**: QR scans automatically mark "Present on Vardi"
+- **Flexible Validation**: Supports both JSON and raw QR code formats
+- **Real-time Updates**: Live attendance statistics and recent check-ins
+- **Mobile Optimized**: Works on all devices with camera support
+- **Enhanced Error Handling**: Improved camera permission handling and retry functionality
 
 ### SevadalMembers.vue
-List and manage all Sevadal members. Search, filter, and view all members.
+List and manage all Sevadal members with enhanced performance. Features include:
+- **Server-side Pagination**: Efficient data loading for large datasets using Supabase `.range()`
+- **Advanced Search**: Server-side search across multiple fields (name, ID, contact, email) with debounced filtering
+- **Smart Filtering**: Filter by status, gender, and other criteria with 300ms debounce
+- **Performance Optimized**: Eliminates full-table fetches for better performance with large member lists
+- **Responsive Design**: Mobile-friendly interface with touch-friendly controls
 
 ### Home.vue
 Home or landing page for the app. Welcome message and quick stats.
@@ -127,31 +206,46 @@ User registration page. Allows new users to create an account.
 
 ## Key Features
 
-### 🔍 QR Code Management (New in v0.3.0)
-- **Assign QR Codes**: Scan or manually enter QR codes for any member
-- **Member Search**: Fast search by name, ID, or designation
-- **Status Tracking**: See which members have QR codes assigned
-- **Replace QR Codes**: Update existing QR codes with confirmation
-- **Mobile Support**: Camera scanner with manual entry fallback
+### 🔍 QR Code Management (Enhanced in v0.3.6)
+- **Modern Dashboard**: Card-based layout with real-time analytics and visual progress indicators
+- **Advanced Search**: Server-side search across multiple fields with debounced filtering
+- **Real-time Statistics**: Live QR code coverage metrics and unit distribution analytics
+- **Export Functionality**: CSV export for QR data and comprehensive analytics
+- **Streamlined Interface**: Camera-only QR scanning with enhanced user experience
+- **Mobile Optimized**: Responsive design with touch-friendly controls and micro-interactions
+- **Performance Optimized**: Efficient data loading and visual feedback systems
 
-### 📱 QR Attendance (Enhanced in v0.3.0)
-- **Quick Check-in**: Scan QR codes for instant attendance marking
-- **Auto Status**: QR scans automatically mark "Present on Vardi"
-- **Flexible Validation**: Supports both JSON and raw QR code formats
-- **Real-time Updates**: Live attendance statistics and recent check-ins
-- **Mobile Optimized**: Works on all devices with camera support
+### 📱 QR Attendance (Enhanced in v0.3.6)
+- **Camera-Only Scanning**: Streamlined interface with manual QR entry removed
+- **Quick Check-in**: Instant attendance marking via QR code scanning
+- **Auto Status Assignment**: QR scans automatically mark "Present on Vardi"
+- **Enhanced Validation**: Support for both JSON and raw QR code formats
+- **Real-time Updates**: Live attendance statistics and recent check-in tracking
+- **Mobile First**: Optimized camera access with improved error handling
+- **Better UX**: Enhanced camera permission handling and retry functionality
 
-### 📊 Member Management
-- **Complete Registration**: Full member profile management
-- **Advanced Search**: Filter by name, ID, designation, gender, status
-- **Bulk Operations**: Excel/CSV upload with validation
-- **Detailed Profiles**: Comprehensive member information display
+### 📊 Member Management (Enhanced in v0.3.6)
+- **Complete Registration**: Full member profile management with validation
+- **Server-side Search**: Advanced search across multiple fields with debounced filtering (300ms)
+- **Performance Optimized**: Server-side pagination eliminates full-table fetches for large datasets
+- **Smart Filtering**: Filter by status, gender, and other criteria with efficient data loading
+- **Bulk Operations**: Excel/CSV upload with comprehensive validation
+- **Detailed Profiles**: Comprehensive member information display with QR code status
+- **Responsive Design**: Mobile-friendly interface with touch-friendly controls
 
 ### 📅 Event & Attendance
-- **Event Management**: Create, edit, and track events
+- **Event Management**: Create, edit, and track events with status alignment
 - **Attendance Tracking**: Manual and QR-based attendance marking
 - **Comprehensive Reports**: Detailed attendance analytics
 - **Export Options**: PDF, Excel, and CSV exports
+
+### ⚡ Performance Improvements (v0.3.6)
+- **Server-side Pagination**: Efficient data loading using Supabase `.range()` for large datasets
+- **Debounced Search**: 300ms debounce on search inputs to reduce API calls
+- **Optimized Filtering**: Server-side filtering across multiple fields using `ilike()`
+- **Reduced Data Transfer**: Eliminates full-table fetches for better performance
+- **Mobile Optimization**: Enhanced responsive design and touch-friendly interfaces
+- **Real-time Feedback**: Loading states and progress indicators for better UX
 
 ---
 

@@ -1,22 +1,67 @@
 # Changelog
 
-## [0.3.6] - 2026-01-05
+## [0.4.0] - 2026-01-13
 
 ### Added
-- 
+- **Complete ID Card Management System**: Full-featured ID card operations with modern UI
+  - Card issuance with QR code scanning and member search
+  - Card collection with automatic status updates
+  - Transaction history tracking with detailed logs
+  - Bulk upload functionality for multiple cards
+  - Real-time statistics dashboard
+- **Advanced QR Code Integration**: Camera-based scanning with fallback options
+  - Live camera QR code detection using jsQR library
+  - Manual QR code input as backup
+  - Automatic member lookup via QR codes
+  - Smart workflow for already issued cards (triggers collection)
+- **Enhanced Transaction Management**: Comprehensive transaction tracking
+  - Issue, collect, reissue, and replace operations
+  - Detailed transaction history with filtering
+  - Transaction summary cards with statistics
+  - Export functionality for transaction data
+- **Database Schema & Migrations**: Robust backend infrastructure
+  - ID cards table with status tracking
+  - Transactions table with audit trail
+  - Member data synchronization
+  - Row-level security policies
 
 ### Changed
-- 
+- **UI/UX Improvements**: Enhanced user interface across all components
+  - Modern card-based layouts with hover effects
+  - Improved button visibility and accessibility
+  - Better loading states and empty state handling
+  - Responsive design for mobile compatibility
+- **Performance Optimizations**: Faster data loading and smoother interactions
+  - Optimized database queries with proper indexing
+  - Efficient state management with Pinia stores
+  - Reduced API calls through smart caching
+  - Improved error handling and user feedback
 
 ### Fixed
-- 
+- **Database Issues**: Resolved critical database conflicts and errors
+  - Fixed Supabase PGRST109 errors with explicit query ordering
+  - Resolved duplicate card number constraint violations
+  - Fixed database trigger conflicts causing data overwrites
+  - Proper handling of 406 Not Acceptable errors
+- **JavaScript/TypeScript Issues**: Clean code and error-free execution
+  - Fixed JavaScript hoisting errors in Vue components
+  - Resolved all TypeScript build errors
+  - Fixed Vue template compilation issues
+  - Proper async/await error handling
+- **UI/UX Bugs**: Polished interface and smooth interactions
+  - Fixed icon visibility issues in action buttons
+  - Resolved dialog size and scrolling problems
+  - Fixed transaction history display issues
+  - Improved QR scanner video integration
 
 ### Removed
-- 
+- **Debug Elements**: Clean production-ready interface
+  - Removed debug buttons and test components
+  - Eliminated console logging and debug alerts
+  - Cleaned up development-only UI elements
+  - Streamlined user-facing interface
 
 ---
-
-
 
 ## [0.3.6] - 2026-01-05
 
@@ -363,8 +408,6 @@
 - 
 
 ---
-
-
 
 ## [0.2.6] - 2025-10-23
 
