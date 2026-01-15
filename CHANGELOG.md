@@ -1,5 +1,61 @@
 # Changelog
 
+## [0.4.4] - 2026-01-15
+
+### Added
+- **Database Migration Consolidation**: Complete database schema optimization
+  - Consolidated all migration files into single comprehensive schema file
+  - Added all RPC functions for reporting and analytics to main schema
+  - Removed 21 unnecessary migration files for cleaner structure
+  - Single deployment file with complete database setup
+
+### Changed
+- **Migration Structure**: Streamlined database deployment process
+  - From 22 separate files to 1 comprehensive schema file
+  - 95% reduction in migration complexity
+  - Improved maintainability and version control
+  - Enhanced documentation within consolidated schema
+
+### Fixed
+- **Migration Management**: Eliminated potential migration conflicts
+  - Single source of truth for database schema
+  - No more complex migration ordering issues
+  - Simplified deployment and rollback procedures
+
+### Removed
+- **Legacy Migration Files**: Removed 21 obsolete migration files
+  - All individual table creation migrations
+  - Separate RPC function migrations
+  - Attendance policy fix migrations
+  - ID cards table recreation migrations
+
+---
+
+
+
+## [0.4.3] - 2026-01-15
+
+### Added
+- **GitHub Actions Workflow**: Automated version bumping and release process
+  - Automatic version bump based on commit message analysis
+  - Integrated changelog generation
+  - Automated GitHub releases with proper tagging
+  - Build and deployment pipeline integration
+
+### Changed
+- **Version Management**: Streamlined version control process
+  - Automated semantic versioning based on commit types
+  - Consistent changelog updates with each release
+  - Improved release notes generation
+
+### Fixed
+- **Workflow Syntax**: Fixed variable reference errors in GitHub Actions
+  - Corrected environment variable syntax
+  - Added proper version extraction steps
+  - Enhanced error handling and logging
+
+
+
 ## [0.4.2] - 2026-01-15
 
 ### Added
