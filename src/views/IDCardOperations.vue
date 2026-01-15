@@ -267,6 +267,22 @@
             </v-row>
           </v-card-text>
         </v-card>
+        
+        <!-- PDF Export Button at Bottom -->
+        <v-card class="mt-4">
+          <v-card-text class="text-center">
+            <v-btn
+              color="success"
+              prepend-icon="mdi-file-pdf-box"
+              size="large"
+              @click="exportToPDF"
+              :loading="exportingPDF"
+              :disabled="idCardsStore.cards.length === 0"
+            >
+              Export PDF
+            </v-btn>
+          </v-card-text>
+        </v-card>
       </v-col>
     </v-row>
 
@@ -509,7 +525,10 @@
 import { ref, onMounted } from 'vue'
 import { useIDCardsStore } from '@/stores/idCards'
 import { useMessageStore } from '@/stores/message'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 import { format } from 'date-fns'
+import { supabase } from '@/lib/supabase'
 import CardIssueForm from '@/components/idCards/CardIssueForm.vue'
 import CardCollectForm from '@/components/idCards/CardCollectForm.vue'
 import TransactionHistory from '@/components/idCards/TransactionHistory.vue'
@@ -527,6 +546,9 @@ const showCollectDialog = ref(false)
 const showReplaceDialog = ref(false)
 const showLostDialog = ref(false)
 const showDamagedDialog = ref(false)
+
+// Export state
+const exportingPDF = ref(false)
 
 // Selected card
 const selectedCard = ref<IDCard | null>(null)
@@ -714,6 +736,205 @@ const confirmStatusUpdate = async (status: string, reason: string) => {
     await refreshData()
   } else {
     messageStore.showMessage(result.error || 'Failed to update card status', 'error')
+  }
+}
+
+// PDF Export function
+const exportToPDF = async () => {
+  try {
+    exportingPDF.value = true
+    
+    // Get current cards data
+    const cards = idCardsStore.cards
+    
+    if (cards.length === 0) {
+      messageStore.showMessage('No data to export', 'warning')
+      return
+    }
+    
+    // Initialize PDF document
+    const doc = new jsPDF({
+      orientation: 'landscape',
+      unit: 'mm',
+      format: 'a4'
+    })
+    
+    // Add title
+    doc.setFontSize(16)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Unit 1853 Sevadal ID Cards Report', 148, 20, { align: 'center' })
+    
+    // Add generation date
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`Generated on: ${format(new Date(), 'dd MMM yyyy, HH:mm')}`, 148, 30, { align: 'center' })
+    
+    // Debug: Log the cards data
+    console.log('PDF Export - Total cards:', cards.length)
+    console.log('PDF Export - Cards data:', cards)
+    
+    // Debug: Show card details for each card
+    cards.forEach((card, index) => {
+      console.log(`Card ${index + 1}:`, {
+        id: card.id,
+        member_id: card.member_id,
+        full_name: card.full_name,
+        gender: card.gender,
+        status: card.status,
+        issue_date: card.issue_date
+      })
+    })
+    
+    // Get only the latest status for each member
+    const latestCardsByMember: Record<string, IDCard> = {}
+    cards.forEach(card => {
+      const memberId = card.member_id
+      if (!latestCardsByMember[memberId] || 
+          new Date(card.created_at) > new Date(latestCardsByMember[memberId].created_at)) {
+        latestCardsByMember[memberId] = card
+      }
+    })
+    
+    const latestCards = Object.values(latestCardsByMember)
+    console.log('PDF Export - Latest cards by member:', latestCards.length)
+    
+    // Prepare table data - separate by gender (gender is now included in card data)
+    const maleCards = latestCards.filter((card: IDCard) => card.gender?.toLowerCase() === 'male')
+    const femaleCards = latestCards.filter((card: IDCard) => card.gender?.toLowerCase() === 'female')
+    const unknownGenderCards = latestCards.filter((card: IDCard) => !card.gender || card.gender?.toLowerCase() === 'unknown')
+    
+    // Debug: Log gender filtering results
+    console.log('PDF Export - Male cards:', maleCards.length)
+    console.log('PDF Export - Female cards:', femaleCards.length)
+    console.log('PDF Export - Unknown gender cards:', unknownGenderCards.length)
+    console.log('PDF Export - Cards with gender:', latestCards.filter((card: IDCard) => card.gender).length)
+    
+    // If no gender data, use all cards
+    const allCardsForTable = maleCards.length > 0 || femaleCards.length > 0 
+      ? [...maleCards, ...femaleCards] 
+      : latestCards
+    
+    // Prepare male table data with serial numbers
+    const maleTableData = maleCards.map((card: IDCard, index) => [
+      index + 1, // Serial Number
+      card.new_p_no || 'N/A', // P Number
+      card.full_name || 'N/A', // Member Name
+      card.contact_no || 'N/A', // Contact No.
+      card.status || 'N/A', // Status
+      formatDate(card.issue_date) || 'N/A', // Date
+      card.collected_by || card.full_name || 'N/A', // Received By / Handover By (member name)
+      '' // Remark - always empty
+    ])
+    
+    // Prepare female table data with serial numbers
+    const femaleTableData = femaleCards.map((card: IDCard, index) => [
+      index + 1, // Serial Number
+      card.new_p_no || 'N/A', // P Number
+      card.full_name || 'N/A', // Member Name
+      card.contact_no || 'N/A', // Contact No.
+      card.status || 'N/A', // Status
+      formatDate(card.issue_date) || 'N/A', // Date
+      card.collected_by || card.full_name || 'N/A', // Received By / Handover By (member name)
+      '' // Remark - always empty
+    ])
+    
+    // Debug: Log table data
+    console.log('PDF Export - Male table data:', maleTableData)
+    console.log('PDF Export - Female table data:', femaleTableData)
+    
+    // Always create two separate tables for male and female
+    // Add male table
+    doc.setFontSize(12)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Male ID Cards Details', 20, 50)
+    
+    autoTable(doc, {
+      head: [
+        ['Sr No', 'P Number', 'Member Name', 'Contact No.', 'Status', 'Date', 'Received By / Handover By', 'Remark']
+      ],
+      body: maleTableData,
+      startY: 60,
+      theme: 'grid',
+      styles: {
+        fontSize: 9,
+        cellPadding: 3,
+        font: 'helvetica'
+      },
+      headStyles: {
+        fillColor: [66, 66, 66],
+        textColor: 255,
+        fontStyle: 'bold'
+      },
+      alternateRowStyles: {
+        fillColor: [245, 245, 245]
+      },
+      columnStyles: {
+        0: { cellWidth: 15 }, // Sr No - fixed width
+        1: { cellWidth: 'auto' }, // P Number - auto width
+        2: { cellWidth: 'auto' }, // Member Name - auto width
+        3: { cellWidth: 'auto' }, // Contact No. - auto width
+        4: { cellWidth: 'auto' }, // Status - auto width
+        5: { cellWidth: 'auto' }, // Date - auto width
+        6: { cellWidth: 'auto' }, // Received By / Handover By - auto width
+        7: { cellWidth: 60 }  // Remark - increased width for manual entry
+      }
+    })
+    
+    // Add female table
+    const maleTableY = (doc as any).lastAutoTable?.finalY || 100
+    doc.setFontSize(12)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Female ID Cards Details', 20, maleTableY + 20)
+    
+    autoTable(doc, {
+      head: [
+        ['Sr No', 'P Number', 'Member Name', 'Contact No.', 'Status', 'Date', 'Received By / Handover By', 'Remark']
+      ],
+      body: femaleTableData,
+      startY: maleTableY + 30,
+      theme: 'grid',
+      styles: {
+        fontSize: 9,
+        cellPadding: 3,
+        font: 'helvetica'
+      },
+      headStyles: {
+        fillColor: [180, 66, 66], // Different color for female table
+        textColor: 255,
+        fontStyle: 'bold'
+      },
+      alternateRowStyles: {
+        fillColor: [245, 235, 235] // Light red tint for female table
+      },
+      columnStyles: {
+        0: { cellWidth: 15 }, // Sr No - fixed width
+        1: { cellWidth: 'auto' }, // P Number - auto width
+        2: { cellWidth: 'auto' }, // Member Name - auto width
+        3: { cellWidth: 'auto' }, // Contact No. - auto width
+        4: { cellWidth: 'auto' }, // Status - auto width
+        5: { cellWidth: 'auto' }, // Date - auto width
+        6: { cellWidth: 'auto' }, // Received By / Handover By - auto width
+        7: { cellWidth: 60 }  // Remark - increased width for manual entry
+      }
+    })
+    
+    // Add footer
+    const pageHeight = doc.internal.pageSize.height
+    const footerY = pageHeight - 20
+    doc.setFontSize(8)
+    doc.setFont('helvetica', 'italic')
+    doc.text('Generated by Sevadal Member Management System', 148, footerY, { align: 'center' })
+    
+    // Save PDF
+    const filename = `Unit_1853_Sevadal_ID_Cards_Report_${format(new Date(), 'yyyy-MM-dd_HH-mm-ss')}.pdf`
+    doc.save(filename)
+    
+    messageStore.showMessage('PDF exported successfully', 'success')
+  } catch (error) {
+    console.error('Error exporting PDF:', error)
+    messageStore.showMessage('Failed to export PDF', 'error')
+  } finally {
+    exportingPDF.value = false
   }
 }
 

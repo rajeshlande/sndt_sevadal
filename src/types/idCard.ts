@@ -15,6 +15,7 @@ export interface IDCard {
   collection_reason?: string
   replacement_reason?: string
   notes?: string
+  gender?: string                           // Gender of the card holder
   created_at: string
   updated_at: string
 }

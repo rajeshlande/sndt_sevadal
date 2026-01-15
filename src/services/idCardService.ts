@@ -101,10 +101,22 @@ export class IDCardService {
 
   // Issue new ID card (or reissue collected card)
   static async issueCard(cardData: CreateIDCard) {
+    // Fetch member gender first
+    const { data: memberData, error: memberError } = await supabase
+      .from('sevadal_members')
+      .select('gender')
+      .eq('id', cardData.member_id)
+      .single()
+    
+    if (memberError) {
+      console.error('Error fetching member gender:', memberError)
+    }
+
     // Use member's new_p_no as card_number if not provided
     const finalCardData = {
       ...cardData,
-      card_number: cardData.card_number || cardData.new_p_no || `CARD-${Date.now()}`
+      card_number: cardData.card_number || cardData.new_p_no || `CARD-${Date.now()}`,
+      gender: memberData?.gender || null
     }
 
     // Check if member already has a card and update it instead of creating new one

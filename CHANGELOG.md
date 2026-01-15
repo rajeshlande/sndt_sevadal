@@ -1,5 +1,55 @@
 # Changelog
 
+## [0.4.2] - 2026-01-15
+
+### Added
+- **Registration Status Enhancement**: Automated member registration tracking
+  - Added `registration_status` column to `sevadal_members` table
+  - Automatic registration status determination based on SNSD number format
+  - SNSD pattern recognition: `SNSD` + year + number (e.g., `SNSD202012338`)
+  - Two registration states: 'Registered' and 'Unregistered'
+  - Database indexing for optimized registration status queries
+  - TypeScript interface updates for type safety
+
+### Changed
+- **Member Data Logic**: Enhanced member registration tracking
+  - Registration status automatically derived from `new_p_no` format
+  - Simplified registration workflow with automated status assignment
+  - Improved data integrity with database constraints
+  - Enhanced member filtering capabilities by registration status
+
+### Fixed
+- 
+
+### Removed
+- 
+
+---
+
+
+
+## [0.4.1] - 2026-01-13
+
+### Added
+- **PDF Export Enhancement**: Advanced PDF export with gender-based tables
+  - Separate male and female ID card tables with serial numbering
+  - Gender field integration from sevadal_members table
+  - Automatic gender population during card issuance
+  - Case-insensitive gender filtering for accurate data separation
+  - Latest status filtering to show only current card status per member
+  - Enhanced debugging with detailed console logging for troubleshooting
+
+### Fixed
+- **PDF Export Data Issues**: Resolved empty tables and data filtering problems
+  - Fixed case-sensitivity issue in gender filtering (male/Male, female/Female)
+  - Resolved TypeScript compilation errors with proper type annotations
+  - Fixed data source to use latest cards instead of duplicate entries
+  - Added comprehensive debugging for data visibility
+- **Database Migration**: Added gender field to id_cards table
+  - Proper gender field synchronization from sevadal_members table
+  - Database indexing for improved gender-based queries
+  - Automatic data migration for existing records
+
 ## [0.4.0] - 2026-01-13
 
 ### Added

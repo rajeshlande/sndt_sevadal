@@ -1,6 +1,6 @@
 # Sevadal Member Management System
 
-![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)
+![Version](https://img.shields.io/badge/version-0.4.2-blue.svg)
 
 A web application for managing Sevadal members, attendance, events, and reporting. Designed for organizations to efficiently register, track, and manage their Sevadal teams and activities.
 
@@ -59,6 +59,10 @@ Complete ID card operations with modern UI and advanced features:
 - **Export Functionality**: Export transaction data to CSV/Excel formats
 
 ### 📊 Member Management
+- **Automated Registration Status**: Smart registration tracking based on SNSD number format
+  - Automatic registration status determination (Registered/Unregistered)
+  - SNSD pattern recognition: `SNSD` + year + number (e.g., `SNSD202012338`)
+  - Database indexing for optimized registration status queries
 - Member registration and profile management
 - Attendance tracking and reporting
 - Unit-wise organization and management
