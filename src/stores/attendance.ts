@@ -19,6 +19,9 @@ export interface AttendanceWithMember {
   gender: string
   designation?: string
   group_local?: string
+  unit_id?: string
+  unit_name?: string
+  unit_number?: number
   attendance_status: 'Present on Vardi' | 'Present' | 'Absent'
   attendance_time: string | null
   attendance_date: string
@@ -33,6 +36,47 @@ export interface AttendanceWithMember {
   qr_scanned_at?: string | null
 }
 
+// Enhanced attendance response with unit statistics
+export interface AttendanceWithUnitsResponse {
+  event: {
+    event_id: string
+    event_name: string
+    event_date: string
+    location: string
+    category: string
+  }
+  summary: {
+    total_members: number
+    present_count: number
+    absent_count: number
+    male_present: number
+    female_present: number
+    attendance_rate: number
+  }
+  unit_statistics: Array<{
+    unit_id: string
+    unit_number: number
+    unit_name: string
+    total_members: number
+    present_members: number
+    male_present: number
+    female_present: number
+    attendance_rate: number
+  }>
+  member_attendance: Array<{
+    id: string
+    member_id: string
+    full_name: string
+    gender: string
+    unit_id: string
+    unit_number: number
+    unit_name: string
+    attendance_status: string
+    attendance_time: string | null
+    remarks: string | null
+  }>
+}
+
 export interface CreateAttendance {
   member_id: string
   event_id: string
@@ -44,6 +88,66 @@ export interface CreateAttendance {
   remarks?: string
   check_in_method?: 'manual' | 'qr_scan'
   qr_scanned_at?: string
+}
+
+// Advanced attendance report interfaces
+export interface AttendanceReportSummary {
+  total_events: number
+  total_members: number
+  date_range: {
+    start: string
+    end: string
+  }
+}
+
+export interface AttendanceReportEvent {
+  event_id: string
+  event_name: string
+  event_date: string
+  location: string
+  total_attendance: number
+  present_count: number
+  absent_count: number
+}
+
+export interface AttendanceReportMember {
+  member_id: string
+  full_name: string
+  gender: string
+  designation?: string
+  group_local?: string
+  date_of_admission?: string
+  date_of_belt_badges?: string
+  date_of_enrollment?: string
+  present_count: number
+  present_on_vardi_count: number
+  absent_count: number
+  total_events: number
+  attendance_percentage: number
+  attendance_details: {
+    event_id: string
+    event_name: string
+    event_date: string
+    attendance_status: string
+    attendance_time: string | null
+    remarks: string | null
+  }[]
+}
+
+export interface AttendanceReportResponse {
+  success: boolean
+  data?: {
+    summary: AttendanceReportSummary
+    events: AttendanceReportEvent[]
+    member_stats: AttendanceReportMember[]
+    pagination: {
+      limit: number
+      offset: number
+      total_members: number
+    }
+  }
+  message?: string
+  error?: Error
 }
 
 interface SevadalMember {
@@ -115,8 +219,8 @@ export const useAttendanceStore = defineStore('attendance', () => {
     }
   }
 
-  // Fetch all members and their attendance for the selected event
-  // OPTIMIZED: Uses RPC function get_event_attendance with SQL LEFT JOIN
+  // Fetch all members and their attendance for selected event
+  // OPTIMIZED: Uses RPC function get_event_attendance_with_units with SQL LEFT JOIN and unit information
   const fetchAttendances = async (): Promise<AttendanceResponse> => {
     if (!selectedEvent.value?.event_id) {
       console.error('No event selected or event_id is missing')
@@ -132,8 +236,8 @@ export const useAttendanceStore = defineStore('attendance', () => {
     try {
       console.log('Fetching attendances with gender filter:', genderFilter.value)
       
-      // Use RPC function instead of dual queries + JS join
-      const { data, error: rpcError } = await supabase.rpc('get_event_attendance', {
+      // Use simple RPC function for basic attendance data
+      const { data, error: rpcError } = await supabase.rpc('get_event_attendance_simple', {
         p_event_id: selectedEvent.value.event_id,
         p_gender: genderFilter.value || null
       })
@@ -143,23 +247,26 @@ export const useAttendanceStore = defineStore('attendance', () => {
         throw rpcError
       }
 
-      console.log('Fetched attendances via RPC:', data)
+      console.log('Fetched attendances via enhanced RPC with units:', data)
 
       if (!selectedEvent.value) {
         throw new Error('No event selected')
       }
 
-      // Map RPC response to AttendanceWithMember format
+      // The function now returns a direct table result, not JSON
       const mappedAttendances: AttendanceWithMember[] = (data as any[] || []).map((record: any) => ({
         member_id: record.member_id,
         full_name: record.full_name,
         gender: record.gender,
         designation: record.designation || '',
         group_local: record.group_local || '',
-        attendance_status: record.attendance_status,
+        unit_id: record.unit_id || '',
+        unit_name: record.unit_name || '',
+        unit_number: record.unit_number || 0,
+        attendance_status: record.status as 'Present on Vardi' | 'Present' | 'Absent',
         attendance_time: record.attendance_time ? record.attendance_time.toString() : null,
         attendance_date: selectedEvent.value!.event_date,
-        event_status: record.attendance_status,
+        event_status: record.status as 'Present on Vardi' | 'Present' | 'Absent',
         id: record.id,
         is_modified: false,
         marked_by: record.marked_by,
@@ -170,7 +277,7 @@ export const useAttendanceStore = defineStore('attendance', () => {
 
       // Update the store's state
       attendances.value = mappedAttendances
-      console.log('Mapped attendances:', mappedAttendances)
+      console.log('Mapped attendances with unit information:', mappedAttendances)
 
       return {
         success: true,
@@ -206,9 +313,6 @@ export const useAttendanceStore = defineStore('attendance', () => {
       const event = selectedEvent.value
       const now = new Date().toISOString()
       
-      // Debug logging
-      console.log('Updates to save:', updates)
-
       // Get current user
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
@@ -490,6 +594,150 @@ export const useAttendanceStore = defineStore('attendance', () => {
     document.body.removeChild(link)
   }
 
+  // Advanced attendance report using RPC function
+  const getAttendanceReport = async (
+    startDate: string, 
+    endDate: string, 
+    limit: number = 1000, 
+    offset: number = 0
+  ): Promise<AttendanceReportResponse> => {
+    loading.value = true
+    error.value = null
+    
+    try {
+      console.log('Fetching advanced attendance report via RPC...')
+      
+      const { data, error: rpcError } = await supabase.rpc('get_attendance_report', {
+        p_start_date: startDate,
+        p_end_date: endDate,
+        p_limit: limit,
+        p_offset: offset
+      })
+
+      if (rpcError) {
+        console.error('Error calling get_attendance_report RPC:', rpcError)
+        throw rpcError
+      }
+
+      if (!data) {
+        throw new Error('No attendance report data returned from RPC')
+      }
+
+      console.log('Advanced attendance report fetched successfully:', data)
+
+      return {
+        success: true,
+        data: data as AttendanceReportResponse['data']
+      }
+    } catch (err) {
+      console.error('Error fetching attendance report:', err)
+      error.value = err instanceof Error ? err.message : 'Failed to fetch attendance report'
+      
+      return {
+        success: false,
+        message: error.value,
+        error: err instanceof Error ? err : new Error('Failed to fetch attendance report')
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // Get unit statistics for selected event
+  const getUnitStatistics = async (): Promise<{ success: boolean; data?: any; error?: Error }> => {
+    if (!selectedEvent.value?.event_id) {
+      return {
+        success: false,
+        error: new Error('No event selected')
+      }
+    }
+
+    try {
+      const { data, error: rpcError } = await supabase.rpc('get_event_attendance_with_units', {
+        p_event_id: selectedEvent.value.event_id,
+        p_gender: genderFilter.value || null
+      })
+
+      if (rpcError) {
+        throw rpcError
+      }
+
+      // Process the table data to create unit statistics
+      const attendanceData = data as any[] || []
+      const unitMap = new Map()
+      
+      // Aggregate data by unit
+      attendanceData.forEach(record => {
+        const unitId = record.unit_id || 'unknown'
+        const unitName = record.unit_name || 'Unknown Unit'
+        const unitNumber = record.unit_number || 0
+        
+        if (!unitMap.has(unitId)) {
+          unitMap.set(unitId, {
+            unit_id: unitId,
+            unit_number: unitNumber,
+            unit_name: unitName,
+            total_members: 0,
+            present_members: 0,
+            male_present: 0,
+            female_present: 0,
+            attendance_rate: 0
+          })
+        }
+        
+        const unit = unitMap.get(unitId)
+        unit.total_members++
+        
+        if (record.attendance_status === 'Present' || record.attendance_status === 'Present on Vardi') {
+          unit.present_members++
+          if (record.gender === 'male') unit.male_present++
+          if (record.gender === 'female') unit.female_present++
+        }
+      })
+      
+      // Calculate attendance rates
+      const unitStatistics = Array.from(unitMap.values()).map(unit => ({
+        ...unit,
+        attendance_rate: unit.total_members > 0 ? 
+          Math.round((unit.present_members / unit.total_members) * 100 * 100) / 100 : 0
+      }))
+      
+      // Calculate overall summary
+      const totalMembers = attendanceData.length
+      const presentCount = attendanceData.filter(r => 
+        r.attendance_status === 'Present' || r.attendance_status === 'Present on Vardi'
+      ).length
+      const malePresent = attendanceData.filter(r => 
+        r.attendance_status === 'Present' || r.attendance_status === 'Present on Vardi'
+      ).filter(r => r.gender === 'male').length
+      const femalePresent = attendanceData.filter(r => 
+        r.attendance_status === 'Present' || r.attendance_status === 'Present on Vardi'
+      ).filter(r => r.gender === 'female').length
+      
+      return {
+        success: true,
+        data: {
+          summary: {
+            total_members: totalMembers,
+            present_count: presentCount,
+            absent_count: totalMembers - presentCount,
+            male_present: malePresent,
+            female_present: femalePresent,
+            attendance_rate: totalMembers > 0 ? 
+              Math.round((presentCount / totalMembers) * 100 * 100) / 100 : 0
+          },
+          unit_statistics: unitStatistics.sort((a, b) => a.unit_number - b.unit_number)
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching unit statistics:', err)
+      return {
+        success: false,
+        error: err instanceof Error ? err : new Error('Failed to fetch unit statistics')
+      }
+    }
+  }
+
   return {
     records,
     loading,
@@ -506,6 +754,8 @@ export const useAttendanceStore = defineStore('attendance', () => {
     fetchAttendances,
     saveAttendance,
     markQRAttendance,
-    exportToCSV
+    exportToCSV,
+    getAttendanceReport,
+    getUnitStatistics
   }
 })

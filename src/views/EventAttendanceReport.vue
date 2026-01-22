@@ -85,12 +85,12 @@
                         :color="getAttendanceRateColor(summary.overallAttendanceRate)"
                         size="small"
                       >
-                        {{ summary.overallAttendanceRate.toFixed(1) }}%
+                        {{ (summary.overallAttendanceRate || 0).toFixed(1) }}%
                       </v-chip>
                     </div>
                     <v-progress-linear
-                      :model-value="summary.overallAttendanceRate"
-                      :color="getAttendanceRateColor(summary.overallAttendanceRate)"
+                      :model-value="summary.overallAttendanceRate || 0"
+                      :color="getAttendanceRateColor(summary.overallAttendanceRate || 0)"
                       height="8"
                       rounded
                     ></v-progress-linear>
@@ -302,6 +302,8 @@ interface EventAttendanceRPCResult {
     member_id: string
     full_name: string
     gender: string
+    designation: string
+    group_local: string
     unit_id: string
     unit_number: number
     unit_name: string
@@ -342,6 +344,8 @@ const unitHeaders = [
 
 const memberHeaders = [
   { title: 'Member Name', key: 'full_name' },
+  { title: 'Designation', key: 'designation' },
+  { title: 'Group', key: 'group_local' },
   { title: 'Gender', key: 'gender' },
   { title: 'Unit', key: 'unit_name' },
   { title: 'Status', key: 'attendance_status' },
@@ -477,13 +481,13 @@ const fetchEventAttendance = async () => {
     logger.log('Fetching attendance for event via RPC:', selectedEvent.value.event_id)
 
     // Single RPC call instead of multiple queries
-    const { data, error: rpcError } = await supabase.rpc('get_event_attendance_with_units', {
+    const { data, error: rpcError } = await supabase.rpc('get_event_attendance_data', {
       p_event_id: selectedEvent.value.event_id,
-      p_gender: null // Can be 'male' or 'female' for filtered reports
+      p_gender_filter: null // Can be 'male' or 'female' for filtered reports
     })
 
     if (rpcError) {
-      logger.error('Error calling get_event_attendance_with_units RPC:', rpcError)
+      logger.error('Error calling get_event_attendance_data RPC:', rpcError)
       throw rpcError
     }
 
@@ -534,6 +538,8 @@ const fetchEventAttendance = async () => {
       member_id: member.member_id,
       full_name: member.full_name,
       gender: member.gender as 'male' | 'female',
+      designation: member.designation,
+      group_local: member.group_local,
       unit_id: member.unit_id,
       unit_number: member.unit_number,
       unit_name: member.unit_name,

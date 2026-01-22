@@ -549,13 +549,6 @@ const uploadToSupabase = async () => {
           updated_at: new Date().toISOString()
         }
 
-        // Log the formatted row for debugging
-        console.log('Formatted row:', {
-          rowNumber: index + 1,
-          original: row,
-          formatted: formattedRow
-        })
-
         return formattedRow
       } catch (error: any) {
         console.error(`Error processing row ${index + 1}:`, error)

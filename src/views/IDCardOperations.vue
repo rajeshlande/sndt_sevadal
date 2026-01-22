@@ -769,21 +769,6 @@ const exportToPDF = async () => {
     doc.setFont('helvetica', 'normal')
     doc.text(`Generated on: ${format(new Date(), 'dd MMM yyyy, HH:mm')}`, 148, 30, { align: 'center' })
     
-    // Debug: Log the cards data
-    console.log('PDF Export - Total cards:', cards.length)
-    console.log('PDF Export - Cards data:', cards)
-    
-    // Debug: Show card details for each card
-    cards.forEach((card, index) => {
-      console.log(`Card ${index + 1}:`, {
-        id: card.id,
-        member_id: card.member_id,
-        full_name: card.full_name,
-        gender: card.gender,
-        status: card.status,
-        issue_date: card.issue_date
-      })
-    })
     
     // Get only the latest status for each member
     const latestCardsByMember: Record<string, IDCard> = {}
@@ -796,18 +781,12 @@ const exportToPDF = async () => {
     })
     
     const latestCards = Object.values(latestCardsByMember)
-    console.log('PDF Export - Latest cards by member:', latestCards.length)
     
     // Prepare table data - separate by gender (gender is now included in card data)
     const maleCards = latestCards.filter((card: IDCard) => card.gender?.toLowerCase() === 'male')
     const femaleCards = latestCards.filter((card: IDCard) => card.gender?.toLowerCase() === 'female')
     const unknownGenderCards = latestCards.filter((card: IDCard) => !card.gender || card.gender?.toLowerCase() === 'unknown')
     
-    // Debug: Log gender filtering results
-    console.log('PDF Export - Male cards:', maleCards.length)
-    console.log('PDF Export - Female cards:', femaleCards.length)
-    console.log('PDF Export - Unknown gender cards:', unknownGenderCards.length)
-    console.log('PDF Export - Cards with gender:', latestCards.filter((card: IDCard) => card.gender).length)
     
     // If no gender data, use all cards
     const allCardsForTable = maleCards.length > 0 || femaleCards.length > 0 
@@ -837,10 +816,6 @@ const exportToPDF = async () => {
       card.collected_by || card.full_name || 'N/A', // Received By / Handover By (member name)
       '' // Remark - always empty
     ])
-    
-    // Debug: Log table data
-    console.log('PDF Export - Male table data:', maleTableData)
-    console.log('PDF Export - Female table data:', femaleTableData)
     
     // Always create two separate tables for male and female
     // Add male table

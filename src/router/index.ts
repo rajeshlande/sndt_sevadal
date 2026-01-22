@@ -224,6 +224,20 @@ const routes: Array<RouteRecordRaw> = [
           requiresAdmin: true,
           title: 'QR Code Management'
         }
+      },
+      {
+        path: 'backup-management',
+        name: 'backup-management',
+        component: () => import(
+          /* webpackChunkName: "backup-management" */
+          /* viteChunkName: "backup-management" */
+          '@/views/BackupManagement.vue'
+        ),
+        meta: {
+          requiresAuth: true,
+          requiresAdmin: true,
+          title: 'Backup Management'
+        }
       }
     ]
 },

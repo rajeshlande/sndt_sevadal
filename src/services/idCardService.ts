@@ -142,44 +142,26 @@ export class IDCardService {
       .limit(1)
       .maybeSingle()
 
-    if (numberCheckError) {
+    if (numberCheckError && numberCheckError.code !== 'PGRST116') {
       console.error('Error checking card number:', numberCheckError)
     }
 
-    // If query didn't find anything, try a broader search to debug
+    // If no exact match found, try a broader search to be sure
     if (!existingCardByNumber && !numberCheckError) {
-      console.log('No exact match found, searching for similar card numbers...')
-      const { data: allCardsWithSimilarNumber, error: searchError } = await supabase
+      console.warn('No exact match found, searching for similar card numbers...')
+      const { data: similarCards } = await supabase
         .from('id_cards')
-        .select('card_number, member_id, full_name')
+        .select('card_number, member_id, full_name, status')
         .ilike('card_number', `%${finalCardData.card_number.trim()}%`)
         .limit(5)
 
-      if (searchError) {
-        console.error('Error searching similar card numbers:', searchError)
-      } else {
-        console.log('Similar card numbers found:', allCardsWithSimilarNumber)
-      }
-
-      // Also try to get all cards to debug database state
-      console.log('Getting all cards to debug database state...')
-      const { data: allCards, error: allCardsError } = await supabase
-        .from('id_cards')
-        .select('card_number, member_id, full_name, status')
-        .limit(10)
-
-      if (allCardsError) {
-        console.error('Error getting all cards:', allCardsError)
-      } else {
-        console.log('All cards in database (first 10):', allCards)
-        console.log('Looking for exact match:', finalCardData.card_number.trim())
-        console.log('Exact match in all cards:', allCards?.find(card => card.card_number === finalCardData.card_number.trim()))
-      }
+      console.log('Similar cards found:', similarCards)
     }
 
-    console.log('Existing card found:', existingCard)
-    console.log('Card number already exists:', existingCardByNumber)
-    console.log('Attempting to insert card_number:', finalCardData.card_number)
+    // If no exact match found, log a simple warning for troubleshooting
+    if (!existingCardByNumber && !numberCheckError) {
+      console.warn('No existing card found with number:', finalCardData.card_number.trim())
+    }
 
     // Check if member already has an active/issued card
     if (existingCard && (existingCard.status === 'Issued' || existingCard.status === 'Active')) {
@@ -193,7 +175,8 @@ export class IDCardService {
     }
 
     // If card_number already exists for a different member, return error immediately
-    if (existingCardByNumber && (!existingCard || existingCardByNumber.id !== existingCard.id)) {
+    // But allow if it's the same member (reissuance case)
+    if (existingCardByNumber && existingCardByNumber.member_id !== cardData.member_id) {
       const userError = {
         code: 'DUPLICATE_CARD_NUMBER',
         message: 'Card number already exists for another member. Please use a different card number.',
@@ -255,20 +238,168 @@ export class IDCardService {
         .maybeSingle()
 
       if (error) {
-        // Handle duplicate key constraint violation as non-retryable error
+        // Handle duplicate key constraint violation
         if (error.code === '23505' && error.message.includes('id_cards_card_number_key')) {
-          console.log('Duplicate card number detected:', {
+          console.log('Duplicate card number detected during insert:', {
             attemptedCardNumber: finalCardData.card_number,
             memberId: cardData.member_id,
             existingCard: existingCard
           })
-          const userError = {
-            ...error,
-            message: 'Card number already exists. Please use a different card number.',
-            userMessage: 'Card number already exists. Please use a different card number.'
+          
+          // Try multiple approaches to find conflicting card
+          let conflictingCard = null;
+          let fetchError = null;
+          
+          // Method 1: Try exact match first
+          const result1 = await supabase
+            .from('id_cards')
+            .select('*')
+            .eq('card_number', finalCardData.card_number.trim())
+            .maybeSingle();
+          
+          if (result1.data && !result1.error) {
+            conflictingCard = result1.data;
+          } else if (result1.error && result1.error.code !== 'PGRST116') {
+            fetchError = result1.error;
           }
-          console.error('Duplicate card number error:', userError)
-          return { data: null, error: userError }
+          
+          // Method 2: If exact match failed, try broader search
+          if (!conflictingCard && !fetchError) {
+            const result2 = await supabase
+              .from('id_cards')
+              .select('*')
+              .ilike('card_number', finalCardData.card_number.trim())
+              .limit(5);
+            
+            if (result2.data && result2.data.length > 0) {
+              // Find the exact match from results
+              conflictingCard = result2.data.find(card => 
+                (card as any).card_number.trim().toLowerCase() === finalCardData.card_number.trim().toLowerCase()
+              );
+            } else if (result2.error) {
+              fetchError = result2.error;
+            }
+          }
+          
+          // Method 3: Last resort - search by member if we have existingCard info
+          if (!conflictingCard && !fetchError && existingCard) {
+            conflictingCard = existingCard;
+          }
+          
+          if (fetchError) {
+            console.error('Error fetching conflicting card:', fetchError)
+            const userError = {
+              ...error,
+              message: 'Card number already exists. Please use a different card number.',
+              userMessage: 'Card number already exists. Please use a different card number.'
+            }
+            return { data: null, error: userError }
+          }
+          
+          if (!conflictingCard) {
+            // If we still can't find the conflicting card, try a different approach
+            // Use UPSERT to handle the constraint gracefully
+            console.log('Could not find conflicting card, trying UPSERT approach...')
+            
+            const { data: upsertResult, error: upsertError } = await supabase
+              .from('id_cards')
+              .upsert({
+                ...finalCardData,
+                status: 'Issued',
+                collected_by: cardData.collected_by || finalCardData.full_name,
+                updated_at: new Date().toISOString()
+              }, {
+                onConflict: 'card_number',
+                ignoreDuplicates: false
+              })
+              .select()
+              .maybeSingle()
+            
+            if (upsertError) {
+              console.error('UPSERT also failed:', upsertError)
+              const userError = {
+                code: 'DUPLICATE_CARD_NUMBER',
+                message: 'Card number already exists. Please use a different card number.',
+                userMessage: 'Card number already exists. Please use a different card number.'
+              }
+              return { data: null, error: userError }
+            }
+            
+            if (upsertResult) {
+              // Check if this was an update (reissuance) or insert
+              if (upsertResult.member_id === cardData.member_id) {
+                console.log('UPSERT succeeded - this was a reissuance for same member')
+                
+                // Create transaction record for reissuance
+                await this.createTransaction({
+                  id_card_id: (upsertResult as any).id,
+                  transaction_type: 'Issued',
+                  full_name: cardData.full_name as string,
+                  new_p_no: cardData.new_p_no as string,
+                  notes: cardData.notes || 'Card reissued via UPSERT',
+                  old_status: (upsertResult as any).status || 'Unknown',
+                  new_status: 'Issued'
+                })
+              } else {
+                console.log('UPSERT succeeded - this was for a different member, should not happen')
+                const userError = {
+                  code: 'DUPLICATE_CARD_NUMBER',
+                  message: `Card number already exists for another member (${(upsertResult as any)?.full_name || 'Unknown'}). Please use a different card number.`,
+                  userMessage: `Card number already exists for another member. Please use a different card number.`
+                }
+                return { data: null, error: userError }
+              }
+              
+              return { data: upsertResult, error: null }
+            }
+          }
+          
+          // Check if this is a reissuance scenario (same member, same card number)
+          if (conflictingCard && conflictingCard.member_id === cardData.member_id) {
+            console.log('Reissuance detected for same member:', conflictingCard.member_id)
+            
+            // This is a reissuance - update existing card instead
+            const { data: updatedCard, error: updateError } = await supabase
+              .from('id_cards')
+              .update({
+                status: 'Issued',
+                collected_by: cardData.collected_by || finalCardData.full_name,
+                collected_date: new Date().toISOString().split('T')[0],
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', (conflictingCard as any).id)
+              .select()
+              .single()
+            
+            if (updateError) {
+              console.error('Error reissuing card:', updateError)
+              return { data: null, error: updateError }
+            }
+            
+            // Create transaction record for reissuance
+            if (updatedCard) {
+              await this.createTransaction({
+                id_card_id: (updatedCard as any).id,
+                transaction_type: 'Issued',
+                full_name: cardData.full_name as string,
+                new_p_no: cardData.new_p_no as string,
+                notes: cardData.notes || 'Card reissued',
+                old_status: (conflictingCard as any).status,
+                new_status: 'Issued'
+              })
+            }
+            
+            return { data: updatedCard, error: null }
+          } else {
+            // This is a genuine duplicate - different member
+            const userError = {
+              ...error,
+              message: `Card number already exists for another member (${(conflictingCard as any)?.full_name || 'Unknown'}). Please use a different card number.`,
+              userMessage: `Card number already exists for another member. Please use a different card number.`
+            }
+            console.error('Duplicate card number error:', userError)
+            return { data: null, error: userError }
+          }
         }
         
         console.error('Error issuing ID card:', error)

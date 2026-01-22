@@ -36,7 +36,7 @@
               {{ userRole }}
             </v-chip>
             <v-chip
-              v-if="user?.unit"
+              v-if="user?.units"
               color="secondary"
               variant="outlined"
               class="mb-4 ml-2"
@@ -136,7 +136,7 @@ interface UserData {
   role: 'admin' | 'sevadal_adhikari' | 'moderator'
   unit_id: string | null
   created_at: string | null
-  unit?: {
+  units?: {
     id: string
     number: number
     name: string | null
@@ -149,7 +149,7 @@ interface DatabaseUser {
   role: 'admin' | 'sevadal_adhikari' | 'moderator'
   unit_id: string | null
   created_at: string | null
-  unit?: {
+  units?: {
     id: string
     number: number
     name: string | null
@@ -161,12 +161,12 @@ const isDatabaseUser = (data: unknown): data is DatabaseUser => {
   if (!data || typeof data !== 'object') return false;
   
   const user = data as Record<string, unknown>;
-  const hasValidUnit = !user.unit || (
-    typeof user.unit === 'object' &&
-    user.unit !== null &&
-    typeof (user.unit as any).id === 'string' &&
-    typeof (user.unit as any).number === 'number' &&
-    ((user.unit as any).name === null || typeof (user.unit as any).name === 'string')
+  const hasValidUnits = !user.units || (
+    typeof user.units === 'object' &&
+    user.units !== null &&
+    typeof (user.units as any).id === 'string' &&
+    typeof (user.units as any).number === 'number' &&
+    ((user.units as any).name === null || typeof (user.units as any).name === 'string')
   );
 
   return (
@@ -175,7 +175,7 @@ const isDatabaseUser = (data: unknown): data is DatabaseUser => {
     (user.role === 'admin' || user.role === 'sevadal_adhikari' || user.role === 'moderator') &&
     (user.unit_id === null || typeof user.unit_id === 'string') &&
     (user.created_at === null || typeof user.created_at === 'string') &&
-    hasValidUnit
+    hasValidUnits
   );
 };
 
@@ -204,8 +204,8 @@ const userName = computed(() => fullName.value || 'User')
 const userRole = computed(() => user.value?.role || 'User')
 
 const unitInfo = computed(() => {
-  if (!user.value?.unit) return 'No Unit Assigned'
-  const unit = user.value.unit
+  if (!user.value?.units) return 'No Unit Assigned'
+  const unit = user.value.units
   return `Unit ${unit.number}${unit.name ? ` - ${unit.name}` : ''}`
 })
 
@@ -230,18 +230,25 @@ const fetchUserProfile = async () => {
 
     const { data: userData, error: userError } = await supabase
       .from('users')
-      .select(`
-        *,
-        unit:unit_id (
-          id,
-          number,
-          name
-        )
-      `)
+      .select('*')
       .eq('id', authUser.id)
       .single()
 
     if (userError) throw userError
+
+    // Fetch unit data separately if unit_id exists
+    let unitData: { id: string; number: number; name: string | null } | null = null
+    if (userData?.unit_id) {
+      const { data: unit, error: unitError } = await supabase
+        .from('units')
+        .select('id, number, name')
+        .eq('id', userData.unit_id)
+        .single()
+      
+      if (!unitError && unit) {
+        unitData = unit as { id: string; number: number; name: string | null }
+      }
+    }
 
     if (userData && isDatabaseUser(userData)) {
       user.value = {
@@ -250,7 +257,7 @@ const fetchUserProfile = async () => {
         role: userData.role,
         unit_id: userData.unit_id,
         created_at: userData.created_at,
-        unit: userData.unit
+        units: unitData
       }
       fullName.value = userData.full_name || ''
     } else {

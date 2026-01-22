@@ -76,9 +76,77 @@ export const useReportingService = defineStore('reporting', () => {
     reportsError.value = null
     
     try {
-      // TODO: Implement actual API call
-      attendanceReports.value = []
-      return []
+      let query = supabase
+        .from('sevadal_attendance_view')
+        .select(`
+          member_id,
+          full_name,
+          zone,
+          kshetra,
+          unit,
+          event_name,
+          event_date,
+          status,
+          attendance_time,
+          notes
+        `)
+        .gte('event_date', filter.dateFrom)
+        .lte('event_date', filter.dateTo)
+
+      // Apply additional filters
+      if (filter.zones && filter.zones.length > 0) {
+        query = query.in('zone', filter.zones)
+      }
+      if (filter.kshetras && filter.kshetras.length > 0) {
+        query = query.in('kshetra', filter.kshetras)
+      }
+      if (filter.units && filter.units.length > 0) {
+        query = query.in('unit', filter.units)
+      }
+      if (filter.events && filter.events.length > 0) {
+        query = query.in('event_name', filter.events)
+      }
+      if (filter.members && filter.members.length > 0) {
+        query = query.in('member_id', filter.members)
+      }
+      if (filter.attendanceStatus && filter.attendanceStatus.length > 0) {
+        query = query.in('status', filter.attendanceStatus)
+      }
+
+      const { data, error } = await query.order('event_date', { ascending: false })
+
+      if (error) throw error
+
+      // Type the data properly
+      type AttendanceRecord = {
+        member_id?: string
+        full_name?: string
+        zone?: string
+        kshetra?: string
+        unit?: string
+        event_name?: string
+        event_date?: string
+        status?: string
+        attendance_time?: string
+        notes?: string
+      }
+
+      const reports: AttendanceReport[] = (data as AttendanceRecord[] || []).map(record => ({
+        id: `${record.member_id || ''}-${record.event_date || ''}-${record.event_name || ''}`,
+        memberName: record.full_name || 'Unknown',
+        memberId: record.member_id || '',
+        zone: record.zone || 'Unknown',
+        kshetra: record.kshetra || 'Unknown',
+        unit: record.unit || 'Unknown',
+        eventName: record.event_name || 'Unknown Event',
+        eventDate: record.event_date || '',
+        attendanceStatus: (record.status as 'Present' | 'Absent' | 'Present on Vardi') || 'Absent',
+        checkInTime: record.attendance_time || undefined,
+        notes: record.notes || undefined
+      }))
+
+      attendanceReports.value = reports
+      return reports
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred'
       reportsError.value = errorMessage
@@ -93,9 +161,58 @@ export const useReportingService = defineStore('reporting', () => {
     summariesError.value = null
     
     try {
-      // TODO: Implement actual API call
-      memberSummaries.value = []
-      return []
+      // First, get attendance reports for the filtered period
+      const attendanceData = await generateAttendanceReport(filter)
+      
+      // Group by member and calculate statistics
+      const memberStats = new Map<string, {
+        memberName: string
+        zone: string
+        kshetra: string
+        unit: string
+        totalEvents: number
+        attendedEvents: number
+        lastAttendance: string
+      }>()
+
+      attendanceData.forEach(record => {
+        const existing = memberStats.get(record.memberId) || {
+          memberName: record.memberName,
+          zone: record.zone,
+          kshetra: record.kshetra,
+          unit: record.unit,
+          totalEvents: 0,
+          attendedEvents: 0,
+          lastAttendance: record.eventDate
+        }
+
+        existing.totalEvents++
+        if (record.attendanceStatus === 'Present' || record.attendanceStatus === 'Present on Vardi') {
+          existing.attendedEvents++
+        }
+
+        // Update last attendance if this event is more recent
+        if (record.eventDate > existing.lastAttendance) {
+          existing.lastAttendance = record.eventDate
+        }
+
+        memberStats.set(record.memberId, existing)
+      })
+
+      const summaries: MemberSummary[] = Array.from(memberStats.entries()).map(([memberId, stats]) => ({
+        memberId,
+        memberName: stats.memberName,
+        zone: stats.zone,
+        kshetra: stats.kshetra,
+        unit: stats.unit,
+        totalEvents: stats.totalEvents,
+        attendedEvents: stats.attendedEvents,
+        attendanceRate: stats.totalEvents > 0 ? Math.round((stats.attendedEvents / stats.totalEvents) * 100) : 0,
+        lastAttendance: stats.lastAttendance
+      }))
+
+      memberSummaries.value = summaries
+      return summaries
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred'
       summariesError.value = errorMessage
@@ -113,9 +230,205 @@ export const useReportingService = defineStore('reporting', () => {
     exportError.value = null
     
     try {
-      // TODO: Implement actual export functionality
-      const fileName = `${reportType}-report-${Date.now()}.${options.format}`
-      return `https://example.com/downloads/${fileName}`
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
+      const fileName = `${reportType}-report-${timestamp}`
+      
+      if (options.format === 'pdf') {
+        // PDF export using jsPDF
+        const jsPDF = await import('jspdf')
+        const autoTable = await import('jspdf-autotable')
+        
+        const doc = new jsPDF.default()
+        
+        // Add title
+        doc.setFontSize(16)
+        doc.text(`${reportType === 'attendance' ? 'Attendance' : 'Member Summary'} Report`, 14, 20)
+        
+        // Add generation date
+        doc.setFontSize(10)
+        doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 30)
+        
+        // Get data based on report type
+        const data = reportType === 'attendance' ? attendanceReports.value : memberSummaries.value
+        
+        if (data.length === 0) {
+          doc.text('No data available for the selected filters', 14, 50)
+        } else {
+          // Define columns based on report type
+          const columns = reportType === 'attendance' 
+            ? ['Member Name', 'Event', 'Date', 'Status', 'Zone', 'Unit']
+            : ['Member Name', 'Zone', 'Unit', 'Total Events', 'Attended', 'Attendance Rate']
+          
+          // Prepare table data
+          const tableData = data.map(item => {
+            if (reportType === 'attendance') {
+              const attendanceItem = item as AttendanceReport
+              return [
+                attendanceItem.memberName,
+                attendanceItem.eventName,
+                attendanceItem.eventDate,
+                attendanceItem.attendanceStatus,
+                attendanceItem.zone,
+                attendanceItem.unit
+              ]
+            } else {
+              const summaryItem = item as MemberSummary
+              return [
+                summaryItem.memberName,
+                summaryItem.zone,
+                summaryItem.unit,
+                summaryItem.totalEvents.toString(),
+                summaryItem.attendedEvents.toString(),
+                `${summaryItem.attendanceRate}%`
+              ]
+            }
+          })
+          
+          // Add table to PDF
+          autoTable.default(doc, {
+            head: [columns],
+            body: tableData,
+            startY: 40,
+            styles: { fontSize: 8 },
+            headStyles: { fillColor: [66, 66, 66] }
+          })
+        }
+        
+        // Save the PDF
+        doc.save(`${fileName}.pdf`)
+        return `${fileName}.pdf`
+        
+      } else if (options.format === 'excel') {
+        // Excel export using ExcelJS
+        const ExcelJS = await import('exceljs')
+        const workbook = new ExcelJS.Workbook()
+        const worksheet = workbook.addWorksheet('Report')
+        
+        // Add title
+        worksheet.mergeCells('A1:F1')
+        worksheet.getCell('A1').value = `${reportType === 'attendance' ? 'Attendance' : 'Member Summary'} Report`
+        worksheet.getCell('A1').font = { bold: true, size: 16 }
+        
+        // Add generation date
+        worksheet.getCell('A2').value = `Generated: ${new Date().toLocaleDateString()}`
+        
+        // Get data based on report type
+        const data = reportType === 'attendance' ? attendanceReports.value : memberSummaries.value
+        
+        if (data.length > 0) {
+          // Define headers based on report type
+          const headers = reportType === 'attendance'
+            ? ['Member Name', 'Event', 'Date', 'Status', 'Zone', 'Unit']
+            : ['Member Name', 'Zone', 'Unit', 'Total Events', 'Attended', 'Attendance Rate']
+          
+          // Add headers
+          const headerRow = worksheet.addRow(headers)
+          headerRow.font = { bold: true }
+          
+          // Add data rows
+          data.forEach(item => {
+            if (reportType === 'attendance') {
+              const attendanceItem = item as AttendanceReport
+              worksheet.addRow([
+                attendanceItem.memberName,
+                attendanceItem.eventName,
+                attendanceItem.eventDate,
+                attendanceItem.attendanceStatus,
+                attendanceItem.zone,
+                attendanceItem.unit
+              ])
+            } else {
+              const summaryItem = item as MemberSummary
+              worksheet.addRow([
+                summaryItem.memberName,
+                summaryItem.zone,
+                summaryItem.unit,
+                summaryItem.totalEvents,
+                summaryItem.attendedEvents,
+                summaryItem.attendanceRate
+              ])
+            }
+          })
+          
+          // Auto-fit columns
+          worksheet.columns.forEach(column => {
+            if (column.eachCell) {
+              column.eachCell((cell) => {
+                cell.alignment = { vertical: 'middle', horizontal: 'left' }
+              })
+            }
+            column.width = 15
+          })
+        }
+        
+        // Generate buffer
+        const buffer = await workbook.xlsx.writeBuffer()
+        
+        // Create download link
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = `${fileName}.xlsx`
+        link.click()
+        URL.revokeObjectURL(url)
+        
+        return `${fileName}.xlsx`
+        
+      } else if (options.format === 'csv') {
+        // CSV export
+        const data = reportType === 'attendance' ? attendanceReports.value : memberSummaries.value
+        
+        if (data.length === 0) {
+          throw new Error('No data available for export')
+        }
+        
+        // Define headers based on report type
+        const headers = reportType === 'attendance'
+          ? ['Member Name', 'Event', 'Date', 'Status', 'Zone', 'Unit']
+          : ['Member Name', 'Zone', 'Unit', 'Total Events', 'Attended', 'Attendance Rate']
+        
+        // Create CSV content
+        const csvContent = [
+          headers.join(','),
+          ...data.map(item => {
+            if (reportType === 'attendance') {
+              const attendanceItem = item as AttendanceReport
+              return [
+                `"${attendanceItem.memberName}"`,
+                `"${attendanceItem.eventName}"`,
+                `"${attendanceItem.eventDate}"`,
+                `"${attendanceItem.attendanceStatus}"`,
+                `"${attendanceItem.zone}"`,
+                `"${attendanceItem.unit}"`
+              ].join(',')
+            } else {
+              const summaryItem = item as MemberSummary
+              return [
+                `"${summaryItem.memberName}"`,
+                `"${summaryItem.zone}"`,
+                `"${summaryItem.unit}"`,
+                summaryItem.totalEvents,
+                summaryItem.attendedEvents,
+                summaryItem.attendanceRate
+              ].join(',')
+            }
+          })
+        ].join('\n')
+        
+        // Create download link
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = `${fileName}.csv`
+        link.click()
+        URL.revokeObjectURL(url)
+        
+        return `${fileName}.csv`
+      }
+      
+      throw new Error(`Unsupported export format: ${options.format}`)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred'
       exportError.value = errorMessage
