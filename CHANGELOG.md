@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.4.4] - 2026-02-02
+
+### Added
+- Complete ID card reissue functionality with automatic detection
+- Database-level business rules enforcement for ID card operations
+- Comprehensive transaction logging and audit trail
+- Automatic reissue handling when duplicate card numbers are detected
+
+### Changed
+- Simplified frontend service to trust database validation (80% code reduction)
+- Consolidated ID card documentation into single comprehensive guide
+- Moved all ID card validation logic to database triggers
+- Enhanced error handling with clear user feedback
+
+### Fixed
+- UUID validation error in reissue functionality
+- Data inconsistency issues with JSON array card numbers
+- Race conditions in card issuance validation
+- Duplicate key constraint violations with proper error messages
+
+### Removed
+- Redundant ID card documentation files (consolidated into single guide)
+- Outdated SQL files merged into comprehensive migration
+- Complex frontend validation logic replaced by database constraints
+
+---
+
+
+
 ## [0.4.3] - 2026-01-22
 
 ### Added

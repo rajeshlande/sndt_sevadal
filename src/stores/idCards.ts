@@ -30,23 +30,21 @@ export const useIDCardsStore = defineStore('idCards', () => {
   const hasNextPage = computed(() => currentPage.value < totalPages.value)
   const hasPreviousPage = computed(() => currentPage.value > 1)
 
-  // Get paginated ID cards
-  const fetchCards = async (page: number = currentPage.value) => {
+  // Get ID cards
+  const fetchCards = async () => {
     loading.value = true
     error.value = null
 
     try {
-      const { data, count } = await IDCardService.getIDCards(
-        page,
-        itemsPerPage.value,
-        searchQuery.value,
-        statusFilter.value
-      )
+      const filters: any = {}
+      if (searchQuery.value) filters.search = searchQuery.value
+      if (statusFilter.value) filters.status = statusFilter.value
+
+      const { data } = await IDCardService.getIDCards(filters)
 
       if (data) {
-        cards.value = data as any[]
-        totalItems.value = count || 0
-        currentPage.value = page
+        cards.value = data as unknown as IDCard[]
+        totalItems.value = data.length
       }
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Failed to fetch ID cards'
@@ -60,14 +58,14 @@ export const useIDCardsStore = defineStore('idCards', () => {
   const searchCards = async (query: string) => {
     searchQuery.value = query
     currentPage.value = 1 // Reset to first page when searching
-    await fetchCards(1)
+    await fetchCards()
   }
 
   // Filter by status
   const filterByStatus = async (status: string) => {
     statusFilter.value = status
     currentPage.value = 1 // Reset to first page when filtering
-    await fetchCards(1)
+    await fetchCards()
   }
 
   // Clear filters
@@ -75,7 +73,7 @@ export const useIDCardsStore = defineStore('idCards', () => {
     searchQuery.value = ''
     statusFilter.value = ''
     currentPage.value = 1
-    await fetchCards(1)
+    await fetchCards()
   }
 
   // Get single card
@@ -124,7 +122,46 @@ export const useIDCardsStore = defineStore('idCards', () => {
     }
   }
 
-  // Update card status
+  // Collect card
+  const collectCard = async (cardId: string, collectionData: { collected_by: string; collection_reason?: string; notes?: string }) => {
+    loading.value = true
+    error.value = null
+
+    try {
+      const { data } = await IDCardService.updateCardStatus(cardId, {
+        status: 'Collected',
+        collected_by: collectionData.collected_by,
+        collection_reason: collectionData.collection_reason,
+        notes: collectionData.notes
+      })
+      
+      if (data) {
+        // Update card in list
+        const index = cards.value.findIndex(card => card.id === cardId)
+        if (index !== -1) {
+          cards.value[index] = data as any
+        }
+        
+        // Update current card if it's the same
+        if (currentCard.value?.id === cardId) {
+          currentCard.value = data as any
+        }
+        
+        // Refresh stats
+        await fetchStats()
+        
+        return { success: true, data }
+      } else {
+        return { success: false, error: 'Failed to collect card' }
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to collect card'
+      error.value = errorMessage
+      return { success: false, error: errorMessage }
+    } finally {
+      loading.value = false
+    }
+  }
   const updateCardStatus = async (id: string, statusData: UpdateIDCardStatus) => {
     loading.value = true
     error.value = null
@@ -161,12 +198,17 @@ export const useIDCardsStore = defineStore('idCards', () => {
   }
 
   // Replace card
-  const replaceCard = async (oldCardId: string, newCardData: CreateIDCard, replacementReason: string) => {
+  const replaceCard = async (oldCardId: string, replacementData: {
+    new_card_number: string
+    replacement_reason: string
+    notes?: string
+    issued_by?: string
+  }) => {
     loading.value = true
     error.value = null
 
     try {
-      const { data } = await IDCardService.replaceCard(oldCardId, newCardData, replacementReason)
+      const { data } = await IDCardService.replaceCard(oldCardId, replacementData)
       
       if (data) {
         // Remove old card from list
@@ -233,7 +275,7 @@ export const useIDCardsStore = defineStore('idCards', () => {
     error.value = null
 
     try {
-      const { data } = await IDCardService.getTransactionHistory(cardId)
+      const { data } = await IDCardService.getCardTransactions(cardId)
       transactions.value = (data as any[]) || []
       return data
     } catch (err) {
@@ -251,7 +293,7 @@ export const useIDCardsStore = defineStore('idCards', () => {
     error.value = null
 
     try {
-      const { data } = await IDCardService.getCardStats()
+      const { data } = await IDCardService.getIDCardStats()
       stats.value = data
       return data
     } catch (err) {
@@ -263,14 +305,15 @@ export const useIDCardsStore = defineStore('idCards', () => {
     }
   }
 
-  // Find card by number
+  // Find card by number (using getIDCards with filter)
   const findCardByNumber = async (cardNumber: string) => {
     loading.value = true
     error.value = null
 
     try {
-      const { data } = await IDCardService.getIDCardByNumber(cardNumber)
-      return data
+      const { data } = await IDCardService.getIDCards({ search: cardNumber })
+      const card = (data as any[])?.find(c => c.card_number === cardNumber)
+      return card || null
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Failed to find card'
       console.error('Error in findCardByNumber:', err)
@@ -280,16 +323,17 @@ export const useIDCardsStore = defineStore('idCards', () => {
     }
   }
 
-  // Find card by QR code
+  // Find card by QR code (using getIDCards with filter)
   const findCardByQRCode = async (qrCode: string) => {
     loading.value = true
     error.value = null
 
     try {
-      const { data } = await IDCardService.getIDCardByQRCode(qrCode)
-      return data
+      const { data } = await IDCardService.getIDCards({ search: qrCode })
+      const card = (data as any[])?.find(c => c.qr_code === qrCode)
+      return card || null
     } catch (err) {
-      error.value = err instanceof Error ? err.message : 'Failed to find card by QR code'
+      error.value = err instanceof Error ? err.message : 'Failed to find card'
       console.error('Error in findCardByQRCode:', err)
       return null
     } finally {
@@ -300,21 +344,24 @@ export const useIDCardsStore = defineStore('idCards', () => {
   // Change page
   const changePage = async (page: number) => {
     if (page >= 1 && page <= totalPages.value) {
-      await fetchCards(page)
+      currentPage.value = page
+      await fetchCards()
     }
   }
 
   // Next page
   const nextPage = async () => {
     if (hasNextPage.value) {
-      await changePage(currentPage.value + 1)
+      currentPage.value += 1
+      await fetchCards()
     }
   }
 
   // Previous page
   const previousPage = async () => {
     if (hasPreviousPage.value) {
-      await changePage(currentPage.value - 1)
+      currentPage.value -= 1
+      await fetchCards()
     }
   }
 
@@ -322,7 +369,7 @@ export const useIDCardsStore = defineStore('idCards', () => {
   const setItemsPerPage = async (items: number) => {
     itemsPerPage.value = items
     currentPage.value = 1
-    await fetchCards(1)
+    await fetchCards()
   }
 
   // Clear error
@@ -369,6 +416,7 @@ export const useIDCardsStore = defineStore('idCards', () => {
     clearFilters,
     fetchCard,
     issueCard,
+    collectCard,
     updateCardStatus,
     replaceCard,
     deleteCard,

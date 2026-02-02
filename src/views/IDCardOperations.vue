@@ -250,6 +250,37 @@
                       </v-list-item>
                     </v-list>
                   </v-menu>
+                  
+                  <!-- Reissue menu for collected cards -->
+                  <v-menu v-if="item.status === 'Collected'">
+                    <template v-slot:activator="{ props }">
+                      <v-btn
+                        icon="mdi-dots-vertical"
+                        variant="text"
+                        size="small"
+                        v-bind="props"
+                      />
+                    </template>
+                    
+                    <v-list>
+                      <v-list-item
+                        prepend-icon="mdi-credit-card-refresh"
+                        @click="reissueCard(item)"
+                        color="success"
+                      >
+                        <v-list-item-title>Reissue Card</v-list-item-title>
+                        <v-list-item-subtitle>Reactivate this collected card</v-list-item-subtitle>
+                      </v-list-item>
+                      
+                      <v-list-item
+                        prepend-icon="mdi-credit-card-refresh"
+                        @click="replaceCard(item)"
+                      >
+                        <v-list-item-title>Replace Card</v-list-item-title>
+                        <v-list-item-subtitle>Issue a new card with different number</v-list-item-subtitle>
+                      </v-list-item>
+                    </v-list>
+                  </v-menu>
                 </div>
               </template>
             </v-data-table>
@@ -436,6 +467,68 @@
       </v-card>
     </v-dialog>
 
+    <!-- Reissue Card Dialog -->
+    <v-dialog v-model="showReissueDialog" max-width="500px">
+      <v-card>
+        <v-card-title class="d-flex align-center">
+          <v-icon class="mr-2" color="success">mdi-credit-card-refresh</v-icon>
+          Reissue ID Card
+        </v-card-title>
+        
+        <v-card-text>
+          <v-alert
+            type="info"
+            variant="tonal"
+            class="mb-4"
+            v-if="selectedCard"
+          >
+            <v-icon start>mdi-information</v-icon>
+            Reactivate the collected card for <strong>{{ selectedCard.full_name }}</strong>
+            <br>
+            Card Number: <strong>{{ selectedCard.card_number }}</strong>
+          </v-alert>
+          
+          <v-form ref="reissueForm" @submit.prevent="handleReissueSubmit">
+            <v-row>
+              <v-col cols="12">
+                <v-text-field
+                  label="New Expiry Date (Optional)"
+                  type="date"
+                  v-model="reissueForm.expiry_date"
+                  variant="outlined"
+                  density="compact"
+                  :min="new Date().toISOString().split('T')[0]"
+                />
+              </v-col>
+              
+              <v-col cols="12">
+                <v-textarea
+                  label="Notes (Optional)"
+                  v-model="reissueForm.notes"
+                  variant="outlined"
+                  rows="3"
+                  placeholder="Add any notes about the reissue..."
+                />
+              </v-col>
+            </v-row>
+          </v-form>
+        </v-card-text>
+        
+        <v-card-actions>
+          <v-spacer />
+          <v-btn @click="showReissueDialog = false">Cancel</v-btn>
+          <v-btn 
+            color="success" 
+            @click="handleReissueSubmit"
+            :loading="reissueLoading"
+          >
+            <v-icon start>mdi-credit-card-refresh</v-icon>
+            Reissue Card
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <!-- Action Confirmation Dialogs -->
     <v-dialog v-model="showCollectDialog" max-width="500px">
       <v-card>
@@ -525,6 +618,8 @@
 import { ref, onMounted } from 'vue'
 import { useIDCardsStore } from '@/stores/idCards'
 import { useMessageStore } from '@/stores/message'
+import { useAuthStore } from '@/stores/auth'
+import { IDCardService } from '@/services/idCardService'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { format } from 'date-fns'
@@ -544,6 +639,7 @@ const showDetailsDialog = ref(false)
 const showTransactionsDialog = ref(false)
 const showCollectDialog = ref(false)
 const showReplaceDialog = ref(false)
+const showReissueDialog = ref(false)
 const showLostDialog = ref(false)
 const showDamagedDialog = ref(false)
 
@@ -556,6 +652,11 @@ const selectedCard = ref<IDCard | null>(null)
 // Form data
 const lostReason = ref('')
 const damagedReason = ref('')
+const reissueForm = ref({
+  expiry_date: '',
+  notes: 'Card reissued'
+})
+const reissueLoading = ref(false)
 
 // Table headers
 const headers = [
@@ -661,6 +762,11 @@ const collectCard = (card: IDCard) => {
   showCollectDialog.value = true
 }
 
+const reissueCard = (card: IDCard) => {
+  selectedCard.value = card
+  showReissueDialog.value = true
+}
+
 const reportLost = (card: IDCard) => {
   selectedCard.value = card
   lostReason.value = ''
@@ -715,6 +821,47 @@ const handleTriggerCollection = async (card: any) => {
   
   // Show message to user
   messageStore.showMessage('Card detected as already issued. Switching to collection mode.', 'info')
+}
+
+const handleCardReissued = async (result: any) => {
+  if (result.success) {
+    showReissueDialog.value = false
+    messageStore.showMessage('ID card reissued successfully', 'success')
+    await refreshData()
+  } else {
+    messageStore.showMessage('Failed to reissue ID card', 'error')
+  }
+}
+
+const handleReissueSubmit = async () => {
+  if (!selectedCard.value) return
+  
+  reissueLoading.value = true
+  
+  try {
+    // Get current user from auth store
+    const authStore = useAuthStore()
+    const currentUserId = authStore.user?.id
+    
+    // Use the reissueCard method from the service
+    const { data, error } = await IDCardService.reissueCard(selectedCard.value.id, {
+      new_expiry_date: reissueForm.value.expiry_date || undefined,
+      notes: reissueForm.value.notes || 'Card reissued',
+      issued_by: currentUserId || undefined
+    })
+    
+    if (error) {
+      messageStore.showMessage(`Failed to reissue card: ${error.message}`, 'error')
+    } else {
+      messageStore.showMessage('Card reissued successfully', 'success')
+      showReissueDialog.value = false
+      await refreshData()
+    }
+  } catch (err) {
+    messageStore.showMessage('An error occurred while reissuing the card', 'error')
+  } finally {
+    reissueLoading.value = false
+  }
 }
 
 const confirmStatusUpdate = async (status: string, reason: string) => {

@@ -55,6 +55,8 @@ export interface CreateIDCard {
   expiry_date?: string
   notes?: string
   collected_by?: string
+  gender?: string
+  issued_by?: string
 }
 
 export interface UpdateIDCardStatus {
