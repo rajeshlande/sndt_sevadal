@@ -352,9 +352,10 @@ const handleStatusChange = (item: AttendanceWithMember) => {
     edited => edited.member_id === item.member_id
   )
 
-  // Ensure all required fields are set
+  // Ensure all required fields are set, including the original id
   const updatedItem = {
     ...item,
+    id: item.id, // Explicitly preserve the original id
     member_id: item.member_id,
     event_id: props.eventId,
     attendance_date: props.eventDate,
@@ -375,9 +376,10 @@ const handleTimeChange = (item: AttendanceWithMember) => {
     edited => edited.member_id === item.member_id
   )
 
-  // Ensure all required fields are set
+  // Ensure all required fields are set, including the original id
   const updatedItem = {
     ...item,
+    id: item.id, // Explicitly preserve the original id
     member_id: item.member_id,
     event_id: props.eventId,
     attendance_date: props.eventDate,

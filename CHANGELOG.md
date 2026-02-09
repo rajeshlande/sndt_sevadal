@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.4.5] - 2026-02-09
+
+### Added
+- 
+
+### Changed
+- 
+
+### Fixed
+- **Attendance Duplicate Entries Bug**: Complete resolution of duplicate attendance entries created when marking attendance from both `/attendance` and `/qr-attendance` pages
+  - Implemented database-level unique constraint on `(member_id, event_id)` combination to prevent duplicates
+  - Added PostgreSQL `upsert_attendance_record` RPC function for atomic insert/update operations
+  - Fixed QR attendance logic to use upsert function instead of direct INSERT, preventing race conditions
+  - Added automatic metadata trigger for consistent attendance record updates
+  - Enhanced error handling with clear user feedback for duplicate prevention
+  - Tested both manual and QR attendance workflows to ensure consistent behavior
+  - Database constraint prevents simultaneous duplicate entries from multiple sources
+
+### Removed
+- 
+
+---
+
+
+
 ## [0.4.4] - 2026-02-02
 
 ### Added

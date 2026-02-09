@@ -297,7 +297,7 @@ export const useAttendanceStore = defineStore('attendance', () => {
     }
   }
 
-  // Save attendance records
+  // Save attendance records - FIXED: Use UPSERT instead of separate insert/update
   const saveAttendance = async (updates: AttendanceWithMember[]) => {
     loading.value = true
     error.value = null
@@ -348,74 +348,36 @@ export const useAttendanceStore = defineStore('attendance', () => {
         }
       }
 
-      // Split records into new and existing
-      const newRecords = validRecords.filter(r => !r.id)
-      const existingRecords = validRecords.filter(r => r.id)
+      console.log('Saving attendance records via UPSERT:', validRecords)
 
-      console.log('New records:', newRecords)
-      console.log('Existing records:', existingRecords)
+      // Prepare records for upsert
+      const recordsToUpsert = validRecords.map(record => ({
+        member_id: record.member_id,
+        event_id: event.event_id,
+        attendance_status: record.attendance_status,
+        attendance_time: record.attendance_status === 'Absent' ? null : record.attendance_time,
+        attendance_date: event.event_date,
+        remarks: record.remarks || null,
+        check_in_method: record.check_in_method || 'manual',
+        qr_scanned_at: record.check_in_method === 'qr_scan' ? now : null,
+        marked_by: record.marked_by || user.id,
+        updated_by: user.id,
+        updated_at: now
+      }))
 
-      let hasError = false
-      let errorMessage = ''
+      // Use UPSERT with conflict resolution on (member_id, event_id)
+      const { error: upsertError } = await supabase
+        .from('sevadal_attendance')
+        .upsert(recordsToUpsert, { 
+          onConflict: 'member_id,event_id',
+          ignoreDuplicates: false
+        })
 
-      // Handle new records
-      if (newRecords.length > 0) {
-        const recordsToInsert = newRecords.map(record => ({
-          member_id: record.member_id,
-          event_id: event.event_id,
-          attendance_status: record.attendance_status,
-          attendance_time: record.attendance_status === 'Absent' ? null : record.attendance_time,
-          attendance_date: event.event_date,
-          remarks: record.remarks || null,
-          check_in_method: record.check_in_method || 'manual',
-          qr_scanned_at: record.check_in_method === 'qr_scan' ? now : null,
-          created_at: now,
-          marked_by: user.id,
-          updated_by: user.id
-        }))
-
-        const { error: insertError } = await supabase
-          .from('sevadal_attendance')
-          .insert(recordsToInsert)
-
-        if (insertError) {
-          console.error('Error inserting records:', insertError)
-          hasError = true
-          errorMessage = 'Failed to create attendance records'
-        }
-      }
-
-      // Handle existing records
-      if (existingRecords.length > 0 && !hasError) {
-        const recordsToUpdate = existingRecords.map(record => ({
-          id: record.id,
-          member_id: record.member_id,
-          event_id: event.event_id,
-          attendance_status: record.attendance_status,
-          attendance_time: record.attendance_status === 'Absent' ? null : record.attendance_time,
-          attendance_date: event.event_date,
-          updated_at: now,
-          updated_by: user.id,
-          remarks: record.remarks || null,
-          check_in_method: record.check_in_method || 'manual',
-          qr_scanned_at: record.check_in_method === 'qr_scan' ? now : null
-        }))
-
-        const { error: updateError } = await supabase
-          .from('sevadal_attendance')
-          .upsert(recordsToUpdate)
-          
-        if (updateError) {
-          console.error('Error updating records:', updateError)
-          hasError = true
-          errorMessage = 'Failed to update attendance records'
-        }
-      }
-      
-      if (hasError) {
+      if (upsertError) {
+        console.error('Error upserting records:', upsertError)
         return {
           success: false,
-          message: errorMessage
+          message: 'Failed to save attendance records'
         }
       }
       
@@ -425,8 +387,8 @@ export const useAttendanceStore = defineStore('attendance', () => {
       return {
         success: true,
         message: 'Attendance records saved successfully',
-        newRecords: newRecords.length,
-        existingRecords: existingRecords.length,
+        newRecords: 0, // Upsert handles both new and existing
+        existingRecords: validRecords.length,
         totalRecords: validRecords.length
       }
     } catch (err) {
@@ -442,7 +404,7 @@ export const useAttendanceStore = defineStore('attendance', () => {
     }
   }
 
-  // Quick QR attendance marking (for scanner)
+  // Quick QR attendance marking (for scanner) - FIXED TO USE UPSERT
   const markQRAttendance = async (memberId: string, attendanceStatus: string = 'Present on Vardi', customTime?: string) => {
     if (!selectedEvent.value?.event_id) {
       return {
@@ -470,74 +432,41 @@ export const useAttendanceStore = defineStore('attendance', () => {
         }
       }
 
-      // Check if attendance already exists
-      const { data: existingAttendance, error: checkError } = await supabase
-        .from('sevadal_attendance')
-        .select('id')
-        .eq('member_id', memberId)
-        .eq('event_id', selectedEvent.value.event_id)
-        .single()
-
-      if (checkError && checkError.code !== 'PGRST116') {
-        return {
-          success: false,
-          message: 'Error checking existing attendance'
-        }
-      }
-
       // For QR scans, always set attendance_status to 'Present on Vardi'
       const qrAttendanceStatus = 'Present on Vardi'
 
-      const attendanceRecord = {
-        member_id: memberId,
-        event_id: selectedEvent.value.event_id,
-        attendance_status: qrAttendanceStatus,
-        attendance_time: currentTime, // Use custom time or current time
-        attendance_date: selectedEvent.value.event_date,
-        remarks: null,
-        check_in_method: 'qr_scan' as const,
-        qr_scanned_at: now,
-        marked_by: user.id,
-        updated_by: user.id
-      }
+      // Use the new upsert function instead of insert/update logic
+      const { data, error } = await supabase.rpc('upsert_attendance_record', {
+        p_member_id: memberId,
+        p_event_id: selectedEvent.value.event_id,
+        p_attendance_status: qrAttendanceStatus,
+        p_attendance_time: currentTime,
+        p_attendance_date: selectedEvent.value.event_date,
+        p_remarks: null,
+        p_check_in_method: 'qr_scan',
+        p_qr_scanned_at: now,
+        p_marked_by: user.id,
+        p_updated_by: user.id
+      })
 
-      let result
-      if (existingAttendance) {
-        // Update existing record
-        const { error } = await supabase
-          .from('sevadal_attendance')
-          .update({
-            ...attendanceRecord,
-            updated_at: now
-          } as any)
-          .eq('id', (existingAttendance as any).id)
-
-        result = { error, message: 'Attendance updated successfully' }
-      } else {
-        // Insert new record
-        const { error } = await supabase
-          .from('sevadal_attendance')
-          .insert({
-            ...attendanceRecord,
-            created_at: now
-          })
-
-        result = { error, message: 'Attendance marked successfully' }
-      }
-
-      if (result.error) {
+      if (error) {
+        console.error('Error upserting attendance:', error)
         return {
           success: false,
           message: 'Failed to mark attendance'
         }
       }
 
+      // Type the response properly
+      const response = Array.isArray(data) ? data[0] : data
+
       // Refresh attendance list
       await fetchAttendances()
 
       return {
         success: true,
-        message: result.message
+        message: response?.message || 'Attendance marked successfully',
+        action: response?.action || 'unknown'
       }
     } catch (err) {
       console.error('Error marking QR attendance:', err)
