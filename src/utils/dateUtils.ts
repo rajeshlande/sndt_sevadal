@@ -166,12 +166,14 @@ export const formatDateTime = (date: DateInput): string => {
 
 export const formatDateIST = (date: DateInput): string => {
   try {
-    const parsedDate = safeParseDate(date)
-    if (!parsedDate) {
-      console.warn('Invalid date provided to formatDateIST:', date)
-      return ''
-    }
-    return format(toZonedTime(parsedDate, 'Asia/Kolkata'), 'dd/MM/yyyy')
+    if (!date) return ''
+    const d = new Date(date)
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(d)
   } catch (error) {
     console.error('Error in formatDateIST:', error)
     return ''
@@ -232,33 +234,33 @@ export const getDateRangeForFilter = (
   switch (type) {
     case 'monthly':
       return {
-        start: new Date(year, month, 1).toISOString(),
-        end: new Date(year, month + 1, 0).toISOString()
+        start: formatDateIST(new Date(year, month, 1)),
+        end: formatDateIST(new Date(year, month + 1, 0))
       }
     case 'quarterly':
       // Use selected quarter if provided, otherwise calculate from current month
       const quarter = selectedQuarter || Math.floor(month / 3) + 1
       const startMonth = (quarter - 1) * 3 // 0 for Q1, 3 for Q2, 6 for Q3, 9 for Q4
       return {
-        start: new Date(year, startMonth, 1).toISOString(),
-        end: new Date(year, startMonth + 3, 0).toISOString()
+        start: formatDateIST(new Date(year, startMonth, 1)),
+        end: formatDateIST(new Date(year, startMonth + 3, 0))
       }
     case 'semi-annual':
       const halfYear = Math.floor(month / 6) + 1
       const halfYearStart = new Date(year, (halfYear - 1) * 6, 1)
       return {
-        start: halfYearStart.toISOString(),
-        end: new Date(year, (halfYear - 1) * 6 + 6, 0).toISOString()
+        start: formatDateIST(halfYearStart),
+        end: formatDateIST(new Date(year, (halfYear - 1) * 6 + 6, 0))
       }
     case 'annual':
       return {
-        start: new Date(year, 0, 1).toISOString(),
-        end: new Date(year, 11, 31).toISOString()
+        start: formatDateIST(new Date(year, 0, 1)),
+        end: formatDateIST(new Date(year, 11, 31))
       }
     default:
       return {
-        start: new Date(year, month, 1).toISOString(),
-        end: new Date(year, month + 1, 0).toISOString()
+        start: formatDateIST(new Date(year, month, 1)),
+        end: formatDateIST(new Date(year, month + 1, 0))
       }
   }
 }
@@ -268,6 +270,10 @@ export const formatDateForDisplay = (date: string): string => {
     day: '2-digit',
     month: 'short'
   })
+}
+
+export function normalizeDate(date: string | Date | number): Date {
+  return new Date(date)
 }
 
 export const getAttendanceColor = (percentage: number): string => {

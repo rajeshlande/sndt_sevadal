@@ -260,6 +260,17 @@
     <v-row v-if="!loading" class="mt-4">
       <v-col cols="12" class="d-flex justify-end">
         <v-btn
+          color="success"
+          class="me-2"
+          @click="exportToExcel"
+          :loading="loading"
+          :disabled="loading"
+          size="large"
+        >
+          <v-icon start>mdi-file-excel</v-icon>
+          Export Excel
+        </v-btn>
+        <v-btn
           color="primary"
           class="me-2"
           @click="exportToCSV"
@@ -267,7 +278,7 @@
           :disabled="loading"
           size="large"
         >
-          <v-icon start>mdi-file-excel</v-icon>
+          <v-icon start>mdi-file-delimited</v-icon>
           Export CSV
         </v-btn>
         <v-btn
@@ -307,8 +318,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { defineStore } from 'pinia'
 import { useAttendanceReportStore } from '@/stores/attendanceReport'
-import { formatDateForDisplay, getAttendanceColor } from '@/utils/dateUtils'
+import { formatDateForDisplay, formatDateIST, getAttendanceColor } from '@/utils/dateUtils'
 import { supabase } from '@/lib/supabase'
 import { useMessageStore } from '@/stores/message'
 
@@ -523,8 +535,8 @@ const handleQuarterChange = () => {
   const endDate = new Date(year, endMonth + 1, 0)
   
   const newDateRange = {
-    start: startDate.toISOString().split('T')[0],
-    end: endDate.toISOString().split('T')[0]
+    start: formatDateIST(startDate),
+    end: formatDateIST(endDate)
   }
   
   // Update both local state and store with selected quarter and year
@@ -544,8 +556,8 @@ const handleHalfYearChange = () => {
   const endDate = new Date(year, isFirstHalf ? 5 : 11, 31)
   
   dateRange.value = {
-    start: startDate.toISOString().split('T')[0],
-    end: endDate.toISOString().split('T')[0]
+    start: formatDateIST(startDate),
+    end: formatDateIST(endDate)
   }
   
   fetchAttendanceData()
@@ -562,8 +574,8 @@ const handleYearChange = () => {
   const endDate = new Date(year, 11, 31)
   
   dateRange.value = {
-    start: startDate.toISOString().split('T')[0],
-    end: endDate.toISOString().split('T')[0]
+    start: formatDateIST(startDate),
+    end: formatDateIST(endDate)
   }
   
   fetchAttendanceData()
@@ -571,6 +583,10 @@ const handleYearChange = () => {
 
 const handleDateRangeChange = () => {
   if (!dateRange.value.start || !dateRange.value.end) return
+  
+  // Update store with custom date range
+  store.updateDateRange('custom', dateRange.value)
+  
   fetchAttendanceData()
 }
 
@@ -736,6 +752,16 @@ const exportToCSV = () => {
     showSuccess('Report exported to CSV successfully')
   } catch (err) {
     console.error('Error exporting to CSV:', err)
+    showError('Failed to export report')
+  }
+}
+
+const exportToExcel = () => {
+  try {
+    store.exportToExcel()
+    showSuccess('Report exported to Excel successfully')
+  } catch (err) {
+    console.error('Error exporting to Excel:', err)
     showError('Failed to export report')
   }
 }

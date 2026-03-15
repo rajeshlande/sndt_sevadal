@@ -51,7 +51,7 @@
           :style="$vuetify.display.xs || $vuetify.display.sm ? 'width: 100%' : 'min-width: 120px; max-width: 180px;'"
         />
       </v-col>
-      <v-col cols="12" sm="3" class="d-flex justify-end">
+      <v-col v-if="$vuetify.display.mdAndUp" cols="12" sm="3" class="d-flex justify-end">
         <v-btn
           color="primary"
           :loading="loading"
@@ -222,6 +222,22 @@
     >
       {{ snackbarMessage }}
     </v-snackbar>
+
+    <!-- Floating Save Button for Mobile -->
+    <v-fab
+      v-if="$vuetify.display.xs || $vuetify.display.sm"
+      color="primary"
+      icon="mdi-content-save"
+      :loading="loading"
+      :disabled="!hasChanges"
+      class="mobile-save-fab"
+      @click="handleSave"
+    >
+      <v-icon>mdi-content-save</v-icon>
+      <v-tooltip activator="parent" location="start">
+        Save Attendance
+      </v-tooltip>
+    </v-fab>
   </div>
 </template>
 
@@ -499,6 +515,7 @@ const showMessage = (message: string, type: 'success' | 'error' | 'info') => {
 <style scoped>
 .attendance-list {
   width: 100%;
+  position: relative; /* Required for positioning the floating button */
 }
 
 .filter-mobile-full-width {
@@ -506,5 +523,12 @@ const showMessage = (message: string, type: 'success' | 'error' | 'info') => {
   max-width: 100% !important;
   min-width: 0 !important;
   margin-bottom: 8px;
+}
+
+.mobile-save-fab {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 1000;
 }
 </style> 

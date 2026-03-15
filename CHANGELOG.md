@@ -1,5 +1,68 @@
 # Changelog
 
+## [0.4.8] - 2026-03-16
+
+### Fixed
+- **Excel Export Date Handling**: Fixed critical bug where custom date ranges were not applied correctly to Excel exports
+  - Resolved `dateRange.value?.start?.split is not a function` TypeError when date objects were passed
+  - Implemented strict IST timezone handling for all date operations using `formatDateIST()` utility
+  - Updated `exportToExcel()` function to validate date ranges before processing
+  - Fixed Supabase RPC parameters to use YYYY-MM-DD format in IST timezone consistently
+  - Enhanced error handling with proper date validation and logging
+  - Removed duplicate download fallback that was creating UUID-named files
+- **Supabase Import Path**: Fixed broken import path from `@/lib/supabaseClient` to `@/lib/supabase`
+  - Resolved Vite dev server "Failed to resolve import" error
+  - Updated all Supabase imports to use correct file path
+  - Verified Vite alias configuration points to `/src` directory correctly
+- **Excel Export Filename**: Enhanced filename format to include filter type and date range
+  - Changed from `attendance_report_YYYY-MM-DD.xlsx` to `attendance_report_FilterType_from_startDate_to_endDate.xlsx`
+  - Added filter type (Custom, Monthly, Quarterly, etc.) to filename
+  - Included actual date range in filename for better file organization
+  - Applied same format to both Excel and CSV exports for consistency
+
+### Changed
+- **Date Utilities**: Consolidated and enhanced `formatDateIST()` function in `dateUtils.ts`
+  - Removed duplicate function definitions and fixed TypeScript errors
+  - Updated `getDateRangeForFilter()` to use IST timezone for all date ranges
+  - Ensured all date operations return YYYY-MM-DD format in Asia/Kolkata timezone
+- **Attendance Report Store**: Updated all date handling to use IST timezone
+  - Modified `fetchAttendance()` and `fetchAllActiveMembersForReport()` to use `formatDateIST()`
+  - Enhanced logging for better debugging of export processes
+  - Improved error messages for invalid date ranges
+
+---
+
+## [0.4.7] - 2026-03-15
+
+### Added
+- 
+
+### Changed
+- 
+
+### Fixed
+- 
+
+### Removed
+- 
+
+---
+
+
+
+## [0.4.6] - 2026-03-15
+
+### Fixed
+- **Attendance Report Database Error**: Fixed critical SQL error in `get_attendance_report` RPC function causing quarterly filter to fail
+  - Resolved "aggregate function calls cannot be nested" PostgreSQL error
+  - Fixed "column must appear in GROUP BY clause" SQL syntax error  
+  - Restructured query using Common Table Expressions (CTEs) to avoid nested aggregates
+  - Separated pagination logic from aggregation context to prevent GROUP BY conflicts
+  - Maintained backward compatibility with existing frontend data structure
+  - Tested quarterly, monthly, and custom date range filters successfully
+
+---
+
 ## [0.4.5] - 2026-02-09
 
 ### Added
@@ -22,7 +85,6 @@
 - 
 
 ---
-
 
 
 ## [0.4.4] - 2026-02-02

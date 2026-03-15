@@ -1,11 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { supabase } from '@/lib/supabase'
+import { logger } from '@/utils/logger'
 import { formatDateIST, getDateRangeForFilter } from '@/utils/dateUtils'
 import type { Event, EventStatus, EventCategory } from '@/types/event'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { logger } from '@/utils/logger'
 
 interface SevadalMember {
   id: string
@@ -25,6 +25,7 @@ interface MemberAttendance {
   gender: string
   designation?: string
   group_local?: string
+  registration_status?: string
   date_of_admission?: string
   date_of_belt_badges?: string
   date_of_enrollment?: string
@@ -157,8 +158,8 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
 
       // Use RPC function instead of multiple queries
       const { data, error: rpcError } = await supabase.rpc('get_attendance_report', {
-        p_start_date: range.start,
-        p_end_date: range.end,
+        p_start_date: formatDateIST(range.start),
+        p_end_date: formatDateIST(range.end),
         p_limit: 10000, // Large limit for reports, can be paginated if needed
         p_offset: 0
       })
@@ -270,12 +271,22 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
         start: customRange.start,
         end: customRange.end
       }
+      logger.log('Updated date range for custom filter:', {
+        filterType: type,
+        customRange,
+        newDateRange: dateRange.value
+      })
     } else if (type === 'monthly' && customRange) {
       // For monthly filter with custom range (from handleMonthYearChange), use the provided dates
       dateRange.value = {
         start: customRange.start,
         end: customRange.end
       }
+      logger.log('Updated date range for monthly custom:', {
+        filterType: type,
+        customRange,
+        newDateRange: dateRange.value
+      })
     } else {
       // For other predefined filters, get the range from dateUtils with selected parameters
       const newRange = getDateRangeForFilter(type, selectedQuarter, selectedYear)
@@ -283,6 +294,12 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
         start: newRange.start,
         end: newRange.end
       }
+      logger.log('Updated date range for predefined filter:', {
+        filterType: type,
+        selectedQuarter,
+        selectedYear,
+        newDateRange: dateRange.value
+      })
     }
     
     logger.log('Updated date range:', {
@@ -324,25 +341,290 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
     }
   }
 
-  // Export to CSV
-  const exportToCSV = () => {
+  // Helper function to fetch ALL active members for report (including those with 0 attendance) using RPC data
+  const fetchAllActiveMembersForReport = async (): Promise<MemberAttendance[]> => {
     try {
+      if (!dateRange.value) {
+        throw new Error('No date range selected')
+      }
+
+      logger.log('Export: Using date range from store:', dateRange.value)
+
+      // Use of same RPC function as main report for consistency
+      const { data, error: rpcError } = await supabase.rpc('get_attendance_report', {
+        p_start_date: formatDateIST(dateRange.value.start),
+        p_end_date: formatDateIST(dateRange.value.end),
+        p_limit: 10000, // Large limit for reports
+        p_offset: 0
+      })
+
+      if (rpcError) {
+        logger.error('Error calling get_attendance_report RPC for export:', rpcError)
+        throw rpcError
+      }
+
+      if (!data) {
+        throw new Error('No data returned from attendance report RPC')
+      }
+
+      const result = data as AttendanceReportRPCResult
+      logger.log('Export: RPC result summary:', {
+        totalEvents: result.summary?.total_events,
+        totalMembers: result.member_stats?.length,
+        dateRange: result.summary?.date_range
+      })
+
+      // Get all active members to ensure we include zero-attendance members
+      const { data: allActiveMembers, error: membersError } = await supabase
+        .from('sevadal_members')
+        .select(`
+          id,
+          full_name,
+          gender,
+          designation,
+          group_local,
+          date_of_admission,
+          date_of_belt_badges,
+          date_of_enrollment,
+          registration_status,
+          unit_id
+        `)
+        .eq('status', 'Active')
+        .order('full_name')
+
+      if (membersError) throw membersError
+      if (!allActiveMembers || allActiveMembers.length === 0) return []
+
+      // Create a map of member stats from RPC result
+      const memberStatsMap = new Map<string, any>()
+      result.member_stats?.forEach(member => {
+        memberStatsMap.set(member.member_id, member)
+      })
+
+      // Process each active member to ensure complete coverage
+      const processedMembers: MemberAttendance[] = allActiveMembers.map((member: any) => {
+        const rpcMemberStats = memberStatsMap.get(member.id)
+        
+        // Use RPC data if available, otherwise default to zero
+        const presentCount = rpcMemberStats?.present_count || 0
+        const presentOnVardiCount = rpcMemberStats?.present_on_vardi_count || 0
+        const absentCount = rpcMemberStats?.absent_count || 0
+        const totalEvents = rpcMemberStats?.total_events || 0
+        const attendancePercentage = rpcMemberStats?.attendance_percentage || 0
+
+        // Build attendance details map from RPC data
+        const attendanceMap: { [key: string]: { date: string; time?: string; status: 'Present' | 'Present on Vardi' | 'Absent'; remarks?: string } } = {}
+        
+        rpcMemberStats?.attendance_details?.forEach((detail: any) => {
+          attendanceMap[detail.event_id] = {
+            date: detail.event_date,
+            time: detail.attendance_time || undefined,
+            status: detail.attendance_status as 'Present' | 'Present on Vardi' | 'Absent',
+            remarks: detail.remarks || undefined
+          }
+        })
+
+        return {
+          member_id: member.id as string,
+          full_name: member.full_name as string,
+          gender: member.gender as string,
+          designation: member.designation || undefined,
+          group_local: member.group_local || undefined,
+          registration_status: member.registration_status || undefined,
+          date_of_admission: member.date_of_admission || undefined,
+          date_of_belt_badges: member.date_of_belt_badges || undefined,
+          date_of_enrollment: member.date_of_enrollment || undefined,
+          stats: {
+            present: presentCount - presentOnVardiCount, // Regular present count
+            presentOnVardi: presentOnVardiCount,
+            absent: absentCount,
+            totalEvents: totalEvents,
+            percentage: attendancePercentage
+          },
+          attendance: attendanceMap
+        }
+      })
+
+      return processedMembers
+    } catch (error) {
+      logger.error('Error fetching all active members for report:', error)
+      throw error
+    }
+  }
+
+  // Export to Excel
+  const exportToExcel = async () => {
+    try {
+      logger.log('Starting Excel export process...')
+      
+      // Validate date range
+      if (!dateRange.value?.start || !dateRange.value?.end) {
+        throw new Error("Invalid date range for report export")
+      }
+      
+      // First, ensure we have ALL active members, including those with 0 attendance
+      const allActiveMembers = await fetchAllActiveMembersForReport()
+      logger.log('Fetched members for Excel export:', allActiveMembers.length)
+      
+      // Get date range in IST timezone format
+      const startDate = formatDateIST(dateRange.value.start)
+      const endDate = formatDateIST(dateRange.value.end)
+      const filterTypeText = filterType.value.charAt(0).toUpperCase() + filterType.value.slice(1)
+      logger.log('Excel export date range:', { startDate, endDate, filterType: filterType.value })
+      
+      // Import ExcelJS dynamically
+      logger.log('Importing ExcelJS...')
+      const ExcelJS = await import('exceljs')
+      logger.log('ExcelJS imported successfully')
+      
+      const workbook = new ExcelJS.Workbook()
+      const worksheet = workbook.addWorksheet('Attendance Report')
+      logger.log('Excel workbook created successfully')
+
+      // Add title
+      worksheet.mergeCells('A1:H1')
+      worksheet.getCell('A1').value = 'Member Attendance Report'
+      worksheet.getCell('A1').font = { bold: true, size: 16 }
+      
+      // Add generation date and filter info
+      worksheet.getCell('A2').value = `Generated: ${new Date().toLocaleDateString()}`
+      worksheet.getCell('A3').value = `Period: ${startDate} to ${endDate}`
+      
+      // Add headers
+      const headers = ['Member Name', 'Gender', 'Registration Status', 'Designation', 'Seva Group', 'Present', 'Present on Vardi', 'Absent', 'Total Events', 'Attendance %']
+      const headerRow = worksheet.addRow(headers)
+      headerRow.font = { bold: true }
+      headerRow.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFE6E6FA' }
+      }
+
       // Group members by gender
-      const maleMembers = members.value.filter(m => m.gender.toLowerCase() === 'male')
-      const femaleMembers = members.value.filter(m => m.gender.toLowerCase() === 'female')
+      const maleMembers = allActiveMembers.filter((m: MemberAttendance) => m.gender.toLowerCase() === 'male')
+      const femaleMembers = allActiveMembers.filter((m: MemberAttendance) => m.gender.toLowerCase() === 'female')
+
+      let currentRow = 5 // Start after headers
+
+      // Add male members
+      if (maleMembers.length > 0) {
+        worksheet.addRow(['Male Members'])
+        currentRow++
+        maleMembers.forEach((member: MemberAttendance) => {
+          worksheet.addRow([
+            member.full_name,
+            member.gender,
+            member.registration_status || '',
+            member.designation || '',
+            member.group_local || '',
+            member.stats.present,
+            member.stats.presentOnVardi,
+            member.stats.absent,
+            member.stats.totalEvents,
+            `${member.stats.percentage.toFixed(2)}%`
+          ])
+          currentRow++
+        })
+        worksheet.addRow([]) // Empty row for separation
+        currentRow++
+      }
+
+      // Add female members
+      if (femaleMembers.length > 0) {
+        worksheet.addRow(['Female Members'])
+        currentRow++
+        femaleMembers.forEach((member: MemberAttendance) => {
+          worksheet.addRow([
+            member.full_name,
+            member.gender,
+            member.registration_status || '',
+            member.designation || '',
+            member.group_local || '',
+            member.stats.present,
+            member.stats.presentOnVardi,
+            member.stats.absent,
+            member.stats.totalEvents,
+            `${member.stats.percentage.toFixed(2)}%`
+          ])
+          currentRow++
+        })
+      }
+
+      // Auto-fit columns
+      worksheet.columns.forEach((column, index) => {
+        if (column.eachCell) {
+          column.eachCell((cell) => {
+            cell.alignment = { vertical: 'middle', horizontal: 'left' }
+          })
+        }
+        // Adjust column widths based on content
+        const widths = [20, 10, 15, 15, 12, 10, 15, 10, 12, 12]
+        column.width = widths[index] || 15
+      })
+
+      // Generate buffer
+      logger.log('Generating Excel buffer...')
+      const buffer = await workbook.xlsx.writeBuffer()
+      logger.log('Excel buffer generated, size:', buffer.byteLength)
+      
+      // Create download link
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `attendance_report_${filterTypeText}_from_${startDate}_to_${endDate}.xlsx`
+      link.style.visibility = 'hidden'
+      document.body.appendChild(link)
+      
+      logger.log('Triggering Excel download...')
+      link.click()
+      
+      // Clean up after download
+      setTimeout(() => {
+        document.body.removeChild(link)
+        URL.revokeObjectURL(url)
+        logger.log('Excel download completed')
+      }, 100)
+      
+    } catch (err) {
+      console.error('Error exporting to Excel:', err)
+      throw new Error('Failed to export Excel report')
+    }
+  }
+
+  // Export to CSV
+  const exportToCSV = async () => {
+    try {
+      // Validate date range
+      if (!dateRange.value?.start || !dateRange.value?.end) {
+        throw new Error("Invalid date range for report export")
+      }
+      
+      // First, ensure we have ALL active members, including those with 0 attendance
+      const allActiveMembers = await fetchAllActiveMembersForReport()
+      
+      // Get date range and filter type for filename
+      const startDate = formatDateIST(dateRange.value.start)
+      const endDate = formatDateIST(dateRange.value.end)
+      const filterTypeText = filterType.value.charAt(0).toUpperCase() + filterType.value.slice(1)
+      
+      // Group members by gender
+      const maleMembers = allActiveMembers.filter((m: MemberAttendance) => m.gender.toLowerCase() === 'male')
+      const femaleMembers = allActiveMembers.filter((m: MemberAttendance) => m.gender.toLowerCase() === 'female')
 
       // Create CSV content
-      const headers = ['Member Name', 'Gender', 'Present', 'Present on Vardi', 'Absent', 'Total Events', 'Attendance %']
+      const headers = ['Member Name', 'Gender', 'Registration Status', 'Present', 'Present on Vardi', 'Absent', 'Total Events', 'Attendance %']
       const rows: string[] = []
 
       // Add male members
       if (maleMembers.length > 0) {
         rows.push('Male Members')
         rows.push(headers.join(','))
-        maleMembers.forEach(member => {
+        maleMembers.forEach((member: MemberAttendance) => {
           rows.push([
             member.full_name,
             member.gender,
+            member.registration_status || '',
             member.stats.present,
             member.stats.presentOnVardi,
             member.stats.absent,
@@ -357,30 +639,31 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
       if (femaleMembers.length > 0) {
         rows.push('Female Members')
         rows.push(headers.join(','))
-        femaleMembers.forEach(member => {
+        femaleMembers.forEach((member: MemberAttendance) => {
           rows.push([
-        member.full_name,
-        member.gender,
-        member.stats.present,
+            member.full_name,
+            member.gender,
+            member.registration_status || '',
+            member.stats.present,
             member.stats.presentOnVardi,
-        member.stats.absent,
-        member.stats.totalEvents,
-        member.stats.percentage.toFixed(2)
-      ].join(','))
+            member.stats.absent,
+            member.stats.totalEvents,
+            member.stats.percentage.toFixed(2)
+          ].join(','))
         })
       }
 
       // Create and download CSV
       const csvContent = rows.join('\n')
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const link = document.createElement('a')
-    const url = URL.createObjectURL(blob)
-    link.setAttribute('href', url)
-    link.setAttribute('download', `attendance_report_${new Date().toISOString().split('T')[0]}.csv`)
-    link.style.visibility = 'hidden'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+      const link = document.createElement('a')
+      const url = URL.createObjectURL(blob)
+      link.setAttribute('href', url)
+      link.setAttribute('download', `attendance_report_${filterTypeText}_from_${startDate}_to_${endDate}.csv`)
+      link.style.visibility = 'hidden'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
     } catch (err) {
       console.error('Error exporting to CSV:', err)
       throw new Error('Failed to export CSV report')
@@ -631,6 +914,7 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
     updateDateRange,
     loadReport,
     exportToCSV,
+    exportToExcel,
     exportToPDF
   }
 }) 
