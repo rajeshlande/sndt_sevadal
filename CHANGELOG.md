@@ -3,30 +3,22 @@
 ## [0.6.0] - 2026-04-12
 
 ### Added
-- 
-
-### Changed
-- 
-
-### Fixed
-- 
-
-### Removed
-- 
-
----
-
-
-
-## [Unreleased]
-
-### Added
 - **Monthly Attendance Report** (`/morning-satsang-attendance` → Monthly Report tab): Full monthly report for Morning Satsang duties with summary statistics cards (members with duty, avg attendance, total duties, 100% attendance count), searchable and sortable member table, gender filter, color-coded attendance percentages (≥80% green, 60–79% orange, <60% red), and per-member daily breakdown modal.
 - **Gender display in report table**: Member gender shown below name with gender-based avatar color (pink for female, blue for male).
 - **Error handling with retry**: Report table shows error alert with Retry button on RPC failure.
 - **Skeleton loaders**: Summary stat cards show skeleton loaders while data is fetching.
 - **Month/Year selector**: Report tab includes month and year dropdowns to view any historical month.
 - **Database (migration `20260412_morning_attendance_report.sql`)**: RPCs `get_monthly_morning_report(TEXT)`, `get_member_morning_detail(UUID, TEXT)`, `get_monthly_morning_summary_stats(TEXT)` with correct schema joins and gender column.
+- **AGENTS.md**: Added project documentation for AI coding agents.
+
+### Changed
+- **`.gitignore`**: Excluded `.cursor/`, `.windsurf/`, and `.kiro/` AI tool folders from version control.
+- **Migration `20260404_morning_satsang_attendance.sql`**: Removed old `get_monthly_morning_report(date)` overload to prevent Supabase PGRST203 function resolution errors.
+
+### Fixed
+- **PGRST203 overload conflict**: Resolved "could not choose best candidate function" error caused by two versions of `get_monthly_morning_report` with different parameter types (`date` vs `text`).
+- **Empty report table**: `fetchMonthlyReport` was never called on mount — fixed by calling both report RPCs together in `loadData()`.
+- **Non-reactive month prop**: Converted `monthFirstDay()` from a plain function to a `computed` ref so month/year selector changes reactively update the report.
 
 ---
 
