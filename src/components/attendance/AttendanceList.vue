@@ -280,13 +280,15 @@ const snackbar = ref(false)
 const snackbarMessage = ref('')
 const snackbarColor = ref<'success' | 'error'>('success')
 const loading = ref(false)
+const isSaving = ref(false) // prevents re-entrant saves
 
 // Watch for gender filter changes
 watch(genderFilter, async (newValue) => {
   console.log('Gender filter changed:', newValue)
+  editedItems.value = []        // discard stale pending edits from previous filter view
   store.genderFilter = newValue
   await store.fetchAttendances()
-}, { immediate: true })
+})
 
 // Also watch for store's gender filter changes
 watch(() => store.genderFilter, (newValue) => {
@@ -434,10 +436,11 @@ const formatTime = (time: string | Date): string => {
 const isAbsent = (status: string): boolean => status === 'Absent'
 
 const handleSave = async () => {
-  if (!hasChanges.value) return
+  if (!hasChanges.value || isSaving.value) return
 
   try {
     loading.value = true
+    isSaving.value = true
     const recordsToSave = editedItems.value.map(item => ({
       ...item,
       attendance_date: props.eventDate
@@ -454,6 +457,7 @@ const handleSave = async () => {
     emit('error', err instanceof Error ? err.message : 'Failed to save attendance')
   } finally {
     loading.value = false
+    isSaving.value = false
   }
 }
 

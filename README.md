@@ -1,6 +1,6 @@
 # Sevadal Member Management System
 
-![Version](https://img.shields.io/badge/version-0.4.7-blue.svg)
+![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)
 
 A web application for managing Sevadal members, attendance, events, and reporting. Designed for organizations to efficiently register, track, and manage their Sevadal teams and activities.
 
@@ -42,6 +42,18 @@ The version is automatically updated across all locations when you run version b
 - **@vueuse/core**: Collection of Vue composition utilities.
 
 ## Features
+
+### 📊 Monthly Attendance Report (v0.6.0)
+Full monthly report for Morning Satsang duties:
+
+- **Summary statistics**: Members with duty, average attendance %, total duties, 100% attendance count
+- **Searchable & sortable table**: Filter by name or gender, sort by any column
+- **Color-coded percentages**: Green ≥80%, Orange 60–79%, Red <60%
+- **Member detail modal**: Daily breakdown showing each duty date, status, and event name
+- **Month/Year selector**: View any historical month
+- **Error handling**: Retry button on load failure, skeleton loaders while fetching
+
+Navigate to Morning Satsang Attendance → Monthly Report tab.
 
 ### 🆔 ID Card Management System (v0.4.0)
 Complete ID card operations with modern UI and advanced features:
@@ -286,6 +298,13 @@ User registration page. Allows new users to create an account.
 #### 2025-08-12
 - **Changed:** Aligned status filter options with internal status keys: `['upcoming', 'ongoing', 'past']` (replaced `Completed` with `past`)
 - **Added:** New event category option: "Annual Satsang Program" in event creation/editing
+
+### [MorningSatsangAttendance.vue]
+
+#### 2026-04-04
+- **Changed:** Mark attendance tab offers three statuses — Present on Vardi, Present, Absent — matching `sevadal_attendance` / morning table constraints; roster reload preserves saved Present vs Present on Vardi.
+- **Added:** Morning Satsang Attendance page (`/morning-satsang-attendance`) with tabs for duty assignment (search, gender/group filters, last duty date, auto rotation + multi-select assign), marking (card list defaulting to Present on Vardi, sticky submit), and monthly report cards with progress bars.
+- **Added:** Pinia store `morningSatsang` calling only Supabase RPCs for list/assign/mark/report (no client-side business rules).
 
 ### [Backup]
 

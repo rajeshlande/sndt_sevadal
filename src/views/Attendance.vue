@@ -242,12 +242,20 @@ const handleRemarksChange = () => {
 const handleSave = async (result: SaveResult) => {
   if (result.success) {
     let message = result.message || 'Attendance saved successfully'
-    if (result.newRecords || result.existingRecords) {
-      message = `Attendance saved successfully: ${result.newRecords || 0} new records created, ${result.existingRecords || 0} records updated`
+    
+    if (result.newRecords && result.existingRecords) {
+      // Both new and updated records
+      message = `Attendance saved successfully: ${result.newRecords} new records created, ${result.existingRecords} records updated`
+    } else if (result.newRecords && !result.existingRecords) {
+      // Only new records
+      message = `Attendance saved successfully: ${result.newRecords} new records created`
+    } else if (!result.newRecords && result.existingRecords) {
+      // Only updated records
+      message = `Attendance saved successfully: ${result.existingRecords} records updated`
     }
+    
     messageStore.showMessage(message, 'success')
-    // Refresh the attendance list
-    await attendanceStore.fetchAttendances()
+    // No fetchAttendances() here — saveAttendance() already does it internally
   } else {
     messageStore.showMessage(result.message || 'Failed to save attendance', 'error')
   }

@@ -350,6 +350,23 @@ export const useAttendanceStore = defineStore('attendance', () => {
 
       console.log('Saving attendance records via UPSERT:', validRecords)
 
+      // Check which records are new vs existing by checking current attendance data
+      const currentAttendanceMap = new Map(
+        attendances.value.map(a => [a.member_id, a])
+      )
+      
+      let newCount = 0
+      let updatedCount = 0
+      
+      validRecords.forEach(record => {
+        const existing = currentAttendanceMap.get(record.member_id)
+        if (existing && existing.id) {
+          updatedCount++
+        } else {
+          newCount++
+        }
+      })
+
       // Prepare records for upsert
       const recordsToUpsert = validRecords.map(record => ({
         member_id: record.member_id,
@@ -387,8 +404,8 @@ export const useAttendanceStore = defineStore('attendance', () => {
       return {
         success: true,
         message: 'Attendance records saved successfully',
-        newRecords: 0, // Upsert handles both new and existing
-        existingRecords: validRecords.length,
+        newRecords: newCount,
+        existingRecords: updatedCount,
         totalRecords: validRecords.length
       }
     } catch (err) {

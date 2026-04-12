@@ -185,6 +185,19 @@ const routes: Array<RouteRecordRaw> = [
         }
       },
       {
+        path: 'morning-satsang-attendance',
+        name: 'morning-satsang-attendance',
+        component: () => import(
+          /* webpackChunkName: "morning-satsang" */
+          /* viteChunkName: "morning-satsang" */
+          '@/views/MorningSatsangAttendance.vue'
+        ),
+        meta: {
+          requiresAuth: true,
+          title: 'Morning Satsang Attendance'
+        }
+      },
+      {
         path: 'bulk-upload',
         name: 'bulk-upload',
         component: () => import(

@@ -168,6 +168,11 @@ const menuItems = computed(() => {
       to: '/event-attendance-report'
     },
     {
+      title: 'Morning Satsang Attendance',
+      icon: 'mdi-weather-sunset-up',
+      to: '/morning-satsang-attendance'
+    },
+    {
       title: 'Sevadal Members',
       icon: 'mdi-account-group',
       to: '/sevadal-members'
