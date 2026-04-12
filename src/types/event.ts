@@ -1,5 +1,5 @@
 export type EventStatus = 'ongoing' | 'upcoming' | 'past'
-export type EventCategory = 'Satsang' | 'Nari Satsang' | 'Sevadal Training Camp' | 'Samagam' | 'Blood Donation Camp' | 'Swatchata Abhiyan' | 'Annual Satsang Program' | 'other'
+export type EventCategory = 'Satsang' | 'Morning Satsang' | 'Nari Satsang' | 'Sevadal Training Camp' | 'Samagam' | 'Blood Donation Camp' | 'Swatchata Abhiyan' | 'Annual Satsang Program' | 'other'
 export type ParticipationGender = 'male' | 'female' | 'both'
 
 export interface Event {

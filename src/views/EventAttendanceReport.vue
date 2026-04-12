@@ -414,6 +414,8 @@ const fetchEvents = async () => {
       .from('events')
       .select('*')
       .lte('event_date', new Date().toISOString().split('T')[0])
+      .neq('category', 'Morning Satsang')
+      .not('event_name', 'ilike', '%morning satsang%')
       .order('event_date', { ascending: false })
 
     if (error) throw error

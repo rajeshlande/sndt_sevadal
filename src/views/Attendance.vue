@@ -145,13 +145,20 @@ const loading = computed(() => attendanceStore.loading || eventStore.loading)
 const events = computed(() => eventStore.events)
 const attendanceMembers = computed(() => attendanceStore.attendances)
 
-// Categorize and sort events
+// Categorize and sort events (exclude Morning Satsang — handled on its own page)
 const categorizedEvents = computed(() => {
   const ongoing: Event[] = []
   const upcoming: Event[] = []
   const past: Event[] = []
 
-  events.value.forEach(event => {
+  events.value
+    .filter(event => {
+      const cat = (event.category ?? '').toLowerCase()
+      const name = (event.event_name ?? '').toLowerCase()
+      // Exclude by category OR by name pattern (covers events created before category was set)
+      return cat !== 'morning satsang' && !name.includes('morning satsang')
+    })
+    .forEach(event => {
     const category = getEventCategory(event.event_date)
     switch (category) {
       case 'ongoing':

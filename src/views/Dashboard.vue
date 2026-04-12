@@ -50,6 +50,13 @@
         />
       </v-col>
     </v-row>
+
+    <!-- Morning Satsang Section -->
+    <v-row class="mt-6">
+      <v-col cols="12" md="6">
+        <MorningSatsangStats />
+      </v-col>
+    </v-row>
   </div>
 </template>
 
@@ -59,6 +66,7 @@ import { useDashboardStore } from '@/stores/dashboard'
 import DashboardStats from '@/components/dashboard/DashboardStats.vue'
 import RecentEvents from '@/components/dashboard/RecentEvents.vue'
 import AttendanceSummary from '@/components/dashboard/AttendanceSummary.vue'
+import MorningSatsangStats from '@/components/dashboard/MorningSatsangStats.vue'
 import { storeToRefs } from 'pinia'
 
 const store = useDashboardStore()

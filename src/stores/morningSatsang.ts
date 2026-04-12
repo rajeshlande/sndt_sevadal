@@ -57,6 +57,7 @@ export const useMorningSatsangStore = defineStore('morningSatsang', () => {
   const memberDailyDetail = ref<MemberDailyDetail[]>([])
   const summaryStats = ref<MonthlySummaryStats | null>(null)
   const memberDetailLoading = ref(false)
+  const assignedMemberIds = ref<string[]>([])
 
   const fetchAssignableMembers = async (genderFilter: string | null, groupLocal: string | null) => {
     loading.value = true
@@ -203,6 +204,15 @@ export const useMorningSatsangStore = defineStore('morningSatsang', () => {
     }
   }
 
+  const fetchAssignedMemberIds = async (dutyDate: string, eventId: string): Promise<void> => {
+    const { data, error } = await supabase.rpc('get_morning_marking_roster', {
+      p_duty_date: dutyDate,
+      p_event_id: eventId
+    })
+    if (error) throw error
+    assignedMemberIds.value = ((data as MorningMarkingRow[]) || []).map((r) => r.member_id)
+  }
+
   return {
     loading,
     assignableMembers,
@@ -211,6 +221,7 @@ export const useMorningSatsangStore = defineStore('morningSatsang', () => {
     memberDailyDetail,
     summaryStats,
     memberDetailLoading,
+    assignedMemberIds,
     fetchAssignableMembers,
     assignAuto,
     assignSelected,
@@ -218,6 +229,7 @@ export const useMorningSatsangStore = defineStore('morningSatsang', () => {
     submitMorningAttendance,
     fetchMonthlyReport,
     fetchMemberDailyDetail,
-    fetchMonthlySummaryStats
+    fetchMonthlySummaryStats,
+    fetchAssignedMemberIds
   }
 })

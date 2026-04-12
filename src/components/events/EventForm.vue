@@ -50,6 +50,7 @@
             label="Category"
             :items="[
               { title: 'Satsang', value: 'Satsang' },
+              { title: 'Morning Satsang', value: 'Morning Satsang' },
               { title: 'Sevadal Training Camp', value: 'Sevadal Training Camp' },
               { title: 'Samagam', value: 'Samagam' },
               { title: 'Blood Donation Camp', value: 'Blood Donation Camp' },

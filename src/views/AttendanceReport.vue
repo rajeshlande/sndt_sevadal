@@ -609,12 +609,14 @@ const fetchAttendanceData = async () => {
     
     console.log('Fetching attendance data for range:', { start: startDate, end: endDate })
     
-    // First fetch all events in the date range
+    // First fetch all events in the date range (exclude Morning Satsang)
     const { data: eventsData, error: eventsError } = await supabase
       .from('events')
       .select('*')
       .gte('event_date', startDate)
       .lte('event_date', endDate)
+      .neq('category', 'Morning Satsang')
+      .not('event_name', 'ilike', '%morning satsang%')
       .order('event_date', { ascending: true })
 
     if (eventsError) {
@@ -626,12 +628,15 @@ const fetchAttendanceData = async () => {
     const totalEventsInRange = eventsData?.length || 0
     console.log('Total events in date range:', totalEventsInRange)
 
-    // Fetch attendance records using the view
+    // Fetch attendance records (only for non-Morning Satsang events)
+    const nonMorningSatsangEventIds = eventsData?.map(e => e.event_id) || []
+
     const { data, error } = await supabase
       .from('sevadal_attendance_view')
       .select('*')
       .gte('event_date', startDate)
       .lte('event_date', endDate)
+      .in('event_id', nonMorningSatsangEventIds.length > 0 ? nonMorningSatsangEventIds : ['00000000-0000-0000-0000-000000000000'])
       .order('event_date', { ascending: true })
 
     if (error) {

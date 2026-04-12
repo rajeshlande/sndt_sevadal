@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.6.1] - 2026-04-12
+
+### Added
+- 
+
+### Changed
+- 
+
+### Fixed
+- 
+
+### Removed
+- 
+
+---
+
+
+
+## [Unreleased]
+
+### Added
+- **Morning Satsang — Assign tab pre-selection**: "Assigned" chip (success/tonal, x-small) now appears next to each member already in the duty roster for the selected date + event. Checkboxes are automatically pre-checked from DB state when date + event are selected. `preAssignedIds` keeps chip visible even when user unchecks.
+- **Morning Satsang category in Event forms**: "Morning Satsang" added to the Category dropdown in both Create New Event (`EventForm.vue`) and Edit Event (`Events.vue`) forms.
+- **Dashboard — Morning Satsang section**: New `MorningSatsangStats` card on the Dashboard showing current month's total duties, present count, absent count, average attendance %, and last 5 duty dates with per-date present/absent counts. Links to Morning Satsang Attendance page.
+- **Database migration `20260412_exclude_morning_satsang_from_attendance_report.sql`**: Updated `get_attendance_report` RPC to exclude Morning Satsang category events from Member Attendance Report using both category and event name filters.
+
+### Changed
+- **`EventCategory` type**: Added `'Morning Satsang'` to the `EventCategory` union type in `src/types/event.ts`.
+- **Dashboard Recent Events**: Morning Satsang events excluded from the Recent Events table on the Dashboard.
+- **Attendance page event dropdown**: Morning Satsang events excluded from the Select Event dropdown on `/attendance`.
+- **Event Attendance Report dropdown**: Morning Satsang events excluded from the Select Event dropdown on `/event-attendance-report`.
+- **Member Attendance Report**: Morning Satsang attendance excluded from `/attendance-report` — both the RPC (`get_attendance_report`) and the direct Supabase queries in `AttendanceReport.vue` now filter out Morning Satsang events.
+
+---
+
 ## [0.6.0] - 2026-04-12
 
 ### Added

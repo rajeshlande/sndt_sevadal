@@ -1,6 +1,6 @@
 # Sevadal Member Management System
 
-![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)
+![Version](https://img.shields.io/badge/version-0.6.1-blue.svg)
 
 A web application for managing Sevadal members, attendance, events, and reporting. Designed for organizations to efficiently register, track, and manage their Sevadal teams and activities.
 
@@ -300,6 +300,9 @@ User registration page. Allows new users to create an account.
 - **Added:** New event category option: "Annual Satsang Program" in event creation/editing
 
 ### [MorningSatsangAttendance.vue]
+
+#### 2026-04-05
+- **Changed:** Added clarifying comment to `filteredAssignable` computed property documenting that it must never mutate `selectedIds` or `preAssignedIds`, and that pre-selected IDs are retained regardless of visible filter state.
 
 #### 2026-04-04
 - **Changed:** Mark attendance tab offers three statuses — Present on Vardi, Present, Absent — matching `sevadal_attendance` / morning table constraints; roster reload preserves saved Present vs Present on Vardi.

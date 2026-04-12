@@ -525,6 +525,7 @@ const getCategoryColor = (category: string): string => {
 
                 <v-select v-model="event.category" label="Category" :items="[
                   { title: 'Satsang', value: 'Satsang' },
+                  { title: 'Morning Satsang', value: 'Morning Satsang' },
                   { title: 'Nari Satsang', value: 'Nari Satsang' },
                   { title: 'Sevadal Training Camp', value: 'Sevadal Training Camp' },
                   { title: 'Samagam', value: 'Samagam' },

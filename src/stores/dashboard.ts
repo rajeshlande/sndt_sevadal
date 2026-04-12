@@ -122,11 +122,13 @@ export const useDashboardStore = defineStore('dashboard', () => {
       error.value = null
       console.log('Fetching fresh recent events...')
 
-      // First fetch recent events
+      // First fetch recent events (exclude Morning Satsang)
       const { data: eventsData, error: eventsError } = await supabase
         .from('events')
         .select('*')
-        .lte('event_date', new Date().toISOString().split('T')[0]) // Only get past events
+        .lte('event_date', new Date().toISOString().split('T')[0])
+        .neq('category', 'Morning Satsang')
+        .not('event_name', 'ilike', '%morning satsang%')
         .order('event_date', { ascending: false })
         .limit(5)
 

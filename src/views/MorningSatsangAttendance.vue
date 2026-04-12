@@ -147,6 +147,17 @@
                   Last duty:
                   {{ m.last_duty_date ? formatDisplayDate(m.last_duty_date) : 'Never' }}
                 </v-list-item-subtitle>
+                <template #append>
+                  <v-chip
+                    v-if="preAssignedIds.has(m.member_id)"
+                    size="x-small"
+                    color="success"
+                    variant="tonal"
+                    class="ml-1"
+                  >
+                    Assigned
+                  </v-chip>
+                </template>
               </v-list-item>
               <v-divider />
             </template>
@@ -352,6 +363,7 @@ const genderOptions = ['Male', 'Female']
 const autoLimit = ref(4)
 
 const selectedIds = ref(new Set<string>())
+const preAssignedIds = ref(new Set<string>())
 
 const markStatus = ref<Record<string, MarkStatus>>({})
 const rosterLoaded = ref(false)
@@ -404,6 +416,8 @@ const groupOptions = computed(() => {
   return Array.from(s).sort()
 })
 
+// Filters the visible member list only — never mutates selectedIds or preAssignedIds.
+// Pre-selected IDs are retained in full regardless of which members are visible.
 const filteredAssignable = computed(() => {
   const q = searchAssign.value.trim().toLowerCase()
   return store.assignableMembers.filter((m) => {
@@ -547,6 +561,31 @@ watch(
   { immediate: false }
 )
 
+// Pre-select already-assigned members when date + event are both chosen.
+// This watch is non-immediate; the onMounted auto-event-selection path
+// triggers it naturally when selectedEventIdAssign is set after mount.
+watch(
+  [dutyDateAssign, selectedEventIdAssign],
+  async ([date, eventId]) => {
+    if (!date || !eventId) {
+      preAssignedIds.value = new Set()
+      selectedIds.value = new Set()
+      return
+    }
+    try {
+      await store.fetchAssignedMemberIds(date, eventId)
+      const ids = new Set(store.assignedMemberIds)
+      preAssignedIds.value = ids
+      selectedIds.value = new Set(ids) // copy so user edits don't affect preAssignedIds
+    } catch (e: unknown) {
+      message.showMessage(
+        e instanceof Error ? e.message : 'Failed to load existing assignments',
+        'error'
+      )
+    }
+  }
+)
+
 watch(tab, (t) => {
   if (t === 'assign' && canAssign.value) {
     store.fetchAssignableMembers(genderAssign.value, groupAssign.value).catch(() => {})
@@ -565,6 +604,9 @@ onMounted(async () => {
   if (canAssign.value) {
     await store.fetchAssignableMembers(genderAssign.value, groupAssign.value)
   }
+  // Auto-select the event if only one exists for today.
+  // This triggers the watch([dutyDateAssign, selectedEventIdAssign]) watcher,
+  // which will pre-populate selectedIds and preAssignedIds from the DB.
   if (eventsForSelectedDate.value.length === 1) {
     selectedEventIdAssign.value = eventsForSelectedDate.value[0].event_id
   }
