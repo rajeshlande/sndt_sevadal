@@ -34,8 +34,8 @@
       >
         <template v-slot:item="{ props, item }">
           <v-list-item v-bind="props">
-            <v-list-item-title>{{ item.raw.full_name }}</v-list-item-title>
-            <v-list-item-subtitle>{{ item.raw.new_p_no || 'No ID' }} | {{ item.raw.designation || 'No Designation' }}</v-list-item-subtitle>
+            <v-list-item-title>{{ item.full_name }}</v-list-item-title>
+            <v-list-item-subtitle>{{ item.new_p_no || 'No ID' }} | {{ item.designation || 'No Designation' }}</v-list-item-subtitle>
           </v-list-item>
         </template>
       </v-select>

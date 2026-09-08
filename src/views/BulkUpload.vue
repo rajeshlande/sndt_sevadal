@@ -1,7 +1,7 @@
 <template>
   <v-container fluid class="pa-4">
     <!-- Access Restricted Message -->
-    <v-row justify="center">
+    <v-row class="justify-center">
       <v-col cols="12" md="8" lg="6">
         <v-card v-if="!hasAuth" class="mb-4">
           <v-card-text class="text-center py-8">

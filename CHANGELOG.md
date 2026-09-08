@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.7.1] - 2026-09-08
+
+### Fixed
+- Restored pre-v4 button and menu colors. Vuetify 4 no longer resets native `button`/`a` styles, so Vite’s default dark buttons (`#1a1a1a`) and purple links (`#646cff`) were covering Vuetify. Removed those global rules, set `on-primary`/`on-error` (etc.) to white, uppercase buttons, and Sneat gray nav/menu text.
+
+---
+
+
+
+## [0.7.0] - 2026-09-08
+
+### Added
+- Vuetify 4 compatibility styles (`src/styles/layers.css`, `src/styles/vuetify-v3-compat.css`) so existing `text-h*` and `elevation-*` classes keep working during the v3 → v4 upgrade.
+
+### Changed
+- **UI framework:** Upgraded [Vuetify](https://vuetifyjs.com/en/) from 3.8.8 to **4.2.0**. Kept light theme as default and restored v3 display breakpoints (`md` 960 / `lg` 1280 / `xl` 1920).
+- Grid: `v-row` `justify`/`align`/`dense` replaced with utility classes and `density="compact"` per the [upgrade guide](https://vuetifyjs.com/en/getting-started/upgrade-guide/).
+- Selects: `item.raw` in `#item` slots now uses `item` (v4 slot `item` is the raw value).
+- Login/SignUp/AccessDenied: `v-container` uses `fill-height d-flex align-center flex-wrap` so vertical centering still works.
+
+### Fixed
+- Vite `optimizeDeps` now pre-bundles Vuetify overlay modules so dialogs/selects stack correctly in dev.
+
+### Removed
+- Unused `vuetify-use-dialog` (peer-locked to Vuetify 3).
+
+---
+
+
+
 ## [0.6.1] - 2026-04-12
 
 ### Added

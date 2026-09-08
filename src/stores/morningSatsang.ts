@@ -1,3 +1,12 @@
+/**
+ * @docs Morning Satsang attendance module
+ * Module at /morning-satsang-attendance: duty assign (auto rotation + multi-select), card marking
+ * (Present on Vardi / Present / Absent), and monthly report via RPCs get_monthly_morning_report,
+ * get_member_morning_detail, get_monthly_morning_summary_stats. Tables: morning_satsang_duty,
+ * morning_satsang_attendance. Assign tab pre-selects members already on roster (v0.6.1).
+ * @date 2026-04-12
+ * @tags morning-satsang, attendance, rpc
+ */
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { supabase } from '@/lib/supabase'

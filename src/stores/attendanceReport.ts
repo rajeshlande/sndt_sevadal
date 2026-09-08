@@ -1,3 +1,10 @@
+/**
+ * @docs Member attendance report uses IST dates and excludes Morning Satsang
+ * Exports (Excel/CSV/PDF) must use formatDateIST / YYYY-MM-DD Asia/Kolkata ranges (v0.4.8).
+ * Morning Satsang events are excluded via get_attendance_report RPC and client filters (v0.6.1).
+ * @date 2026-04-12
+ * @tags attendance-report, ist, export, morning-satsang
+ */
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { supabase } from '@/lib/supabase'

@@ -1,0 +1,68 @@
+/* MD2 elevation 0–24 restored for v3 class names used in this app.
+   https://vuetifyjs.com/en/getting-started/elevation-migration/ */
+.elevation-0 { box-shadow: 0px 0px 0px 0px rgba(0,0,0,.2), 0px 0px 0px 0px rgba(0,0,0,.14), 0px 0px 0px 0px rgba(0,0,0,.12) !important; }
+.elevation-1 { box-shadow: 0px 2px 1px -1px rgba(0,0,0,.2), 0px 1px 1px 0px rgba(0,0,0,.14), 0px 1px 3px 0px rgba(0,0,0,.12) !important; }
+.elevation-2 { box-shadow: 0px 3px 1px -2px rgba(0,0,0,.2), 0px 2px 2px 0px rgba(0,0,0,.14), 0px 1px 5px 0px rgba(0,0,0,.12) !important; }
+.elevation-3 { box-shadow: 0px 3px 3px -2px rgba(0,0,0,.2), 0px 3px 4px 0px rgba(0,0,0,.14), 0px 1px 8px 0px rgba(0,0,0,.12) !important; }
+.elevation-4 { box-shadow: 0px 2px 4px -1px rgba(0,0,0,.2), 0px 4px 5px 0px rgba(0,0,0,.14), 0px 1px 10px 0px rgba(0,0,0,.12) !important; }
+.elevation-5 { box-shadow: 0px 3px 5px -1px rgba(0,0,0,.2), 0px 5px 8px 0px rgba(0,0,0,.14), 0px 1px 14px 0px rgba(0,0,0,.12) !important; }
+.elevation-6 { box-shadow: 0px 3px 5px -1px rgba(0,0,0,.2), 0px 6px 10px 0px rgba(0,0,0,.14), 0px 1px 18px 0px rgba(0,0,0,.12) !important; }
+.elevation-7 { box-shadow: 0px 4px 5px -2px rgba(0,0,0,.2), 0px 7px 10px 1px rgba(0,0,0,.14), 0px 2px 16px 1px rgba(0,0,0,.12) !important; }
+.elevation-8 { box-shadow: 0px 5px 5px -3px rgba(0,0,0,.2), 0px 8px 10px 1px rgba(0,0,0,.14), 0px 3px 14px 2px rgba(0,0,0,.12) !important; }
+.elevation-9 { box-shadow: 0px 5px 6px -3px rgba(0,0,0,.2), 0px 9px 12px 1px rgba(0,0,0,.14), 0px 3px 16px 2px rgba(0,0,0,.12) !important; }
+.elevation-10 { box-shadow: 0px 6px 6px -3px rgba(0,0,0,.2), 0px 10px 14px 1px rgba(0,0,0,.14), 0px 4px 18px 3px rgba(0,0,0,.12) !important; }
+.elevation-11 { box-shadow: 0px 6px 7px -4px rgba(0,0,0,.2), 0px 11px 15px 1px rgba(0,0,0,.14), 0px 4px 20px 3px rgba(0,0,0,.12) !important; }
+.elevation-12 { box-shadow: 0px 7px 8px -4px rgba(0,0,0,.2), 0px 12px 17px 2px rgba(0,0,0,.14), 0px 5px 22px 4px rgba(0,0,0,.12) !important; }
+.elevation-13 { box-shadow: 0px 7px 8px -4px rgba(0,0,0,.2), 0px 13px 19px 2px rgba(0,0,0,.14), 0px 5px 24px 4px rgba(0,0,0,.12) !important; }
+.elevation-14 { box-shadow: 0px 7px 9px -4px rgba(0,0,0,.2), 0px 14px 21px 2px rgba(0,0,0,.14), 0px 5px 26px 4px rgba(0,0,0,.12) !important; }
+.elevation-15 { box-shadow: 0px 8px 9px -5px rgba(0,0,0,.2), 0px 15px 22px 2px rgba(0,0,0,.14), 0px 6px 28px 5px rgba(0,0,0,.12) !important; }
+.elevation-16 { box-shadow: 0px 8px 10px -5px rgba(0,0,0,.2), 0px 16px 24px 2px rgba(0,0,0,.14), 0px 6px 30px 5px rgba(0,0,0,.12) !important; }
+.elevation-17 { box-shadow: 0px 8px 11px -5px rgba(0,0,0,.2), 0px 17px 26px 2px rgba(0,0,0,.14), 0px 6px 32px 5px rgba(0,0,0,.12) !important; }
+.elevation-18 { box-shadow: 0px 9px 11px -5px rgba(0,0,0,.2), 0px 18px 28px 2px rgba(0,0,0,.14), 0px 7px 34px 6px rgba(0,0,0,.12) !important; }
+.elevation-19 { box-shadow: 0px 9px 12px -6px rgba(0,0,0,.2), 0px 19px 29px 2px rgba(0,0,0,.14), 0px 7px 36px 6px rgba(0,0,0,.12) !important; }
+.elevation-20 { box-shadow: 0px 10px 13px -6px rgba(0,0,0,.2), 0px 20px 31px 3px rgba(0,0,0,.14), 0px 8px 38px 7px rgba(0,0,0,.12) !important; }
+.elevation-21 { box-shadow: 0px 10px 13px -6px rgba(0,0,0,.2), 0px 21px 33px 3px rgba(0,0,0,.14), 0px 8px 40px 7px rgba(0,0,0,.12) !important; }
+.elevation-22 { box-shadow: 0px 10px 14px -6px rgba(0,0,0,.2), 0px 22px 35px 3px rgba(0,0,0,.14), 0px 8px 42px 7px rgba(0,0,0,.12) !important; }
+.elevation-23 { box-shadow: 0px 11px 14px -7px rgba(0,0,0,.2), 0px 23px 36px 3px rgba(0,0,0,.14), 0px 9px 44px 8px rgba(0,0,0,.12) !important; }
+.elevation-24 { box-shadow: 0px 11px 15px -7px rgba(0,0,0,.2), 0px 24px 38px 3px rgba(0,0,0,.14), 0px 9px 46px 8px rgba(0,0,0,.12) !important; }
+
+/* MD2 typography class aliases (v4 uses MD3 names). */
+.text-h1 { font-size: 6rem; font-weight: 300; line-height: 6rem; letter-spacing: -0.015625em; }
+.text-h2 { font-size: 3.75rem; font-weight: 300; line-height: 3.75rem; letter-spacing: -0.0083333333em; }
+.text-h3 { font-size: 3rem; font-weight: 400; line-height: 3.125rem; letter-spacing: normal; }
+.text-h4 { font-size: 2.125rem; font-weight: 400; line-height: 2.5rem; letter-spacing: 0.0073529412em; }
+.text-h5 { font-size: 1.5rem; font-weight: 400; line-height: 2rem; letter-spacing: normal; }
+.text-h6 { font-size: 1.25rem; font-weight: 500; line-height: 2rem; letter-spacing: 0.0125em; }
+.text-subtitle-1 { font-size: 1rem; font-weight: 400; line-height: 1.75rem; letter-spacing: 0.009375em; }
+.text-subtitle-2 { font-size: 0.875rem; font-weight: 500; line-height: 1.375rem; letter-spacing: 0.0071428571em; }
+.text-body-1 { font-size: 1rem; font-weight: 400; line-height: 1.5rem; letter-spacing: 0.03125em; }
+.text-body-2 { font-size: 0.875rem; font-weight: 400; line-height: 1.25rem; letter-spacing: 0.0178571429em; }
+.text-caption { font-size: 0.75rem; font-weight: 400; line-height: 1.25rem; letter-spacing: 0.0333333333em; }
+.text-overline { font-size: 0.75rem; font-weight: 500; line-height: 2rem; letter-spacing: 0.1666666667em; text-transform: uppercase; }
+
+/* Restore v3-looking buttons and nav after Vuetify 4 dropped the global reset. */
+.v-btn {
+  letter-spacing: 0.0892857143em;
+}
+
+.v-btn.bg-primary,
+.v-btn.bg-secondary,
+.v-btn.bg-error,
+.v-btn.bg-success,
+.v-btn.bg-info,
+.v-btn.bg-accent {
+  color: #fff;
+}
+
+.v-navigation-drawer .v-list-item,
+.v-menu .v-list-item,
+.v-list-item .v-list-item-title,
+.v-list-item .v-list-item-subtitle {
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.v-navigation-drawer .v-list-item--active,
+.v-navigation-drawer .v-list-item--active .v-list-item-title,
+.v-navigation-drawer .v-list-item--active .v-icon {
+  color: rgb(var(--v-theme-primary));
+}

@@ -20,7 +20,7 @@
       <v-window-item v-if="canAssign" value="assign">
         <v-card variant="outlined" class="mb-4">
           <v-card-text>
-            <v-row dense>
+            <v-row density="compact">
               <v-col cols="12" sm="6">
                 <v-text-field
                   v-model="dutyDateAssign"
@@ -56,7 +56,7 @@
               No event exists for this date. Create one under Events first.
             </v-alert>
 
-            <v-row dense class="mt-2">
+            <v-row density="compact" class="mt-2">
               <v-col cols="12" sm="4">
                 <v-text-field
                   v-model="searchAssign"
@@ -172,7 +172,7 @@
       <v-window-item v-if="canMark" value="mark">
         <v-card variant="outlined" class="mb-4">
           <v-card-text>
-            <v-row dense>
+            <v-row density="compact">
               <v-col cols="12" sm="6">
                 <v-text-field
                   v-model="dutyDateMark"
@@ -267,7 +267,7 @@
         <!-- Month selector -->
         <v-card variant="outlined" class="mb-4">
           <v-card-text>
-            <v-row dense>
+            <v-row density="compact">
               <v-col cols="6" sm="3">
                 <v-select
                   v-model="reportMonth"

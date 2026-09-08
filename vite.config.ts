@@ -69,7 +69,17 @@ export default defineConfig({
     chunkSizeWarningLimit: 1000
   },
   optimizeDeps: {
-    include: ['vue', 'vue-router', 'pinia', 'vuetify']
+    include: [
+      'vue',
+      'vue-router',
+      'pinia',
+      'vuetify',
+      'vuetify/components/VOverlay',
+      'vuetify/components/VDialog',
+      'vuetify/components/VMenu',
+      'vuetify/components/VSelect',
+      'vuetify/components/VTooltip'
+    ]
   },
   resolve: {
     alias: {

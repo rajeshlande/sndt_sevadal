@@ -159,7 +159,7 @@
                 <template v-slot:item="{ props, item }">
                   <v-list-item v-bind="props">
                     <v-list-item-title>
-                      {{ item.raw.name ? `Unit ${item.raw.number} - ${item.raw.name}` : `Unit ${item.raw.number}` }}
+                      {{ item.name ? `Unit ${item.number} - ${item.name}` : `Unit ${item.number}` }}
                     </v-list-item-title>
                   </v-list-item>
                 </template>

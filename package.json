@@ -1,7 +1,7 @@
 {
   "name": "sevadal-app",
   "private": true,
-  "version": "0.6.1",
+  "version": "0.7.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
     "version:minor": "npm version minor --no-git-tag-version && npm run changelog:update",
     "version:major": "npm version major --no-git-tag-version && npm run changelog:update",
     "changelog:update": "node scripts/update-changelog.js",
+    "obsidian:sync": "node scripts/sync-docs-to-obsidian.js",
     "changelog:generate": "conventional-changelog -p angular -i CHANGELOG.md -s",
     "release:prepare": "npm run changelog:generate && npm run version:patch",
     "release:create": "git add . && git commit -m \"chore: bump version\" && git tag v$(node -p \"require('./package.json').version\")",
@@ -36,8 +37,7 @@
     "vue-chartjs": "^5.3.2",
     "vue-router": "^4.5.1",
     "vue3-qr-reader": "^1.0.0",
-    "vuetify": "^3.8.8",
-    "vuetify-use-dialog": "^0.6.11"
+    "vuetify": "4.2.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.3",

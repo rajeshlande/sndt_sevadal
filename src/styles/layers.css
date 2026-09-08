@@ -1,0 +1,14 @@
+/* Declare cascade layer order before Vuetify 4 styles parse.
+   https://vuetifyjs.com/en/getting-started/upgrade-guide/#layers */
+@layer vuetify-core, vuetify-components, vuetify-overrides, vuetify-utilities, vuetify-final;
+
+@layer vuetify-core.reset {
+  ul, ol, figure, details, summary {
+    padding: 0;
+    margin: 0;
+  }
+
+  h1, h2, h3, h4, h5, h6, p {
+    margin: 0;
+  }
+}

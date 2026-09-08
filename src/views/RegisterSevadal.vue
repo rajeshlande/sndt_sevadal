@@ -1,6 +1,6 @@
 <template>
   <v-container fluid class="pa-4">
-    <v-row justify="center">
+    <v-row class="justify-center">
       <v-col cols="12" md="8" lg="6">
         <v-card class="registration-card" elevation="2">
           <v-card-title class="text-h4 text-center py-4">
@@ -44,7 +44,7 @@
                     <template v-slot:item="{ props, item }">
                       <v-list-item v-bind="props">
                         <v-list-item-title>
-                          {{ item.raw.number && item.raw.name ? `Unit ${item.raw.number} - ${item.raw.name}` : item.raw.number ? `Unit ${item.raw.number}` : item.raw.name }}
+                          {{ item.number && item.name ? `Unit ${item.number} - ${item.name}` : item.number ? `Unit ${item.number}` : item.name }}
                         </v-list-item-title>
                       </v-list-item>
                     </template>

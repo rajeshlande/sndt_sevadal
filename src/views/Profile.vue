@@ -1,6 +1,6 @@
 <template>
   <v-container>
-    <v-row justify="center">
+    <v-row class="justify-center">
       <v-col cols="12" md="8" lg="6">
         <!-- Success Message -->
         <v-alert

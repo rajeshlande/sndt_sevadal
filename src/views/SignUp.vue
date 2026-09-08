@@ -1,6 +1,6 @@
 <template>
-  <v-container class="fill-height">
-    <v-row justify="center" align="center">
+  <v-container class="fill-height d-flex align-center flex-wrap">
+    <v-row class="justify-center align-center">
       <v-col cols="12" sm="8" md="6" lg="4">
         <v-card class="elevation-12 pa-8">
           <!-- Header -->

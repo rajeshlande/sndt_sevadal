@@ -16,7 +16,7 @@
       </div>
 
       <!-- Stats cards -->
-      <v-row v-else dense class="mb-4">
+      <v-row v-else density="compact" class="mb-4">
         <v-col cols="6" sm="3">
           <v-card variant="tonal" color="primary" class="text-center pa-2">
             <div class="text-h5 font-weight-bold">{{ stats.totalDuties }}</div>

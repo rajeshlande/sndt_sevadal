@@ -222,7 +222,7 @@
     </v-card>
 
     <!-- Loading State -->
-    <v-row v-if="loading" justify="center" align="center" class="fill-height">
+    <v-row v-if="loading" class="justify-center align-center fill-height">
       <v-col cols="12" class="text-center">
         <v-progress-circular
           indeterminate

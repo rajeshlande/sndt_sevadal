@@ -1,3 +1,11 @@
+/**
+ * @docs Attendance upsert prevents duplicates across manual and QR flows
+ * Unique (member_id, event_id) plus upsert_attendance_record RPC stop duplicate rows when
+ * marking from /attendance and /qr-attendance (v0.4.5). Statuses: Present on Vardi, Present, Absent.
+ * Morning Satsang events are excluded from this page's event dropdown (v0.6.1).
+ * @date 2026-02-09
+ * @tags attendance, qr, upsert
+ */
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { supabase } from '@/lib/supabase'

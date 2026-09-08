@@ -58,7 +58,7 @@
               <!-- Date Range Filter -->
               <div class="mb-4">
                 <v-label class="text-caption font-weight-medium mb-2">Date Range</v-label>
-                <v-row dense>
+                <v-row density="compact">
                   <v-col cols="6">
                     <v-text-field
                       v-model="attendanceFilters.dateFrom"

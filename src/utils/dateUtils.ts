@@ -1,3 +1,10 @@
+/**
+ * @docs All report dates use Asia Kolkata IST
+ * formatDateIST and getDateRangeForFilter return YYYY-MM-DD in IST for RPC params and Excel/CSV
+ * filenames. Fixes dateRange.split TypeError when Date objects were passed (v0.4.8).
+ * @date 2026-03-16
+ * @tags dates, ist, attendance-report
+ */
 import { format, parseISO, isValid, isDate } from 'date-fns'
 import { toZonedTime } from 'date-fns-tz'
 

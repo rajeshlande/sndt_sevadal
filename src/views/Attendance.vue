@@ -28,7 +28,7 @@
                   <template v-slot:item="{ props, item }">
                     <v-list-item v-bind="props">
                       <v-list-item-title>
-                        {{ formatEventDate(item.raw.event_date) }} | {{ item.raw.location }}
+                        {{ formatEventDate(item.event_date) }} | {{ item.location }}
                       </v-list-item-title>
                     </v-list-item>
                   </template>

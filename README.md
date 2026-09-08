@@ -1,6 +1,6 @@
 # Sevadal Member Management System
 
-![Version](https://img.shields.io/badge/version-0.6.1-blue.svg)
+![Version](https://img.shields.io/badge/version-0.7.1-blue.svg)
 
 A web application for managing Sevadal members, attendance, events, and reporting. Designed for organizations to efficiently register, track, and manage their Sevadal teams and activities.
 
@@ -29,7 +29,7 @@ The version is automatically updated across all locations when you run version b
 - **Vue 3**: The core JavaScript framework for building the UI.
 - **TypeScript**: Type-safe JavaScript for scalable app development.
 - **Vite**: Fast build tool and development server.
-- **Vuetify 3**: Material Design component framework for Vue.
+- **Vuetify 4**: Material Design component framework for Vue.
 - **Pinia**: State management for Vue 3.
 - **Vue Router**: Official router for Vue.js for SPA navigation.
 - **Supabase**: Backend-as-a-Service (BaaS) for authentication and database (PostgreSQL).

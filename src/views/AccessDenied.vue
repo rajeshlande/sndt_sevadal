@@ -1,5 +1,5 @@
 <template>
-  <v-container class="fill-height">
+  <v-container class="fill-height d-flex align-center flex-wrap">
     <v-responsive class="align-center text-center fill-height">
       <v-card class="mx-auto" max-width="600">
         <v-card-text class="pa-8">

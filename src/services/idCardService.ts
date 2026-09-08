@@ -1,6 +1,11 @@
-// Simplified ID Card Service - Trusts Database Constraints
-// This version relies on database-level validation instead of complex frontend checks
-
+/**
+ * @docs ID card service trusts database validation
+ * Issue / collect / replace / reissue flows rely on DB triggers and constraints
+ * (migration 20260202_id_card_system_complete). Frontend stays thin; audit via id_card_transactions.
+ * See ID_CARD_COMPLETE_GUIDE.md and vault note 05 - ID Card System.
+ * @date 2026-02-02
+ * @tags id-cards, supabase, validation
+ */
 import { supabase } from '@/lib/supabase'
 import type { IDCard, CreateIDCard, UpdateIDCardStatus, IDCardTransaction } from '@/types/idCard'
 

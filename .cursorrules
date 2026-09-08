@@ -1,5 +1,36 @@
 # Cursor AI Rules for Sevadal App
 
+## Obsidian Knowledge Base (sync with vault)
+
+### Vault paths
+- **Sevadal vault folder:** `C:\Users\Rajesh\Documents\Obsidian Vault\sevadal-app\`
+- **Not the same project:** `...\Obsidian Vault\snsd-attendance\` (Next.js SNSD app)
+- **Bridge guide:** `.cursor/OBSIDIAN.md` — how to `@` vault notes while coding
+- **Always-on rule:** `.cursor/rules/obsidian-knowledge.mdc`
+
+### Rule: Prefer vault notes for product context
+- Architecture → `01 - Architecture & Tech Stack.md`
+- Schema / RPCs / RLS → `02 - Database Schema & Security.md`
+- Routes & features → `03 - Features & Pages.md`
+- ID cards → `05 - ID Card System.md`
+- Dated decisions → `Developer Logs/`
+- Ask the user (or use `@`) to attach these notes for non-trivial work
+
+### Rule: Keep vault and code aligned
+- After schema or route changes, suggest updating the matching Obsidian note
+- Use `@docs` block comments in source for decisions; sync with `npm run obsidian:sync`
+- Coding standards stay in this file + `AGENTS.md`; product knowledge stays in Obsidian
+
+### Rule: @docs comment format
+```
+/**
+ * @docs Short title
+ * Explanation for the Developer Log.
+ * @date YYYY-MM-DD
+ * @tags tag1, tag2
+ */
+```
+
 ## Version Management Rules
 
 ### Rule: Enforce Version Bump on App Changes
@@ -24,7 +55,7 @@
 ### Rule: Vue Component Standards
 - Use Composition API with `<script setup>`
 - Include proper TypeScript types
-- Follow Vuetify 3 design patterns
+- Follow Vuetify 4 design patterns
 - Implement responsive design for mobile
 
 ### Rule: State Management
