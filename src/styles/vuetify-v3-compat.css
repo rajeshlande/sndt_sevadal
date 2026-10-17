@@ -66,3 +66,17 @@
 .v-navigation-drawer .v-list-item--active .v-icon {
   color: rgb(var(--v-theme-primary));
 }
+
+/* Lighthouse Performance & Accessibility optimizations */
+@font-face {
+  font-family: "Material Design Icons";
+  font-display: swap;
+}
+
+.text-medium-emphasis {
+  color: rgba(var(--v-theme-on-surface), 0.78) !important;
+}
+
+.v-field-label {
+  color: rgba(var(--v-theme-on-surface), 0.75) !important;
+}

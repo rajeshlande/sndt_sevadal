@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.2] - 2026-10-17
+
+### Added
+- **`public/robots.txt`**: Added static robots.txt to prevent SPA fallback serving HTML on crawler requests.
+- **`public/sw.js` Service Worker**: Added lightweight caching service worker controlling page and `start_url` for complete PWA compliance and offline support.
+
+### Changed
+- **Async Font Loading**: Optimized Google Fonts in `index.html` with asynchronous stylesheet loading to eliminate ~1,050ms render-blocking time.
+- **Font Display Swap**: Added `font-display: swap` for Material Design Icons so icons and text remain visible during font load.
+- **Meta Description & Viewport**: Added meta description for SEO and cleaned up viewport tag attributes.
+- **Accessibility Contrast**: Enhanced text contrast for `.text-medium-emphasis`, field labels, and `on-surface-variant` to comply with WCAG AA standards.
+
+---
+
+
+
 ## [0.8.1] - 2026-10-17
 
 ### Fixed

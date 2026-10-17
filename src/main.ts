@@ -59,7 +59,7 @@ const vuetify = createVuetify({
           'on-warning': '#000000',
           'on-surface': '#566a7f',
           'on-background': '#566a7f',
-          'on-surface-variant': '#8592a3'
+          'on-surface-variant': '#566a7f'
         }
       },
       dark: {
