@@ -1,5 +1,6 @@
 <template>
-  <v-container class="fill-height d-flex align-center flex-wrap">
+  <v-main>
+    <v-container class="fill-height d-flex align-center flex-wrap">
     <v-responsive class="align-center text-center fill-height">
       <v-card class="mx-auto" max-width="600">
         <v-card-text class="pa-8">
@@ -68,7 +69,8 @@
         </v-card-text>
       </v-card>
     </v-responsive>
-  </v-container>
+    </v-container>
+  </v-main>
 </template>
 
 <script setup lang="ts">
@@ -84,6 +86,6 @@ onMounted(() => {
 
 <style scoped>
 .fill-height {
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 </style>

@@ -8,6 +8,7 @@ import { aliases, mdi } from 'vuetify/iconsets/mdi'
 import 'vuetify/styles'
 import './styles/vuetify-v3-compat.css'
 import '@mdi/font/css/materialdesignicons.css'
+import './assets/mobile.css'
 
 import { setupLogger } from '@/utils/logger'
 import './style.css'
@@ -86,11 +87,7 @@ const vuetify = createVuetify({
       }
     }
   },
-  defaults: {
-    VBtn: {
-      class: 'text-uppercase'
-    }
-  }
+
 })
 
 // Create Pinia instance

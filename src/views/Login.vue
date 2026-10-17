@@ -1,16 +1,17 @@
 <template>
-  <v-container class="fill-height d-flex align-center flex-wrap">
+  <v-main>
+    <v-container class="fill-height d-flex align-center flex-wrap login-container">
     <v-row class="justify-center align-center">
-      <v-col cols="12" sm="8" md="6" lg="4">
-        <v-card class="elevation-12">
-          <v-card-title class="text-center pt-6">
+      <v-col cols="12" sm="10" md="6" lg="4" class="login-col">
+        <v-card class="elevation-12 login-card">
+          <v-card-title class="text-center pt-4 pt-sm-6">
             <v-icon
               icon="mdi-account-circle"
               size="48"
               color="primary"
-              class="mb-4"
+              class="mb-3 mb-sm-4"
             ></v-icon>
-            <div class="text-h4 font-weight-bold">Welcome Back</div>
+            <div class="text-h5 text-h4-sm font-weight-bold">Welcome Back</div>
             <div class="text-subtitle-1 text-medium-emphasis">
               Sign in to continue to Sevadal
             </div>
@@ -32,6 +33,8 @@
                 prepend-inner-icon="mdi-email"
                 variant="outlined"
                 class="mb-4"
+                inputmode="email"
+                enterkeyhint="next"
               ></v-text-field>
 
               <v-text-field
@@ -46,6 +49,8 @@
                 @click:append-inner="showPassword = !showPassword"
                 variant="outlined"
                 class="mb-4"
+                inputmode="text"
+                enterkeyhint="done"
               ></v-text-field>
 
               <div class="d-flex align-center justify-space-between mb-4">
@@ -71,6 +76,7 @@
                 type="submit"
                 :loading="isLoading"
                 :disabled="!isFormValid || isLoading"
+                class="login-button"
               >
                 Sign In
               </v-btn>
@@ -93,8 +99,13 @@
     </v-row>
 
     <!-- Password Reset Dialog -->
-    <v-dialog v-model="showResetDialog" max-width="400">
+    <v-dialog
+      v-model="showResetDialog"
+      :max-width="$vuetify.display.smAndDown ? '100%' : '400'"
+      :class="$vuetify.display.smAndDown ? 'mobile-bottom-sheet' : 'mobile-dialog'"
+    >
       <v-card>
+        <div v-if="$vuetify.display.smAndDown" class="bottom-sheet-handle"></div>
         <v-card-title>Reset Password</v-card-title>
         <v-card-text>
           <v-form
@@ -111,13 +122,14 @@
               autocomplete="email"
               prepend-inner-icon="mdi-email"
               variant="outlined"
+              inputmode="email"
+              enterkeyhint="done"
             ></v-text-field>
           </v-form>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
           <v-btn
-            color="primary"
             variant="text"
             @click="showResetDialog = false"
           >
@@ -140,11 +152,57 @@
       v-model="showSnackbar"
       :color="snackbarColor"
       :timeout="3000"
+      location="top"
     >
       {{ snackbarText }}
     </v-snackbar>
-  </v-container>
+    </v-container>
+  </v-main>
 </template>
+
+<style scoped>
+.login-container {
+  min-height: 100dvh;
+  padding: 20px;
+  padding-top: env(safe-area-inset-top, 20px);
+  padding-bottom: env(safe-area-inset-bottom, 20px);
+}
+
+.login-col {
+  width: 100%;
+}
+
+.login-card {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.login-button {
+  min-height: 48px;
+}
+
+/* Mobile adjustments */
+@media (max-width: 600px) {
+  .login-container {
+    padding: 12px;
+  }
+  
+  .login-col {
+    width: 100%;
+  }
+  
+  .login-button {
+    min-height: 44px;
+  }
+}
+
+/* Responsive text sizes */
+@media (max-width: 768px) {
+  .text-h4-sm {
+    font-size: 1.5rem !important;
+  }
+}
+</style>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'

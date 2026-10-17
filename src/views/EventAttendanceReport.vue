@@ -15,7 +15,7 @@
                 return-object
                 label="Select Event"
                 variant="outlined"
-                density="compact"
+                density="comfortable"
                 class="event-select"
                 @update:model-value="handleEventSelection"
               ></v-select>

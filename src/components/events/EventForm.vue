@@ -1,7 +1,8 @@
 <template>
   <v-dialog
     v-model="dialog"
-    max-width="600px"
+    :max-width="$vuetify.display.smAndDown ? '100%' : '600px'"
+    :class="$vuetify.display.smAndDown ? 'mobile-bottom-sheet' : ''"
     persistent
   >
     <template v-slot:activator="{ props }">
@@ -15,6 +16,7 @@
     </template>
 
     <v-card>
+      <div v-if="$vuetify.display.smAndDown" class="bottom-sheet-handle"></div>
       <v-card-title class="text-h5">
         {{ isEditing ? 'Edit Event' : 'Create New Event' }}
       </v-card-title>
@@ -30,6 +32,8 @@
             label="Event Name"
             :rules="[v => !!v || 'Event name is required']"
             required
+            inputmode="text"
+            enterkeyhint="next"
           />
 
           <v-text-field
@@ -43,6 +47,8 @@
           <v-text-field
             v-model="formData.location"
             label="Location"
+            inputmode="text"
+            enterkeyhint="next"
           />
 
           <v-select

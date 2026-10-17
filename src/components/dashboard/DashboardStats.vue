@@ -143,8 +143,14 @@ const getAttendanceRateColor = (rate?: number) => {
   height: 100%;
   transition: transform 0.2s ease;
 
-  &:hover {
-    transform: translateY(-4px);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateY(-4px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.98);
   }
 }
 </style> 

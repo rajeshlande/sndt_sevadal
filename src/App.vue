@@ -6,28 +6,24 @@ import GlobalMessage from '@/components/GlobalMessage.vue'
 const authStore = useAuthStore()
 
 onMounted(async () => {
-  console.log('Initializing auth store...')
   await authStore.initialize()
-  console.log('Auth store initialized:', {
-    isAuthenticated: authStore.isAuthenticated,
-    user: authStore.currentUser,
-    role: authStore.currentUser?.role
-  })
 })
 </script>
 
 <template>
-  <v-app>
-    <v-main>
-      <router-view />
-    </v-main>
+  <v-app class="app-shell">
+    <router-view />
     <GlobalMessage />
   </v-app>
 </template>
 
 <style>
 #app {
-  height: 100vh;
+  min-height: 100dvh;
+}
+
+.app-shell {
+  min-height: 100dvh;
 }
 
 /* Dark mode styles */

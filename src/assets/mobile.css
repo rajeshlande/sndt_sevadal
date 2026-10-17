@@ -1,0 +1,160 @@
+/* Mobile Native Optimization Styles */
+/* Implements mobile-native and apple-design principles */
+
+/* 1. Remove tap highlight on iOS/Android without global touch-action or overscroll killing */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* 2. Prevent page zoom on input focus - enforce 16px minimum on touch */
+input,
+textarea,
+select,
+.v-field input,
+.v-field textarea {
+  font-size: 16px !important;
+}
+
+/* 3. Optimize interactive controls for touch */
+button,
+a,
+[role="button"],
+.v-btn {
+  touch-action: manipulation;
+}
+
+/* User-select restricted to buttons, tabs, chips — NEVER on body or readable copy */
+button,
+[role="button"],
+.v-btn,
+.v-tab,
+.v-chip {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 4. Touch feedback: instant :active scale (100ms ease-out) */
+button:active,
+[role="button"]:active,
+.v-btn:active,
+.v-list-item--link:active {
+  transform: scale(0.97);
+  transition: transform 100ms ease-out;
+}
+
+/* 5. Gated hover states: ONLY for pointer: fine and hover: hover */
+@media (hover: hover) and (pointer: fine) {
+  .v-btn:hover {
+    transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  }
+}
+
+/* 6. Safe area padding — ONLY on chrome, never letterboxing the entire viewport */
+.v-app-bar {
+  padding-top: env(safe-area-inset-top, 0);
+}
+
+.v-snackbar {
+  padding-top: calc(0.5rem + env(safe-area-inset-top, 0));
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0));
+}
+
+/* 7. App shell viewport units */
+.app-shell {
+  min-height: 100dvh;
+}
+
+.hero-section {
+  min-height: 100svh;
+}
+
+/* 8. Overscroll containment on drawers and inner scroll containers */
+.v-navigation-drawer,
+.v-navigation-drawer__content {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.scroll-container {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 9. Reduced motion support: 200ms opacity cross-fades, preserve essential feedback */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transform: none !important;
+    animation-duration: 200ms !important;
+    transition-duration: 200ms !important;
+  }
+
+  button:active,
+  [role="button"]:active,
+  .v-btn:active {
+    transform: none !important;
+    opacity: 0.7;
+  }
+}
+
+/* 10. Reduced transparency support */
+@media (prefers-reduced-transparency: reduce) {
+  .v-app-bar,
+  .v-card,
+  .v-sheet,
+  .v-dialog {
+    background-color: var(--sneat-surface, #ffffff) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* 11. Gesture tracks & handles */
+.carousel-track {
+  touch-action: pan-y;
+}
+
+.drag-surface {
+  touch-action: none;
+}
+
+/* 12. Fluid mobile bottom sheet styling */
+.mobile-bottom-sheet {
+  align-self: flex-end !important;
+  margin: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
+.mobile-bottom-sheet > .v-card {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  border-top-left-radius: 20px !important;
+  border-top-right-radius: 20px !important;
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 16px)) !important;
+  max-height: 85dvh;
+  overflow-y: auto;
+}
+
+.bottom-sheet-handle {
+  width: 36px;
+  height: 4px;
+  background-color: rgba(var(--v-theme-on-surface), 0.2);
+  border-radius: 2px;
+  margin: 8px auto 4px auto;
+  touch-action: none;
+}
+
+/* 13. Accessible minimum touch target heights on touch screens */
+@media (pointer: coarse) {
+  .v-field {
+    min-height: 44px !important;
+  }
+  .v-btn {
+    min-height: 44px;
+  }
+}

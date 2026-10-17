@@ -196,8 +196,14 @@ onMounted(() => {
   transition: transform 0.2s;
 }
 
-.stat-card:hover {
-  transform: translateY(-5px);
+@media (hover: hover) and (pointer: fine) {
+  .stat-card:hover {
+    transform: translateY(-5px);
+  }
+}
+
+.stat-card:active {
+  transform: scale(0.97);
 }
 
 .v-card-title {

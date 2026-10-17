@@ -1,5 +1,8 @@
+/* Import mobile-specific optimizations first - must be before all other CSS */
+@import './assets/mobile.css';
+
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
   line-height: 1.5;
   font-weight: 400;
   font-synthesis: none;
@@ -12,32 +15,52 @@
 html, body {
   margin: 0;
   padding: 0;
-  min-height: 100vh;
   width: 100%;
+  min-height: 100%;
   overflow-x: hidden;
+  overflow-y: auto;
   background-color: rgb(var(--v-theme-background));
   color: rgb(var(--v-theme-on-background));
 }
 
+/* Optical tracking & inverse leading (Apple Typography Guidelines) */
+.text-h1, .text-h2, .text-h3, .text-h4 {
+  letter-spacing: -0.025em !important;
+  line-height: 1.15 !important;
+}
+
+.text-h5, .text-h6 {
+  letter-spacing: -0.015em !important;
+  line-height: 1.25 !important;
+}
+
+.text-subtitle-1, .text-subtitle-2 {
+  letter-spacing: -0.005em !important;
+}
+
+.text-body-1, .text-body-2 {
+  letter-spacing: 0 !important;
+  line-height: 1.5 !important;
+}
+
 #app {
   width: 100%;
-  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   padding: 0;
   background-color: rgb(var(--v-theme-background));
 }
 
-/* Ensure Vuetify containers fill the viewport */
+/* Ensure Vuetify containers have proper background and spacing */
 .v-container {
-  min-height: 100vh;
   background-color: rgb(var(--v-theme-background));
   padding: 16px;
 }
 
-/* Remove conflicting styles */
+/* Ensure application root fills viewport */
 .v-application {
   width: 100%;
-  min-height: 100vh;
+  min-height: 100dvh;
   background-color: rgb(var(--v-theme-background));
 }
 
@@ -45,6 +68,7 @@ html, body {
 .v-card {
   background-color: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
+  border-radius: 12px;
 }
 
 /* Mobile-specific fixes */
@@ -55,6 +79,7 @@ html, body {
   
   .v-card {
     margin-bottom: 12px;
+    border-radius: 8px;
   }
   
   /* Ensure full-width on mobile */
@@ -66,12 +91,17 @@ html, body {
   .v-col {
     padding: 8px;
   }
+  
+  /* Ensure touch targets are at least 44px on mobile */
+  .v-btn {
+    min-height: 44px;
+  }
 }
 
-/* Ensure proper scrolling behavior */
+/* Ensure proper background for main */
 .v-main {
   background-color: rgb(var(--v-theme-background));
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* Fix for skeleton loaders */
@@ -82,4 +112,10 @@ html, body {
 /* Ensure proper text contrast */
 .text-medium-emphasis {
   color: rgb(var(--v-theme-on-surface-variant));
+}
+
+/* Selection styling */
+::selection {
+  background: rgb(var(--v-selection-color));
+  color: rgb(var(--v-selection-text-color));
 }

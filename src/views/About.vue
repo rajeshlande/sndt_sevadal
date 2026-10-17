@@ -354,7 +354,13 @@ const environment = computed(() => appVersionInfo.value.environment)
   transition: background-color 0.2s ease;
 }
 
-.v-list-item:hover {
+@media (hover: hover) and (pointer: fine) {
+  .v-list-item:hover {
+    background-color: rgb(var(--v-theme-surface-variant));
+  }
+}
+
+.v-list-item:active {
   background-color: rgb(var(--v-theme-surface-variant));
 }
 

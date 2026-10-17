@@ -21,7 +21,7 @@
                   item-title="title"
                   item-value="event_id"
                   variant="outlined"
-                  density="compact"
+                  density="comfortable"
                   clearable
                   :loading="loading"
                   :disabled="loading"
@@ -34,7 +34,7 @@
                   v-model="eventRemarks"
                   label="Event Remarks"
                   variant="outlined"
-                  density="compact"
+                  density="comfortable"
                   :loading="loading"
                   :disabled="loading"
                   @update:model-value="handleRemarksChange"
@@ -338,6 +338,7 @@ import { useMessageStore } from '@/stores/message'
 import { formatEventDate, getEventCategory } from '@/utils/dateUtils'
 import type { Event } from '@/types/event'
 import QRScanner from '@/components/attendance/QRScanner.vue'
+import { triggerHaptic } from '@/utils/haptics'
 
 // Stores
 const attendanceStore = useAttendanceStore()
@@ -492,6 +493,7 @@ const handleRemarksChange = () => {
 }
 
 const handleQRAttendanceMarked = (result: any) => {
+  triggerHaptic('success')
   messageStore.showMessage(`${result.memberName} marked as present via QR scan`, 'success')
   // Refresh attendance data to show updated list
   if (selectedEventId.value) {
@@ -500,6 +502,7 @@ const handleQRAttendanceMarked = (result: any) => {
 }
 
 const handleQRError = (message: string) => {
+  triggerHaptic('error')
   messageStore.showMessage(message, 'error')
 }
 

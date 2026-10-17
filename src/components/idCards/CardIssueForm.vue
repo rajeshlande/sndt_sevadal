@@ -485,8 +485,14 @@ onMounted(() => {
   cursor: pointer;
 }
 
-.member-item:hover {
-  background-color: #f5f5f5;
+@media (hover: hover) and (pointer: fine) {
+  .member-item:hover {
+    background-color: #f5f5f5;
+  }
+}
+
+.member-item:active {
+  background-color: #f0f0f0;
 }
 
 .v-list {

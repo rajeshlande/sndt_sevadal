@@ -1,6 +1,6 @@
 <template>
-  <v-app>
-    <!-- Navigation Drawer -->
+  <v-layout class="app-layout">
+    <!-- Navigation Drawer - Permanent rail with hover-to-expand as in origin repo -->
     <v-navigation-drawer
       v-model="drawer"
       :rail="rail"
@@ -10,13 +10,16 @@
     >
       <v-list-item
         prepend-avatar="/profile-icon.svg"
-        :title="authStore.profile?.full_name || 'Loading...'"
+        :title="!rail ? userDisplayName : undefined"
+        :subtitle="!rail ? userRoleDisplay : undefined"
+        class="drawer-header"
       >
-        <template v-slot:append>
+        <template v-if="!rail" v-slot:append>
           <v-btn
             variant="text"
             icon="mdi-chevron-left"
             @click.stop="rail = !rail"
+            aria-label="Toggle navigation rail"
           ></v-btn>
         </template>
       </v-list-item>
@@ -26,23 +29,26 @@
       <v-list density="compact" nav>
         <v-list-item
           v-for="item in menuItems"
-          :key="item.title"
-          :value="item.title"
+          :key="item.to"
           :to="item.to"
           :prepend-icon="item.icon"
           :title="item.title"
-        >
-        </v-list-item>
+        ></v-list-item>
       </v-list>
     </v-navigation-drawer>
 
     <!-- App Bar -->
-    <v-app-bar>
-      <v-app-bar-nav-icon @click="drawer = !drawer"></v-app-bar-nav-icon>
-      <v-toolbar-title>Sevadal</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <v-app-bar elevation="1">
+      <v-app-bar-nav-icon
+        @click="drawer = !drawer"
+        aria-label="Toggle navigation drawer"
+      ></v-app-bar-nav-icon>
 
-      <!-- Remove Theme Toggle since it depends on settings store -->
+      <v-toolbar-title class="font-weight-bold">
+        Sevadal
+      </v-toolbar-title>
+
+      <v-spacer></v-spacer>
 
       <!-- User Menu -->
       <v-menu>
@@ -50,38 +56,51 @@
           <v-btn
             icon
             v-bind="props"
+            aria-label="User account menu"
           >
             <v-avatar size="32">
-              <v-img src="/profile-icon.svg"></v-img>
+              <v-img src="/profile-icon.svg" alt="User avatar"></v-img>
             </v-avatar>
           </v-btn>
         </template>
 
-        <v-list>
+        <v-list density="comfortable" elevation="8" class="rounded-lg">
+          <v-list-item
+            prepend-avatar="/profile-icon.svg"
+            :title="userDisplayName"
+            :subtitle="userRoleDisplay"
+            class="py-2"
+          ></v-list-item>
+          <v-divider class="my-1"></v-divider>
           <v-list-item
             prepend-icon="mdi-account"
             title="Profile"
             to="/profile"
           ></v-list-item>
-          <!-- Remove Settings menu item -->
-          <v-divider></v-divider>
+          <v-list-item
+            prepend-icon="mdi-information"
+            title="About"
+            to="/about"
+          ></v-list-item>
+          <v-divider class="my-1"></v-divider>
           <v-list-item
             prepend-icon="mdi-logout"
-            title="Logout"
+            title="Sign Out"
+            class="text-error"
             @click="logout"
           ></v-list-item>
         </v-list>
       </v-menu>
     </v-app-bar>
 
-    <!-- Main Content -->
-    <v-main>
-      <v-container fluid>
+    <!-- Main Content Area -->
+    <v-main class="app-main">
+      <v-container fluid class="pa-4 pa-sm-6">
         <router-view></router-view>
       </v-container>
     </v-main>
 
-    <!-- Snackbar for unauthorized access -->
+    <!-- Global feedback snackbar -->
     <v-snackbar
       v-model="snackbar.show"
       :color="snackbar.color"
@@ -97,27 +116,34 @@
         <span>{{ snackbar.text.split(' ').slice(1).join(' ') }}</span>
       </div>
     </v-snackbar>
-  </v-app>
+  </v-layout>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '../../stores/auth'
-
-interface MenuItem {
-  title: string
-  icon: string
-  to: string
-  adminOnly?: boolean
-}
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
 const authStore = useAuthStore()
-// Remove settingsStore import and initialization
 
 const drawer = ref(true)
 const rail = ref(true)
+
+const userDisplayName = computed(() => {
+  return authStore.profile?.full_name || (authStore.user as any)?.user_metadata?.full_name || 'User'
+})
+
+const userRoleDisplay = computed(() => {
+  if (authStore.isAdmin) return 'Administrator'
+  if (authStore.isSevadalAdhikari) return 'Sevadal Adhikari'
+  if (authStore.isModerator) return 'Moderator'
+  if (authStore.profile?.role) {
+    const r = authStore.profile.role
+    return r.charAt(0).toUpperCase() + r.slice(1)
+  }
+  return 'Member'
+})
 
 const snackbar = ref({
   show: false,
@@ -134,8 +160,6 @@ const showSnackbar = (text: string, color: 'error' | 'success' = 'error') => {
 }
 
 const menuItems = computed(() => {
-  const authStore = useAuthStore()
-  
   const items = [
     {
       title: 'Dashboard',
@@ -199,7 +223,7 @@ const menuItems = computed(() => {
       }
     )
   }
-  
+
   // Add common menu items
   items.push(
     {
@@ -217,32 +241,46 @@ const menuItems = computed(() => {
   return items
 })
 
-const navigateTo = (route: string) => {
-  router.push(route)
-}
-
 const logout = async () => {
   try {
-    await authStore.signOut(); // Corrected function call
-    router.push('/login') // Redirect to login page after successful logout
+    await authStore.signOut()
+    router.push('/login')
   } catch (error) {
     console.error('Error during logout:', error)
     showSnackbar('Failed to logout. Please try again.', 'error')
   }
-};
-
-// Add a watcher to debug auth state changes
-watch(() => authStore.currentUser, (newUser) => {
-  console.log('Auth state changed:', {
-    user: newUser,
-    role: newUser?.role,
-    isAuthenticated: authStore.isAuthenticated
-  })
-}, { immediate: true })
+}
 </script>
 
 <style scoped>
+.app-layout {
+  min-height: 100dvh;
+  width: 100%;
+}
+
 .v-navigation-drawer {
   transition: width 0.2s ease-in-out;
+}
+
+.drawer-header {
+  min-height: 56px;
+  max-height: 56px;
+  display: flex;
+  align-items: center;
+}
+
+.v-navigation-drawer--rail :deep(.drawer-header) {
+  min-height: 56px !important;
+  max-height: 56px !important;
+  padding: 0 !important;
+  justify-content: center;
+}
+
+.v-navigation-drawer--rail :deep(.drawer-header .v-list-item__prepend) {
+  margin: 0 !important;
+}
+
+.app-main {
+  min-height: 100dvh;
 }
 </style>

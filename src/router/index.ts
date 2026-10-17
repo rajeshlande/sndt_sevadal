@@ -272,7 +272,7 @@ const router = createRouter({
 // Enhanced navigation guard for dashboard-first architecture
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
-  const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
+  const requiresAuth = to.meta.requiresAuth !== false && to.matched.some(record => record.meta.requiresAuth)
   const requiresAdmin = to.matched.some(record => record.meta.requiresAdmin || record.meta.adminOnly)
   
   // Ensure auth state is initialized
@@ -295,7 +295,7 @@ router.beforeEach(async (to, from, next) => {
     }
 
     // If user is authenticated and trying to access auth pages, redirect to dashboard
-    if (to.meta.requiresAuth === false) {
+    if (to.name === 'login' || to.name === 'signup') {
       next('/dashboard')
       return
     }

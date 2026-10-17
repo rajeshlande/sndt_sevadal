@@ -235,6 +235,8 @@ function formatDOB(dateStr: string | null | undefined) {
               density="compact"
               class="ml-4"
               style="max-width: 300px"
+              inputmode="search"
+              enterkeyhint="search"
             ></v-text-field>
             <v-select
               v-model="statusFilter"
@@ -261,7 +263,8 @@ function formatDOB(dateStr: string | null | undefined) {
             ></v-select>
           </v-card-title>
           <v-card-text class="pa-0">
-            <div class="table-scroll-container">
+            <!-- Desktop Data Table (mdAndUp) -->
+            <div v-if="$vuetify.display.mdAndUp" class="table-scroll-container">
               <v-data-table
                 :headers="headers"
                 :items="filteredMembers"
@@ -347,14 +350,88 @@ function formatDOB(dateStr: string | null | undefined) {
               </template>
             </v-data-table>
             </div>
+
+            <!-- Mobile Card Stack (smAndDown) -->
+            <div v-else class="pa-3">
+              <div v-if="loading && filteredMembers.length === 0" class="text-center py-6">
+                <v-progress-circular indeterminate color="primary" />
+              </div>
+              <div v-else-if="filteredMembers.length === 0" class="text-center text-medium-emphasis py-6">
+                No members found
+              </div>
+              <div v-else>
+                <v-card
+                  v-for="member in filteredMembers"
+                  :key="member.id"
+                  variant="outlined"
+                  class="mb-3 member-mobile-card"
+                  :to="{ name: 'sevadal-member-details', params: { id: member.id } }"
+                >
+                  <v-card-text class="pa-3">
+                    <div class="d-flex justify-space-between align-start mb-2">
+                      <div>
+                        <div class="text-subtitle-1 font-weight-bold">{{ member.full_name }}</div>
+                        <div class="text-caption text-medium-emphasis">
+                          P-No: {{ member.new_p_no || 'N/A' }} • {{ member.gender || 'N/A' }}
+                        </div>
+                      </div>
+                      <v-chip :color="getStatusColor(member.status)" size="small">
+                        {{ member.status || 'N/A' }}
+                      </v-chip>
+                    </div>
+
+                    <div class="d-flex align-center justify-space-between pt-2 border-t">
+                      <div class="d-flex align-center text-caption text-medium-emphasis">
+                        <v-icon size="16" class="me-1">mdi-phone</v-icon>
+                        <span>{{ member.contact_no || 'No contact' }}</span>
+                      </div>
+                      <div class="d-flex ga-1">
+                        <v-chip
+                          v-if="member.group_local"
+                          size="x-small"
+                          color="primary"
+                          variant="tonal"
+                        >
+                          {{ member.group_local }}
+                        </v-chip>
+                        <v-chip
+                          v-if="member.blood_group"
+                          size="x-small"
+                          color="error"
+                          variant="tonal"
+                        >
+                          {{ member.blood_group }}
+                        </v-chip>
+                      </div>
+                    </div>
+                  </v-card-text>
+                </v-card>
+
+                <!-- Mobile pagination controls -->
+                <div class="d-flex justify-center align-center pt-2">
+                  <v-pagination
+                    v-model="currentPage"
+                    :length="Math.ceil(totalMembers / itemsPerPage) || 1"
+                    :total-visible="4"
+                    density="comfortable"
+                    size="small"
+                  />
+                </div>
+              </div>
+            </div>
           </v-card-text>
         </v-card>
       </v-col>
     </v-row>
 
     <!-- Edit Member Dialog -->
-    <v-dialog v-model="showEditDialog" max-width="800px">
+    <v-dialog
+      v-model="showEditDialog"
+      :max-width="$vuetify.display.smAndDown ? '100%' : '800px'"
+      :class="$vuetify.display.smAndDown ? 'mobile-bottom-sheet' : ''"
+    >
       <v-card>
+        <div v-if="$vuetify.display.smAndDown" class="bottom-sheet-handle"></div>
         <v-card-title>
           <span class="text-h5">{{ selectedMember ? 'Edit' : 'Add' }} Member</span>
         </v-card-title>
@@ -365,21 +442,32 @@ function formatDOB(dateStr: string | null | undefined) {
               v-model="memberForm.fullName"
               label="Full Name"
               required
+              inputmode="text"
+              autocomplete="name"
+              enterkeyhint="next"
             ></v-text-field>
             <v-text-field
               v-model="memberForm.newPNo"
               label="New P No"
               required
+              inputmode="numeric"
+              enterkeyhint="next"
             ></v-text-field>
             <v-text-field
               v-model="memberForm.fatherName"
               label="Father Name"
               required
+              inputmode="text"
+              enterkeyhint="next"
             ></v-text-field>
             <v-text-field
               v-model="memberForm.contactNo"
               label="Contact No"
               required
+              type="tel"
+              inputmode="tel"
+              autocomplete="tel"
+              enterkeyhint="next"
             ></v-text-field>
             <v-text-field
               v-model="memberForm.dateOfBirth"
@@ -518,8 +606,10 @@ function formatDOB(dateStr: string | null | undefined) {
   border-radius: 4px;
 }
 
-.table-scroll-container::-webkit-scrollbar-thumb:hover {
-  background: #555;
+@media (hover: hover) and (pointer: fine) {
+  .table-scroll-container::-webkit-scrollbar-thumb:hover {
+    background: #555;
+  }
 }
 
 /* Responsive adjustments */
@@ -574,10 +664,10 @@ function formatDOB(dateStr: string | null | undefined) {
     overflow-x: hidden !important;
   }
   
-  /* Adjust input field density for mobile */
-  .v-text-field,
-  .v-select {
-    font-size: 14px !important;
+  /* Keep input fields at 16px on mobile to prevent iOS auto-zoom */
+  .v-text-field :deep(input),
+  .v-select :deep(.v-field__input) {
+    font-size: 16px !important;
   }
   
   /* Make chips smaller on mobile for status filter */

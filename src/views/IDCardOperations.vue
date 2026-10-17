@@ -530,8 +530,13 @@
     </v-dialog>
 
     <!-- Action Confirmation Dialogs -->
-    <v-dialog v-model="showCollectDialog" max-width="500px">
+    <v-dialog
+      v-model="showCollectDialog"
+      :max-width="$vuetify.display.smAndDown ? '100%' : '500px'"
+      :class="$vuetify.display.smAndDown ? 'mobile-bottom-sheet' : ''"
+    >
       <v-card>
+        <div v-if="$vuetify.display.smAndDown" class="bottom-sheet-handle"></div>
         <v-card-title>Collect ID Card</v-card-title>
         <v-card-text>
           <CardCollectForm
@@ -544,8 +549,13 @@
       </v-card>
     </v-dialog>
 
-    <v-dialog v-model="showReplaceDialog" max-width="600px">
+    <v-dialog
+      v-model="showReplaceDialog"
+      :max-width="$vuetify.display.smAndDown ? '100%' : '600px'"
+      :class="$vuetify.display.smAndDown ? 'mobile-bottom-sheet' : ''"
+    >
       <v-card>
+        <div v-if="$vuetify.display.smAndDown" class="bottom-sheet-handle"></div>
         <v-card-title>Replace ID Card</v-card-title>
         <v-card-text>
           <CardIssueForm
@@ -560,8 +570,13 @@
     </v-dialog>
 
     <!-- Status Update Dialogs -->
-    <v-dialog v-model="showLostDialog" max-width="400px">
+    <v-dialog
+      v-model="showLostDialog"
+      :max-width="$vuetify.display.smAndDown ? '100%' : '400px'"
+      :class="$vuetify.display.smAndDown ? 'mobile-bottom-sheet' : ''"
+    >
       <v-card>
+        <div v-if="$vuetify.display.smAndDown" class="bottom-sheet-handle"></div>
         <v-card-title>Report Lost Card</v-card-title>
         <v-card-text>
           <v-textarea
@@ -586,8 +601,13 @@
       </v-card>
     </v-dialog>
 
-    <v-dialog v-model="showDamagedDialog" max-width="400px">
+    <v-dialog
+      v-model="showDamagedDialog"
+      :max-width="$vuetify.display.smAndDown ? '100%' : '400px'"
+      :class="$vuetify.display.smAndDown ? 'mobile-bottom-sheet' : ''"
+    >
       <v-card>
+        <div v-if="$vuetify.display.smAndDown" class="bottom-sheet-handle"></div>
         <v-card-title>Report Damaged Card</v-card-title>
         <v-card-text>
           <v-textarea
@@ -1071,7 +1091,7 @@ onMounted(async () => {
 
 <style scoped>
 .id-card-operations {
-  min-height: 100vh;
+  min-height: 100dvh;
   background-color: #f5f5f5;
 }
 
@@ -1117,9 +1137,16 @@ onMounted(async () => {
   opacity: 1 !important;
 }
 
-.action-btn:hover {
-  transform: scale(1.05);
-  transition: transform 0.2s ease-in-out;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+@media (hover: hover) and (pointer: fine) {
+  .action-btn:hover {
+    transform: scale(1.05);
+    transition: transform 0.2s ease-in-out;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
+}
+
+.action-btn:active {
+  transform: scale(0.97);
+  transition: transform 100ms ease-out;
 }
 </style>

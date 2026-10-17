@@ -1,5 +1,80 @@
 # Changelog
 
+## [0.8.1] - 2026-10-17
+
+### Fixed
+- **Blank Screen on App Load:** Wrapped `AppLayout.vue` in a single root `<v-layout class="app-layout">` element to satisfy Vue Router 4 single-root component requirements and prevent layout fragments from collapsing into a blank screen.
+- **Auth Store Profile & Error Resilience:** Handled non-existent user profile records safely using `.maybeSingle()`, added fallbacks for user metadata role and full name, and prevented uncaught errors in `initialize()` and `onAuthStateChange`.
+- **User Role Subtitle Display:** Added user role subtitle ("Administrator", "Sevadal Adhikari", "Moderator", "Member") under user profile name in both the rail navigation drawer header and the user account popup menu in `AppLayout.vue`.
+- **Window Scrolling Across Layouts:** Verified non-locking vertical window scrolling (`overflow-y: auto`, `min-height: 100dvh`) without nested `<v-app>` containers.
+
+---
+
+
+
+## [0.8.0] - 2026-10-17
+
+### Added
+- **Restored Permanent Rail Navigation Drawer:** Restored original side menu behavior from `sndt_sevadal` repository with `:rail="rail"`, `permanent`, hover-to-expand (`@mouseenter="rail = false"`, `@mouseleave="rail = true"`), chevron toggle button, and header hamburger toggle (`@click="drawer = !drawer"`), with `0.2s` width transition.
+- **Fluid Mobile Bottom Sheets:** Upgraded modals across `EditSevadalMember`, `MemberDetailModal`, `EventForm`, `Events` (edit and delete confirmation), `IDCardOperations` (collect, replace, lost, damaged), `QRScannerDialog`, `Login` (password reset), and `SignUp` (terms) to slide up as responsive bottom sheets with grab handles on touch screens.
+- **Multimodal Audio-Haptic Feedback:** Created `src/utils/haptics.ts` implementing Apple Design Principle: Causality & Utility via Web Vibration API (40ms success pulse, [60, 40, 60] error buzz, 20ms tap), integrated into `QRScanner.vue`, `QRAttendance.vue`, and `QRScannerDialog.vue`.
+- **Adaptive Touch Ergonomics (Cards vs. Tables):** Implemented mobile card stack with pagination in `SevadalMembers.vue` on `smAndDown` while keeping dense `v-data-table` on `mdAndUp`. Configured `Events.vue` to default to cards view on mobile devices.
+- **PWA Assets:** Added `manifest.webmanifest` and high-resolution icons (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) to `public/icons/`.
+- **Active Touch Feedback:** Added `:active` press scale (`0.97`) with 100ms ease-out timing on buttons, tabs, and interactive controls.
+
+### Changed
+- **Unified Single App Shell:** Removed nested `<v-app>` in `AppLayout.vue`, establishing `App.vue` as the single root shell with proper `100dvh` viewport handling.
+- **Modern Viewport Units:** Replaced remaining `100vh` occurrences with `100dvh` in `sneat-theme.scss`, `AccessDenied.vue`, `QRCodeManagement.vue`, and `IDCardOperations.vue`.
+- **Translucent Chrome:** Added backdrop blur and safe-area insets (`env(safe-area-inset-top)` / `env(safe-area-inset-bottom)`) to `AppLayout` app bar and mobile navigation.
+- **Typography & Button Styling:** Set `system-ui` font priority in `style.css` and removed uppercase button default in `main.ts` for clean sentence-case labels.
+- **Aligned Theme Colors:** Updated `index.html` theme-color meta tags to `#f5f5f9` (light) and `#25293c` (dark) matching the Sneat header surfaces, dynamically synchronized via Vuetify theme watcher in `App.vue`.
+- **Accessible Form Touch Targets:** Replaced dense `density="compact"` inputs with `density="comfortable"` and added `min-height: 44px` on coarse pointers across `RegisterSevadal.vue`, `QRAttendance.vue`, `EventAttendanceReport.vue`, `MorningSatsangAttendance.vue`, and `Events.vue`. Added virtual keyboard optimization (`enterkeyhint="next|done"`, `inputmode="tel|numeric|email|search"`).
+
+### Fixed
+- **User Role Subtitle Display:** Added user role subtitle ("Administrator" / "Sevadal Adhikari" / "Moderator" / "Member") directly below the user's name in both the permanent rail drawer header and the user account menu dropdown. Fixed `isUserProfile` type guard in `src/stores/auth.ts` to support nullable `full_name` and fallback to user metadata.
+- **Content Letterboxing:** Removed redundant safe-area padding stacking on `#app`, `.v-application`, and `.app-shell`.
+- **UA Sniffing Removed:** Deleted user-agent sniffing and innerWidth checks in `main.ts`, `App.vue`, and `qrScanner.ts` in favor of capability media queries `(hover)` and `(pointer: coarse/fine)`.
+- **Sticky Hover on Mobile:** Gated ungated `:hover` styles behind `@media (hover: hover) and (pointer: fine)` across `sneat-theme.scss`, `Home.vue`, `DashboardStats.vue`, `AnalyticsCard.vue`, `EventsSection.vue`, `AttendanceReport.vue`, `IDCardOperations.vue`, `About.vue`, `CardIssueForm.vue`, and `SevadalMembers.vue`.
+- **Reduced Motion Feedback:** Replaced 0.01ms instant motion kill in `mobile.css` with 200ms opacity cross-fades that preserve essential visual state feedback.
+- **Input Auto-Zoom:** Enforced 16px minimum font size for form inputs across `mobile.css` and `SevadalMembers.vue` to eliminate unwanted page zoom on touch focus.
+- **Page Scrolling Across Desktop & Mobile:** Resolved locked scroll containers:
+  - Removed redundant nested `<v-layout fill-height>` wrapper from `AppLayout.vue` so layout components attach directly to the root `<v-app>` shell.
+  - Removed `overscroll-behavior-y: none` from `body` and `overscroll-behavior-y: contain` from `.v-main`, restoring smooth, uninterrupted window wheel and touch scrolling.
+  - Removed conflicting flex overrides on `#app`, `.v-application`, and `.v-container` in `style.css`.
+  - Removed root `scroll-behavior: smooth` to eliminate trackpad and wheel event stuttering.
+  - Refined router navigation guard to preserve public access to child routes (`/about`, `/register-sevadal`) while enforcing auth on protected pages.
+
+---
+
+
+
+## [0.7.2] - 2026-10-17
+
+### Added
+- **Mobile Native Optimization (Phase 1):** Added mobile-specific meta tags (`viewport-fit=cover`, `apple-mobile-web-app-capable`, theme color support) for native app experience on iOS and Android
+- New `src/assets/mobile.css` with mobile optimizations: tap highlight removal, safe area insets, touch-action controls, reduced-motion accessibility support
+- Mobile detection in `src/main.ts` with responsive body class assignment (`is-mobile`, `is-desktop`)
+
+### Changed
+- Updated `index.html` with comprehensive mobile meta tags for viewport configuration and home screen support
+- Optimized `src/views/Login.vue` with mobile-first layout, safe area padding, and `inputmode` attributes for better mobile keyboard handling
+- Refactored `src/views/RegisterSevadal.vue` with collapsible form sections (v-expansion-panels) to reduce mobile screen clutter
+- Updated `src/App.vue` to track mobile state and apply safe area padding dynamically
+- **Build System:** Switched minifier from Terser to esbuild for better memory efficiency; increased Node memory allocation to 4096MB to handle large bundle
+- Increased `chunkSizeWarningLimit` in `vite.config.ts` to 1500KB for more realistic bundle size reporting
+
+### Fixed
+- CSS import order in `src/style.css`: Moved `@import` statements before other CSS declarations to comply with CSS specification
+- Build failures caused by memory exhaustion during minification by switching to esbuild minifier
+- `scripts/build.cjs` wrapper script to handle Node memory flags correctly on Windows
+
+### Removed
+- 
+
+---
+
+
+
 ## [0.7.1] - 2026-09-08
 
 ### Fixed

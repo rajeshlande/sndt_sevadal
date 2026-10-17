@@ -267,14 +267,14 @@
         <!-- Month selector -->
         <v-card variant="outlined" class="mb-4">
           <v-card-text>
-            <v-row density="compact">
+            <v-row>
               <v-col cols="6" sm="3">
                 <v-select
                   v-model="reportMonth"
                   :items="monthItems"
                   label="Month"
                   variant="outlined"
-                  density="compact"
+                  density="comfortable"
                   hide-details
                 />
               </v-col>
@@ -284,7 +284,7 @@
                   :items="yearItems"
                   label="Year"
                   variant="outlined"
-                  density="compact"
+                  density="comfortable"
                   hide-details
                 />
               </v-col>

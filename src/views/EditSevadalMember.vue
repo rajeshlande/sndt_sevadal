@@ -18,6 +18,9 @@
                 label="Full Name"
                 required
                 variant="outlined"
+                inputmode="text"
+                autocomplete="name"
+                enterkeyhint="next"
               ></v-text-field>
             </v-col>
             <v-col cols="12" md="6">
@@ -26,6 +29,8 @@
                 label="New P No"
                 required
                 variant="outlined"
+                inputmode="numeric"
+                enterkeyhint="next"
               ></v-text-field>
             </v-col>
             <v-col cols="12" md="6">
@@ -34,6 +39,8 @@
                 label="Father's Name"
                 required
                 variant="outlined"
+                inputmode="text"
+                enterkeyhint="next"
               ></v-text-field>
             </v-col>
             <v-col cols="12" md="6">
@@ -42,6 +49,10 @@
                 label="Contact Number"
                 required
                 variant="outlined"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel"
+                enterkeyhint="next"
               ></v-text-field>
             </v-col>
             <v-col cols="12" md="6">

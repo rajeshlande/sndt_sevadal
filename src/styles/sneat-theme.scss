@@ -200,9 +200,15 @@
   border: 1px solid var(--sneat-border-color);
   transition: var(--sneat-transition-normal);
 
-  &:hover {
-    box-shadow: var(--sneat-shadow-md);
-    transform: translateY(-2px);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      box-shadow: var(--sneat-shadow-md);
+      transform: translateY(-2px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.98);
   }
 
   &--elevated {
@@ -222,11 +228,17 @@
     color: var(--sneat-white);
     border: 1px solid var(--sneat-primary);
 
-    &:hover {
-      background: var(--sneat-primary-dark);
-      border-color: var(--sneat-primary-dark);
-      transform: translateY(-1px);
-      box-shadow: var(--sneat-shadow-md);
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--sneat-primary-dark);
+        border-color: var(--sneat-primary-dark);
+        transform: translateY(-1px);
+        box-shadow: var(--sneat-shadow-md);
+      }
+    }
+
+    &:active {
+      transform: scale(0.97);
     }
   }
 
@@ -235,9 +247,15 @@
     border: 1px solid var(--sneat-border-color);
     color: var(--sneat-text-primary);
 
-    &:hover {
-      background: var(--sneat-surface-variant);
-      border-color: var(--sneat-primary);
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--sneat-surface-variant);
+        border-color: var(--sneat-primary);
+      }
+    }
+
+    &:active {
+      transform: scale(0.97);
     }
   }
 }
@@ -372,7 +390,7 @@ $sneat-breakpoints: (
 // Component-specific Styles
 .sneat-dashboard {
   background: var(--sneat-background);
-  min-height: 100vh;
+  min-height: 100dvh;
   font-family: var(--sneat-font-family-primary);
 
   .dashboard-header {
@@ -416,8 +434,14 @@ $sneat-breakpoints: (
   box-shadow: var(--sneat-shadow-md);
   transition: var(--sneat-transition-normal);
 
-  &:hover {
-    box-shadow: var(--sneat-shadow-lg);
-    transform: translateY(-2px);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      box-shadow: var(--sneat-shadow-lg);
+      transform: translateY(-2px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.95);
   }
 }

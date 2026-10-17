@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 import { useEventsStore } from '@/stores/events'
 import type { EventWithMetadata, EventStatus } from '@/types/event'
 import EventForm from '@/components/events/EventForm.vue'
 import { formatDateIST } from '@/utils/dateUtils'
 import { supabase } from '@/lib/supabase'
 
+const { smAndDown } = useDisplay()
 const eventsStore = useEventsStore()
 const showEventDialog = ref(false)
 const editingEvent = ref(false)
@@ -34,8 +36,8 @@ const successMessage = ref('')
 const deleteDialog = ref(false)
 const creatorName = ref('')
 
-// Add view mode state
-const viewMode = ref<'table' | 'cards'>('table')
+// Add view mode state — default to cards on mobile
+const viewMode = ref<'table' | 'cards'>(smAndDown.value ? 'cards' : 'table')
 
 // Add error handling for store operations
 watch(() => eventsStore.error, (newError) => {
@@ -508,45 +510,86 @@ const getCategoryColor = (category: string): string => {
       </v-col>
       <v-col cols="12" md="4">
         <!-- Event Dialog -->
-        <v-dialog v-model="showEventDialog" width="600" persistent>
+        <v-dialog
+          v-model="showEventDialog"
+          :max-width="smAndDown ? undefined : '600px'"
+          :class="{ 'mobile-bottom-sheet': smAndDown }"
+          persistent
+        >
           <v-card>
+            <div v-if="smAndDown" class="bottom-sheet-handle"></div>
             <v-card-title>
               <span class="text-h5">{{ editingEvent ? 'Edit Event' : 'New Event' }}</span>
             </v-card-title>
             <v-card-text>
               <v-form ref="formRef" v-model="valid">
-                <v-text-field v-model="event.event_name" label="Event Name" required
-                  :rules="[(v) => !!v || 'Event name is required']" variant="outlined"></v-text-field>
+                <v-text-field
+                  v-model="event.event_name"
+                  label="Event Name"
+                  required
+                  :rules="[(v) => !!v || 'Event name is required']"
+                  variant="outlined"
+                  density="comfortable"
+                  enterkeyhint="next"
+                />
 
-                <v-text-field v-model="event.event_date" label="Event Date" type="date" required
-                  :rules="[(v) => !!v || 'Event date is required']" variant="outlined"></v-text-field>
+                <v-text-field
+                  v-model="event.event_date"
+                  label="Event Date"
+                  type="date"
+                  required
+                  :rules="[(v) => !!v || 'Event date is required']"
+                  variant="outlined"
+                  density="comfortable"
+                  enterkeyhint="next"
+                />
 
-                <v-text-field v-model="event.location" label="Location" variant="outlined"></v-text-field>
+                <v-text-field
+                  v-model="event.location"
+                  label="Location"
+                  variant="outlined"
+                  density="comfortable"
+                  enterkeyhint="next"
+                />
 
-                <v-select v-model="event.category" label="Category" :items="[
-                  { title: 'Satsang', value: 'Satsang' },
-                  { title: 'Morning Satsang', value: 'Morning Satsang' },
-                  { title: 'Nari Satsang', value: 'Nari Satsang' },
-                  { title: 'Sevadal Training Camp', value: 'Sevadal Training Camp' },
-                  { title: 'Samagam', value: 'Samagam' },
-                  { title: 'Blood Donation Camp', value: 'Blood Donation Camp' },
-                  { title: 'Swatchata Abhiyan', value: 'Swatchata Abhiyan' },
-                   { title: 'Annual Satsang Program', value: 'Annual Satsang Program' },
-                  { title: 'Other', value: 'other' }
-                ]" item-title="title" item-value="value" variant="outlined"></v-select>
+                <v-select
+                  v-model="event.category"
+                  label="Category"
+                  :items="[
+                    { title: 'Satsang', value: 'Satsang' },
+                    { title: 'Morning Satsang', value: 'Morning Satsang' },
+                    { title: 'Nari Satsang', value: 'Nari Satsang' },
+                    { title: 'Sevadal Training Camp', value: 'Sevadal Training Camp' },
+                    { title: 'Samagam', value: 'Samagam' },
+                    { title: 'Blood Donation Camp', value: 'Blood Donation Camp' },
+                    { title: 'Swatchata Abhiyan', value: 'Swatchata Abhiyan' },
+                    { title: 'Annual Satsang Program', value: 'Annual Satsang Program' },
+                    { title: 'Other', value: 'other' }
+                  ]"
+                  item-title="title"
+                  item-value="value"
+                  variant="outlined"
+                  density="comfortable"
+                />
 
-                <v-textarea v-model="event.remarks" label="Remarks" variant="outlined" rows="3"></v-textarea>
+                <v-textarea
+                  v-model="event.remarks"
+                  label="Remarks"
+                  variant="outlined"
+                  density="comfortable"
+                  rows="3"
+                />
 
                 <!-- Additional fields for edit mode -->
                 <template v-if="editingEvent">
                   <v-divider class="my-4"></v-divider>
                   <div class="text-subtitle-1 mb-2">Additional Information</div>
 
-                  <v-text-field v-model="creatorName" label="Created By" readonly variant="outlined" />
+                  <v-text-field v-model="creatorName" label="Created By" readonly variant="outlined" density="comfortable" />
 
-                  <v-text-field v-model="event.created_at" label="Created At" readonly variant="outlined" />
+                  <v-text-field v-model="event.created_at" label="Created At" readonly variant="outlined" density="comfortable" />
 
-                  <v-text-field v-model="event.updated_at" label="Last Updated" readonly variant="outlined" />
+                  <v-text-field v-model="event.updated_at" label="Last Updated" readonly variant="outlined" density="comfortable" />
                 </template>
               </v-form>
             </v-card-text>
@@ -563,8 +606,13 @@ const getCategoryColor = (category: string): string => {
         </v-dialog>
 
         <!-- Delete Confirmation Dialog -->
-        <v-dialog v-model="deleteDialog" max-width="400px">
+        <v-dialog
+          v-model="deleteDialog"
+          :max-width="smAndDown ? undefined : '400px'"
+          :class="{ 'mobile-bottom-sheet': smAndDown }"
+        >
           <v-card>
+            <div v-if="smAndDown" class="bottom-sheet-handle"></div>
             <v-card-title class="text-h5">Delete Event</v-card-title>
             <v-card-text>
               Are you sure you want to delete this event? This action cannot be undone.

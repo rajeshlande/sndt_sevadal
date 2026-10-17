@@ -2,10 +2,12 @@
   <v-dialog
     :model-value="visible"
     @update:model-value="$emit('close')"
-    max-width="800"
+    :max-width="smAndDown ? undefined : '800px'"
+    :class="{ 'mobile-bottom-sheet': smAndDown }"
     scrollable
   >
     <v-card v-if="member">
+      <div v-if="smAndDown" class="bottom-sheet-handle"></div>
       <v-card-title class="d-flex align-center pa-4">
         <v-icon icon="mdi-account-details" class="mr-2" color="primary" />
         <span>Monthly Attendance Details</span>
@@ -137,6 +139,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useDisplay } from 'vuetify'
 import { useMorningSatsangStore, type MorningMonthlyRow, type MemberDailyDetail } from '@/stores/morningSatsang'
 
 interface Props {
@@ -152,6 +155,7 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
+const { smAndDown } = useDisplay()
 const store = useMorningSatsangStore()
 
 const dailyDetails = computed(() => store.memberDailyDetail)
@@ -209,6 +213,6 @@ const formatMonthYear = (monthStr: string): string => {
 
 <style scoped>
 .v-dialog {
-  max-height: 90vh;
+  max-height: 90dvh;
 }
 </style>

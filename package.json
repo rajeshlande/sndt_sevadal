@@ -1,11 +1,11 @@
 {
   "name": "sevadal-app",
   "private": true,
-  "version": "0.7.1",
+  "version": "0.8.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc -b && vite build",
+    "build": "node --max-old-space-size=4096 scripts/build.cjs",
     "preview": "vite preview",
     "version:patch": "npm version patch --no-git-tag-version && npm run changelog:update",
     "version:minor": "npm version minor --no-git-tag-version && npm run changelog:update",

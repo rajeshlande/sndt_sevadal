@@ -157,8 +157,14 @@
     </v-overlay>
 
     <!-- Time Selection Dialog -->
-    <v-dialog v-model="showTimeDialog" max-width="400" persistent>
+    <v-dialog
+      v-model="showTimeDialog"
+      :max-width="$vuetify.display.smAndDown ? '100%' : '400'"
+      :class="$vuetify.display.smAndDown ? 'mobile-bottom-sheet' : ''"
+      persistent
+    >
       <v-card>
+        <div v-if="$vuetify.display.smAndDown" class="bottom-sheet-handle"></div>
         <v-card-title class="d-flex align-center">
           <v-icon class="mr-2">mdi-clock-time-eight</v-icon>
           Confirm Attendance Time
@@ -215,6 +221,7 @@ import { ref, computed, onMounted } from 'vue'
 import { QrStream } from 'vue3-qr-reader'
 import { QRService, type QRValidationResult } from '@/services/qrService'
 import { useAttendanceStore } from '@/stores/attendance'
+import { triggerHaptic } from '@/utils/haptics'
 
 interface ScanResult {
   timestamp: number
@@ -393,6 +400,7 @@ const onDecode = async (result: string) => {
       timeOption.value = 'current'
       customTime.value = ''
       showTimeDialog.value = true
+      triggerHaptic('light')
     } else {
       // Add failed scan result
       scanResults.value.push({
@@ -401,6 +409,7 @@ const onDecode = async (result: string) => {
         message: validation.error || 'Validation failed'
       })
 
+      triggerHaptic('error')
       emit('error', validation.error || 'QR code validation failed')
     }
   } catch (error) {
@@ -412,6 +421,7 @@ const onDecode = async (result: string) => {
       message: 'Error processing QR code'
     })
 
+    triggerHaptic('error')
     emit('error', 'Error processing QR code')
   } finally {
     validating.value = false
@@ -420,6 +430,7 @@ const onDecode = async (result: string) => {
 
 const onError = (error: any) => {
   console.error('QR Scanner error:', error)
+  triggerHaptic('error')
   emit('error', 'Camera error: ' + error.message)
 }
 
@@ -429,6 +440,7 @@ const markAttendance = async (member: any, attendanceTime: string) => {
     const result = await attendanceStore.markQRAttendance(member.id, 'Present on Vardi', attendanceTime)
     
     if (result.success) {
+      triggerHaptic('success')
       // Add successful scan result
       scanResults.value.push({
         timestamp: Date.now(),
@@ -444,6 +456,7 @@ const markAttendance = async (member: any, attendanceTime: string) => {
         attendanceTime: attendanceTime
       })
     } else {
+      triggerHaptic('error')
       emit('error', result.message || 'Failed to mark attendance')
     }
   } catch (error) {

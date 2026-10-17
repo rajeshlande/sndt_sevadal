@@ -205,9 +205,15 @@ const trendIcon = computed(() => {
   border-radius: 16px !important;
   overflow: hidden;
 
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15) !important;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15) !important;
+    }
+  }
+
+  &:active {
+    transform: scale(0.98);
   }
 
   &--loading {
@@ -224,8 +230,10 @@ const trendIcon = computed(() => {
   transition: transform 0.3s ease;
 }
 
-.analytics-card:hover .analytics-icon {
-  transform: scale(1.1);
+@media (hover: hover) and (pointer: fine) {
+  .analytics-card:hover .analytics-icon {
+    transform: scale(1.1);
+  }
 }
 
 .analytics-value {

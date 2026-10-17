@@ -43,22 +43,14 @@ export default defineConfig({
     versionPlugin()
   ],
   build: {
-    target: 'esnext',
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: true,
-        drop_debugger: true,
-        pure_funcs: ['console.log', 'console.info', 'console.debug']
-      }
-    },
+    target: 'es2020', // Changed from esnext to reduce transpilation burden
+    minify: 'esbuild',
     rollupOptions: {
       output: {
         manualChunks: {
           'vue-vendor': ['vue', 'vue-router', 'pinia'],
           'vuetify-vendor': ['vuetify'],
           'supabase-vendor': ['@supabase/supabase-js'],
-          'chart-vendor': ['chart.js', 'vue-chartjs'],
           'pdf-vendor': ['jspdf', 'jspdf-autotable']
         },
         chunkFileNames: 'assets/js/[name]-[hash].js',
@@ -66,7 +58,12 @@ export default defineConfig({
         assetFileNames: 'assets/[ext]/[name]-[hash].[ext]'
       }
     },
-    chunkSizeWarningLimit: 1000
+    chunkSizeWarningLimit: 1500,
+    reportCompressedSize: false,
+    ssr: false,
+    commonjsOptions: {
+      strictRequires: false
+    }
   },
   optimizeDeps: {
     include: [

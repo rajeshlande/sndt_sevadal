@@ -1,6 +1,6 @@
 # Sevadal Member Management System
 
-![Version](https://img.shields.io/badge/version-0.7.1-blue.svg)
+![Version](https://img.shields.io/badge/version-0.8.1-blue.svg)
 
 A web application for managing Sevadal members, attendance, events, and reporting. Designed for organizations to efficiently register, track, and manage their Sevadal teams and activities.
 
@@ -91,6 +91,15 @@ Complete ID card operations with modern UI and advanced features:
 - Secure authentication with Supabase
 - Row-level security policies
 - Audit trail for all operations
+
+### 📱 Mobile Native Optimization (Phase 1, v0.7.2)
+- **Apple-style Home Screen Support**: Configurable app title, status bar styling, and home screen icons
+- **Safe Area Insets**: Automatic padding and layout adjustments for notches and home indicators on iOS
+- **Mobile-First CSS**: Tap highlight removal, enhanced touch interactions, reduced-motion accessibility
+- **Viewport Optimization**: Dynamic viewport height (100dvh) for better UX on mobile browsers with address bars
+- **Native Form Controls**: Mobile-optimized input types with proper `inputmode` attributes for better keyboard handling
+- **Responsive Forms**: Collapsible form sections on mobile to reduce visual clutter (e.g., optional fields in registration)
+- **Performance Optimized**: Built with esbuild minifier for efficient mobile bundle delivery
 
 ---
 

@@ -386,8 +386,10 @@ const exportEvents = () => {
     background-color: rgba(var(--v-theme-surface), 1);
   }
   
-  :deep(.v-data-table__tr:hover) {
-    background-color: rgba(var(--v-theme-primary), 0.04);
+  @media (hover: hover) and (pointer: fine) {
+    :deep(.v-data-table__tr:hover) {
+      background-color: rgba(var(--v-theme-primary), 0.04);
+    }
   }
 }
 
@@ -399,9 +401,15 @@ const exportEvents = () => {
   transition: all 0.2s ease;
   cursor: pointer;
   
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  &:active {
+    transform: scale(0.98);
   }
 }
 
@@ -427,13 +435,17 @@ const exportEvents = () => {
 // Dark theme adjustments
 .v-theme--dark {
   .events-table {
-    :deep(.v-data-table__tr:hover) {
-      background-color: rgba(var(--v-theme-primary), 0.08);
+    @media (hover: hover) and (pointer: fine) {
+      :deep(.v-data-table__tr:hover) {
+        background-color: rgba(var(--v-theme-primary), 0.08);
+      }
     }
   }
   
-  .event-mobile-card:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  @media (hover: hover) and (pointer: fine) {
+    .event-mobile-card:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
   }
 }
 </style>

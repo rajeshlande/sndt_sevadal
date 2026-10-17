@@ -1,5 +1,6 @@
 <template>
-  <v-container class="fill-height d-flex align-center flex-wrap">
+  <v-main>
+    <v-container class="fill-height d-flex align-center flex-wrap">
     <v-row class="justify-center align-center">
       <v-col cols="12" sm="8" md="6" lg="4">
         <v-card class="elevation-12 pa-8">
@@ -33,6 +34,9 @@
               prepend-inner-icon="mdi-account"
               variant="outlined"
               class="mb-4"
+              inputmode="text"
+              autocomplete="name"
+              enterkeyhint="next"
             ></v-text-field>
 
             <!-- Email -->
@@ -44,6 +48,9 @@
               prepend-inner-icon="mdi-email"
               variant="outlined"
               class="mb-4"
+              inputmode="email"
+              autocomplete="email"
+              enterkeyhint="next"
             ></v-text-field>
 
             <!-- Password -->
@@ -57,6 +64,8 @@
               @click:append-inner="showPassword = !showPassword"
               variant="outlined"
               class="mb-2"
+              autocomplete="new-password"
+              enterkeyhint="next"
             ></v-text-field>
 
             <!-- Password Requirements -->
@@ -87,6 +96,8 @@
               @click:append-inner="showConfirmPassword = !showConfirmPassword"
               variant="outlined"
               class="mb-6"
+              autocomplete="new-password"
+              enterkeyhint="done"
             ></v-text-field>
 
             <!-- Terms and Conditions -->
@@ -141,8 +152,13 @@
     </v-row>
 
     <!-- Terms Dialog -->
-    <v-dialog v-model="showTerms" max-width="600">
+    <v-dialog
+      v-model="showTerms"
+      :max-width="$vuetify.display.smAndDown ? '100%' : '600'"
+      :class="$vuetify.display.smAndDown ? 'mobile-bottom-sheet' : ''"
+    >
       <v-card>
+        <div v-if="$vuetify.display.smAndDown" class="bottom-sheet-handle"></div>
         <v-card-title class="text-h5">
           Terms of Service and Privacy Policy
         </v-card-title>
@@ -188,7 +204,8 @@
         </v-btn>
       </template>
     </v-snackbar>
-  </v-container>
+    </v-container>
+  </v-main>
 </template>
 
 <script setup lang="ts">

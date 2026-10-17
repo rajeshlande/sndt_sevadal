@@ -1,6 +1,12 @@
 <template>
-  <v-dialog v-model="isOpen" max-width="600px" persistent>
+  <v-dialog
+    v-model="isOpen"
+    :max-width="smAndDown ? undefined : '600px'"
+    :class="{ 'mobile-bottom-sheet': smAndDown }"
+    persistent
+  >
     <v-card>
+      <div v-if="smAndDown" class="bottom-sheet-handle"></div>
       <v-card-title class="d-flex align-center pa-4">
         <v-icon class="mr-3">mdi-qrcode-scan</v-icon>
         Scan QR Code
@@ -39,6 +45,9 @@
             v-model="manualQRCode"
             label="Enter QR Code"
             variant="outlined"
+            density="comfortable"
+            inputmode="text"
+            enterkeyhint="done"
             placeholder="Scan QR code or enter manually..."
             @keyup.enter="submitManualCode"
           />
@@ -86,7 +95,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onUnmounted, watch, nextTick } from 'vue'
+import { useDisplay } from 'vuetify'
 import { QRScanner, isCameraAvailable } from '@/utils/qrScanner'
+import { hapticSuccess, hapticError } from '@/utils/haptics'
 
 interface Props {
   modelValue: boolean
@@ -99,6 +110,8 @@ interface Emits {
 
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
+
+const { smAndDown } = useDisplay()
 
 // Local state
 const isOpen = computed({
@@ -141,12 +154,15 @@ const startCameraScan = async () => {
     const result = await scanner.startScanning()
     
     if (result.success && result.data) {
+      hapticSuccess()
       emit('qr-scanned', result.data)
       closeDialog()
     } else {
+      hapticError()
       error.value = result.error || 'Failed to scan QR code'
     }
   } catch (err) {
+    hapticError()
     error.value = 'Camera access denied or error'
     console.error('Camera error:', err)
   } finally {
@@ -163,6 +179,7 @@ const stopScanning = () => {
 
 const submitManualCode = () => {
   if (manualQRCode.value.trim()) {
+    hapticSuccess()
     emit('qr-scanned', manualQRCode.value.trim())
     closeDialog()
   }

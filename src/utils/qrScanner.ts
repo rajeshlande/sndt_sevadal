@@ -181,7 +181,8 @@ export function isCameraAvailable(): boolean {
   return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
 }
 
-// Check if device is mobile
+// Check if device uses touch/coarse pointer
 export function isMobileDevice(): boolean {
-  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+  if (typeof window === 'undefined') return false
+  return window.matchMedia('(pointer: coarse)').matches
 }
