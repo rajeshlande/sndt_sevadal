@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.9.0] - 2026-10-30
+
+### Added
+- **Vite 8 & Rolldown Bundler**: Migrated build toolchain to Vite 8 with next-generation Rolldown engine, slashing production build time from ~16s to ~2.4s.
+- **Vue Router 5 & Modern Navigation Guards**: Upgraded to Vue Router 5 and refactored `beforeEach` navigation guards from the deprecated `next()` callback pattern to the standard direct `return` pattern.
+- **Pinia 4 & VueUse 15**: Upgraded state management to Pinia 4 and composables to VueUse 15.
+
+### Changed
+- **Vite Configuration**: Migrated `manualChunks` in `vite.config.ts` and `vite.config.js` to Rolldown-compatible function syntax for isolated vendor bundling (`vue-vendor`, `vuetify-vendor`, `supabase-vendor`, `pdf-vendor`).
+- **Core Framework Dependencies**: Upgraded `vue` to `3.5.44`, `vuetify` to `4.3.1`, `@vitejs/plugin-vue` to `6.0.10`, and `vite-plugin-vue-devtools` to `8.2.1`.
+- **Utility & Dev Dependencies**: Upgraded `chart.js` (4.6.1), `vue-chartjs` (5.3.4), `date-fns` (4.4.0), `jspdf` (4.2.1), `jspdf-autotable` (5.0.9), `qrcode.vue` (3.11.0), `sass` (1.107.0), `terser` (5.51.2), and `@vue/devtools` (8.2.1).
+
+### Fixed
+- **Vue Router Deprecation Warning**: Eliminated `[VUE_ROUTER_R0025]` runtime warning on route navigation.
+- **TypeScript & Type Checker Alignment**: Pinned `typescript` (`^5.8.3`) and `vue-tsc` (`^2.2.12`) to maintain zero-error type checking across all 21 view templates.
+
+---
+
+
+
 ## [0.8.3] - 2026-10-30
 
 ### Fixed
