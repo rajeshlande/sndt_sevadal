@@ -270,7 +270,7 @@ const router = createRouter({
 })
 
 // Enhanced navigation guard for dashboard-first architecture
-router.beforeEach(async (to, from, next) => {
+router.beforeEach(async (to) => {
   const authStore = useAuthStore()
   const requiresAuth = to.meta.requiresAuth !== false && to.matched.some(record => record.meta.requiresAuth)
   const requiresAdmin = to.matched.some(record => record.meta.requiresAdmin || record.meta.adminOnly)
@@ -284,31 +284,27 @@ router.beforeEach(async (to, from, next) => {
     // If route requires admin and user is not admin, redirect to access denied
     if (requiresAdmin && !authStore.isAdmin) {
       console.warn(`Access denied: User ${authStore.currentUser?.id} attempted to access admin route: ${to.path}`)
-      next('/access-denied')
-      return
-    }
-
-    // If route requires auth and user is authenticated, proceed
-    if (requiresAuth) {
-      next()
-      return
+      return '/access-denied'
     }
 
     // If user is authenticated and trying to access auth pages, redirect to dashboard
     if (to.name === 'login' || to.name === 'signup') {
-      next('/dashboard')
-      return
+      return '/dashboard'
+    }
+
+    // If route requires auth and user is authenticated, proceed
+    if (requiresAuth) {
+      return true
     }
   } else {
     // If route requires auth and user is not authenticated, redirect to login
     if (requiresAuth) {
-      next('/login')
-      return
+      return '/login'
     }
   }
 
   // For all other cases, proceed
-  next()
+  return true
 })
 
 export default router
