@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.3] - 2026-10-30
+
+### Fixed
+- **Mobile Bottom Sheet Dialog Display**: Fixed mobile bottom-sheet CSS layout where `align-self: flex-end` on `.mobile-bottom-sheet` collapsed the `VOverlay` flex container in `.v-application`, pushing the event dialog content off-screen and leaving only a blank gray scrim. Corrected target selector to style `.v-overlay__content` and nested `.v-card`.
+- **Event Creation & Edit Dialog Transitions**: Added native smooth bottom-slide transitions (`dialog-bottom-transition`) and full-width sheet sizing for mobile screens.
+- **Delete Event Confirmation**: Fixed variable mismatch where `deleteEvent` updated `showDeleteDialog` instead of the bound `deleteDialog` ref.
+
+---
+
+
+
 ## [0.8.2] - 2026-10-17
 
 ### Added

@@ -29,7 +29,6 @@ const valid = ref(true)
 const search = ref('')
 const statusFilter = ref('All')
 const typeFilter = ref('All')
-const showDeleteDialog = ref(false)
 const selectedEventId = ref<string | null>(null)
 const error = ref<string | null>(null)
 const successMessage = ref('')
@@ -203,14 +202,14 @@ const getStatusIcon = (status: EventStatus): string => {
 
 const deleteEvent = async (eventId: string) => {
   selectedEventId.value = eventId
-  showDeleteDialog.value = true
+  deleteDialog.value = true
 }
 
 const confirmDelete = async () => {
   if (!selectedEventId.value) return
   await eventsStore.deleteEvent(selectedEventId.value)
   selectedEventId.value = null
-  showDeleteDialog.value = false
+  deleteDialog.value = false
   successMessage.value = 'Event deleted successfully'
   setTimeout(() => {
     successMessage.value = ''
@@ -512,8 +511,9 @@ const getCategoryColor = (category: string): string => {
         <!-- Event Dialog -->
         <v-dialog
           v-model="showEventDialog"
-          :max-width="smAndDown ? undefined : '600px'"
+          :max-width="smAndDown ? '100%' : '600px'"
           :class="{ 'mobile-bottom-sheet': smAndDown }"
+          :transition="smAndDown ? 'dialog-bottom-transition' : 'dialog-transition'"
           persistent
         >
           <v-card>
@@ -608,11 +608,9 @@ const getCategoryColor = (category: string): string => {
         <!-- Delete Confirmation Dialog -->
         <v-dialog
           v-model="deleteDialog"
-          :max-width="smAndDown ? undefined : '400px'"
-          :class="{ 'mobile-bottom-sheet': smAndDown }"
+          :max-width="smAndDown ? '90%' : '400px'"
         >
           <v-card>
-            <div v-if="smAndDown" class="bottom-sheet-handle"></div>
             <v-card-title class="text-h5">Delete Event</v-card-title>
             <v-card-text>
               Are you sure you want to delete this event? This action cannot be undone.

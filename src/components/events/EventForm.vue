@@ -1,8 +1,9 @@
 <template>
   <v-dialog
     v-model="dialog"
-    :max-width="$vuetify.display.smAndDown ? '100%' : '600px'"
-    :class="$vuetify.display.smAndDown ? 'mobile-bottom-sheet' : ''"
+    :max-width="smAndDown ? '100%' : '600px'"
+    :class="{ 'mobile-bottom-sheet': smAndDown }"
+    :transition="smAndDown ? 'dialog-bottom-transition' : 'dialog-transition'"
     persistent
   >
     <template v-slot:activator="{ props }">
@@ -16,7 +17,7 @@
     </template>
 
     <v-card>
-      <div v-if="$vuetify.display.smAndDown" class="bottom-sheet-handle"></div>
+      <div v-if="smAndDown" class="bottom-sheet-handle"></div>
       <v-card-title class="text-h5">
         {{ isEditing ? 'Edit Event' : 'Create New Event' }}
       </v-card-title>
@@ -143,9 +144,12 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue'
+import { useDisplay } from 'vuetify'
 import { useEventsStore } from '@/stores/events'
 import { formatDateForInput } from '@/utils/dateUtils'
 import type { EventWithMetadata } from '@/types/event'
+
+const { smAndDown } = useDisplay()
 
 const props = defineProps<{
   isEditing?: boolean

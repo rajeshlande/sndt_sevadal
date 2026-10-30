@@ -105,8 +105,7 @@ button:active,
 @media (prefers-reduced-transparency: reduce) {
   .v-app-bar,
   .v-card,
-  .v-sheet,
-  .v-dialog {
+  .v-sheet {
     background-color: var(--sneat-surface, #ffffff) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -124,20 +123,34 @@ button:active,
 
 /* 12. Fluid mobile bottom sheet styling */
 .mobile-bottom-sheet {
-  align-self: flex-end !important;
-  margin: 0 !important;
-  max-width: 100% !important;
-  width: 100% !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
 }
 
-.mobile-bottom-sheet > .v-card {
+.mobile-bottom-sheet.v-overlay {
+  align-self: stretch !important;
+}
+
+.mobile-bottom-sheet > .v-overlay__content,
+.mobile-bottom-sheet.v-dialog > .v-overlay__content,
+.mobile-bottom-sheet .v-overlay__content {
+  align-self: flex-end !important;
+  margin: 0 !important;
+  margin-bottom: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  max-height: 85dvh !important;
+}
+
+.mobile-bottom-sheet .v-overlay__content .v-card {
   border-bottom-left-radius: 0 !important;
   border-bottom-right-radius: 0 !important;
   border-top-left-radius: 20px !important;
   border-top-right-radius: 20px !important;
   padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 16px)) !important;
-  max-height: 85dvh;
-  overflow-y: auto;
+  max-height: 85dvh !important;
+  overflow-y: auto !important;
+  width: 100% !important;
 }
 
 .bottom-sheet-handle {
