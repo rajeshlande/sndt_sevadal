@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sevadal-cache-v1';
+const CACHE_NAME = 'sevadal-cache-v2';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -28,6 +28,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // Ignore non-HTTP/HTTPS schemes (e.g. chrome-extension://, moz-extension://, data:, blob:)
+  if (!event.request.url.startsWith('http://') && !event.request.url.startsWith('https://')) return;
   // Bypass caching for Supabase queries and external APIs
   if (event.request.url.includes('supabase.co')) return;
 
