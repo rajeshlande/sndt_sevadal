@@ -40,16 +40,17 @@
     "vuetify": "^4.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.2.3",
+    "@vitejs/plugin-vue": "^6.0.10",
     "@vue/devtools": "^8.2.1",
     "@vue/tsconfig": "^0.9.1",
     "conventional-changelog-cli": "^4.1.0",
     "conventional-changelog-conventionalcommits": "^7.0.2",
+    "esbuild": "^0.28.2",
     "sass": "^1.107.0",
     "terser": "^5.51.2",
     "typescript": "~5.8.3",
-    "vite": "^6.4.5",
-    "vite-plugin-vue-devtools": "^7.7.6",
+    "vite": "^8.3.5",
+    "vite-plugin-vue-devtools": "^8.2.1",
     "vue-tsc": "^2.2.12"
   },
   "repository": {

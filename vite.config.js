@@ -9,7 +9,7 @@ function versionPlugin() {
     return {
         name: 'version-plugin',
         config: function () {
-            var versionPath = path.resolve(__dirname, 'VERSION');
+            var versionPath = path.resolve(import.meta.dirname || process.cwd(), 'VERSION');
             var version = '0.0.1';
             try {
                 if (fs.existsSync(versionPath)) {
@@ -43,11 +43,21 @@ export default defineConfig({
         minify: 'esbuild',
         rollupOptions: {
             output: {
-                manualChunks: {
-                    'vue-vendor': ['vue', 'vue-router', 'pinia'],
-                    'vuetify-vendor': ['vuetify'],
-                    'supabase-vendor': ['@supabase/supabase-js'],
-                    'pdf-vendor': ['jspdf', 'jspdf-autotable']
+                manualChunks: function(id) {
+                    if (id.includes('node_modules')) {
+                        if (id.includes('jspdf') || id.includes('jspdf-autotable')) {
+                            return 'pdf-vendor';
+                        }
+                        if (id.includes('@supabase')) {
+                            return 'supabase-vendor';
+                        }
+                        if (id.includes('vuetify')) {
+                            return 'vuetify-vendor';
+                        }
+                        if (id.includes('/vue/') || id.includes('vue-router') || id.includes('/pinia/')) {
+                            return 'vue-vendor';
+                        }
+                    }
                 },
                 chunkFileNames: 'assets/js/[name]-[hash].js',
                 entryFileNames: 'assets/js/[name]-[hash].js',
