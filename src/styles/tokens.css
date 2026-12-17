@@ -1,0 +1,42 @@
+/*
+ * Design tokens (CSS custom properties) — mirrors src/styles/tokens.ts.
+ * Use these variables in plain CSS/SCSS instead of hard-coded hex values.
+ * Vuetify components consume the same palette via the theme in main.ts.
+ */
+
+:root {
+  /* Brand */
+  --color-primary: #696cff;
+  --color-secondary: #8592a3;
+  --color-accent: #03c3ec;
+
+  /* Semantic */
+  --color-error: #ff3e1d;
+  --color-info: #03c3ec;
+  --color-success: #71dd37;
+  --color-warning: #ffab00;
+
+  /* Surfaces (light) */
+  --color-surface: #ffffff;
+  --color-background: #f5f5f9;
+  --color-on-surface: #566a7f;
+  --color-on-background: #566a7f;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-1: 0 2px 6px rgba(86, 106, 127, 0.12);
+  --shadow-2: 0 6px 16px rgba(86, 106, 127, 0.16);
+}
+
+.v-theme--dark,
+[data-theme='dark'] {
+  --color-surface: #2b2c40;
+  --color-background: #25293c;
+  --color-on-surface: #a8b1bb;
+  --color-on-background: #a8b1bb;
+}

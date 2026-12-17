@@ -32,7 +32,7 @@
           :key="item.to"
           :to="item.to"
           :prepend-icon="item.icon"
-          :title="item.title"
+          :title="t(item.title)"
         ></v-list-item>
       </v-list>
     </v-navigation-drawer>
@@ -49,6 +49,9 @@
       </v-toolbar-title>
 
       <v-spacer></v-spacer>
+
+      <!-- Language switcher -->
+      <LanguageSwitcher />
 
       <!-- User Menu -->
       <v-menu>
@@ -74,18 +77,18 @@
           <v-divider class="my-1"></v-divider>
           <v-list-item
             prepend-icon="mdi-account"
-            title="Profile"
+            :title="t('common.profile')"
             to="/profile"
           ></v-list-item>
           <v-list-item
             prepend-icon="mdi-information"
-            title="About"
+            :title="t('common.about')"
             to="/about"
           ></v-list-item>
           <v-divider class="my-1"></v-divider>
           <v-list-item
             prepend-icon="mdi-logout"
-            title="Sign Out"
+            :title="t('common.signOut')"
             class="text-error"
             @click="logout"
           ></v-list-item>
@@ -122,27 +125,30 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
+import LanguageSwitcher from '@/components/layout/LanguageSwitcher.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const { t } = useI18n()
 
 const drawer = ref(true)
 const rail = ref(true)
 
 const userDisplayName = computed(() => {
-  return authStore.profile?.full_name || (authStore.user as any)?.user_metadata?.full_name || 'User'
+  return authStore.profile?.full_name || (authStore.user as any)?.user_metadata?.full_name || t('common.user')
 })
 
 const userRoleDisplay = computed(() => {
-  if (authStore.isAdmin) return 'Administrator'
-  if (authStore.isSevadalAdhikari) return 'Sevadal Adhikari'
-  if (authStore.isModerator) return 'Moderator'
+  if (authStore.isAdmin) return t('roles.administrator')
+  if (authStore.isSevadalAdhikari) return t('roles.sevadalAdhikari')
+  if (authStore.isModerator) return t('roles.moderator')
   if (authStore.profile?.role) {
     const r = authStore.profile.role
     return r.charAt(0).toUpperCase() + r.slice(1)
   }
-  return 'Member'
+  return t('roles.member')
 })
 
 const snackbar = ref({
@@ -162,42 +168,42 @@ const showSnackbar = (text: string, color: 'error' | 'success' = 'error') => {
 const menuItems = computed(() => {
   const items = [
     {
-      title: 'Dashboard',
+      title: 'nav.dashboard',
       icon: 'mdi-view-dashboard',
       to: '/dashboard'
     },
     {
-      title: 'Events',
+      title: 'nav.events',
       icon: 'mdi-calendar',
       to: '/events'
     },
     {
-      title: 'Attendance',
+      title: 'nav.attendance',
       icon: 'mdi-check-circle',
       to: '/attendance'
     },
     {
-      title: 'QR Attendance',
+      title: 'nav.qrAttendance',
       icon: 'mdi-qrcode-scan',
       to: '/qr-attendance'
     },
     {
-      title: 'Attendance Report',
+      title: 'nav.attendanceReport',
       icon: 'mdi-file-document',
       to: '/attendance-report'
     },
     {
-      title: 'Event Attendance Report',
+      title: 'nav.eventAttendanceReport',
       icon: 'mdi-calendar-check',
       to: '/event-attendance-report'
     },
     {
-      title: 'Morning Satsang Attendance',
+      title: 'nav.morningSatsang',
       icon: 'mdi-weather-sunset-up',
       to: '/morning-satsang-attendance'
     },
     {
-      title: 'Sevadal Members',
+      title: 'nav.members',
       icon: 'mdi-account-group',
       to: '/sevadal-members'
     }
@@ -207,17 +213,17 @@ const menuItems = computed(() => {
   if (authStore.isAdmin) {
     items.push(
       {
-        title: 'ID Cards',
+        title: 'nav.idCards',
         icon: 'mdi-credit-card',
         to: '/id-card-operations'
       },
       {
-        title: 'QR Code Management',
+        title: 'nav.qrManagement',
         icon: 'mdi-qrcode-edit',
         to: '/qr-code-management'
       },
       {
-        title: 'Bulk Upload',
+        title: 'nav.bulkUpload',
         icon: 'mdi-upload',
         to: '/bulk-upload'
       }
@@ -227,12 +233,12 @@ const menuItems = computed(() => {
   // Add common menu items
   items.push(
     {
-      title: 'Profile',
+      title: 'nav.profile',
       icon: 'mdi-account',
       to: '/profile'
     },
     {
-      title: 'About',
+      title: 'nav.about',
       icon: 'mdi-information',
       to: '/about'
     }

@@ -1,0 +1,42 @@
+{
+  "nav": {
+    "dashboard": "डॅशबोर्ड",
+    "events": "कार्यक्रम",
+    "attendance": "उपस्थिती",
+    "qrAttendance": "क्यूआर उपस्थिती",
+    "attendanceReport": "उपस्थिती अहवाल",
+    "eventAttendanceReport": "कार्यक्रम उपस्थिती अहवाल",
+    "morningSatsang": "प्रातःसत्संग उपस्थिती",
+    "members": "सेवादल सदस्य",
+    "idCards": "ओळखपत्रे",
+    "qrManagement": "क्यूआर कोड व्यवस्थापन",
+    "bulkUpload": "बल्क अपलोड",
+    "profile": "प्रोफाइल",
+    "about": "विषयी"
+  },
+  "common": {
+    "appTitle": "सेवादल उपस्थिती",
+    "profile": "प्रोफाइल",
+    "about": "विषयी",
+    "signOut": "साइन आउट",
+    "user": "वापरकर्ता",
+    "language": "भाषा",
+    "loading": "लोड होत आहे...",
+    "save": "जतन करा",
+    "cancel": "रद्द करा",
+    "retry": "पुन्हा प्रयत्न करा",
+    "noData": "डेटा उपलब्ध नाही",
+    "error": "काहीतरी चूक झाली"
+  },
+  "roles": {
+    "administrator": "प्रशासक",
+    "sevadalAdhikari": "सेवादल अधिकारी",
+    "moderator": "संचालक",
+    "member": "सदस्य"
+  },
+  "language": {
+    "en": "English",
+    "mr": "मराठी",
+    "hi": "हिन्दी"
+  }
+}

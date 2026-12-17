@@ -10,6 +10,10 @@
 </template>
 
 <script setup lang="ts">
+import { useMessageStore } from '@/stores/message'
+
+const messageStore = useMessageStore()
+
 import { ref } from 'vue'
 import QRScannerDialog from '@/components/common/QRScannerDialog.vue'
 
@@ -27,7 +31,7 @@ const testQRScanner = () => {
 
 const handleQRScanned = (qrCode: string) => {
   console.log('QR Code scanned:', qrCode)
-  alert('QR Code scanned: ' + qrCode)
+  messageStore.showMessage('QR Code scanned: ' + qrCode, 'info')
   showQRDialog.value = false
 }
 </script>

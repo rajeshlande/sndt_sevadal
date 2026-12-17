@@ -13,8 +13,11 @@ import './assets/mobile.css'
 import { setupLogger } from '@/utils/logger'
 import './style.css'
 import './styles/sneat-theme.scss'
+import './styles/tokens.css'
 import App from './App.vue'
 import router from './router'
+import { i18n } from './i18n'
+import { lightColors, darkColors } from './styles/tokens'
 
 // Create Vuetify instance with theme configuration
 const vuetify = createVuetify({
@@ -41,49 +44,11 @@ const vuetify = createVuetify({
     themes: {
       light: {
         dark: false,
-        colors: {
-          primary: '#696cff',
-          secondary: '#8592a3',
-          accent: '#03c3ec',
-          error: '#ff3e1d',
-          info: '#03c3ec',
-          success: '#71dd37',
-          warning: '#ffab00',
-          surface: '#ffffff',
-          background: '#f5f5f9',
-          'on-primary': '#ffffff',
-          'on-secondary': '#ffffff',
-          'on-error': '#ffffff',
-          'on-info': '#ffffff',
-          'on-success': '#ffffff',
-          'on-warning': '#000000',
-          'on-surface': '#566a7f',
-          'on-background': '#566a7f',
-          'on-surface-variant': '#566a7f'
-        }
+        colors: lightColors
       },
       dark: {
         dark: true,
-        colors: {
-          primary: '#696cff',
-          secondary: '#8592a3',
-          accent: '#03c3ec',
-          error: '#ff3e1d',
-          info: '#03c3ec',
-          success: '#71dd37',
-          warning: '#ffab00',
-          surface: '#2b2c40',
-          background: '#25293c',
-          'on-primary': '#ffffff',
-          'on-secondary': '#ffffff',
-          'on-error': '#ffffff',
-          'on-info': '#ffffff',
-          'on-success': '#ffffff',
-          'on-warning': '#000000',
-          'on-surface': '#a8b1bb',
-          'on-background': '#a8b1bb',
-          'on-surface-variant': '#8592a3'
-        }
+        colors: darkColors
       }
     }
   },
@@ -98,6 +63,7 @@ setupLogger()
 // Create and mount the app
 const app = createApp(App)
 app.use(vuetify)
+app.use(i18n)
 app.use(pinia)
 app.use(router)
 app.mount('#app')

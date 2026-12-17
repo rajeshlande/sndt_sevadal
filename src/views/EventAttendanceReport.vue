@@ -191,8 +191,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { supabase } from '@/lib/supabase'
 import { format } from 'date-fns'
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
+
 import { logger } from '@/utils/logger'
 
 // Types
@@ -577,6 +576,10 @@ const exportToPDF = async () => {
 
   try {
     exporting.value = true
+
+    // Load PDF libraries at action time (keeps them out of the route chunk)
+    const { default: jsPDF } = await import('jspdf')
+    const { default: autoTable } = await import('jspdf-autotable')
 
     // Create PDF document
     const doc = new jsPDF()

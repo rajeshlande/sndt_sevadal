@@ -640,8 +640,7 @@ import { useIDCardsStore } from '@/stores/idCards'
 import { useMessageStore } from '@/stores/message'
 import { useAuthStore } from '@/stores/auth'
 import { IDCardService } from '@/services/idCardService'
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
+
 import { format } from 'date-fns'
 import { supabase } from '@/lib/supabase'
 import CardIssueForm from '@/components/idCards/CardIssueForm.vue'
@@ -919,6 +918,10 @@ const exportToPDF = async () => {
       return
     }
     
+    // Load PDF libraries at action time (keeps them out of the route chunk)
+    const { default: jsPDF } = await import('jspdf')
+    const { default: autoTable } = await import('jspdf-autotable')
+
     // Initialize PDF document
     const doc = new jsPDF({
       orientation: 'landscape',

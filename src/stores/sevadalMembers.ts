@@ -243,7 +243,7 @@ export const useSevadalMembersStore = defineStore('sevadalMembers', () => {
       loading.value = true
       const { error: deleteError } = await supabase
         .from('sevadal_members')
-        .update({ status: 'Deleted', date_of_deletion: new Date() })
+        .update({ status: 'Deleted', date_of_deletion: new Date().toISOString().split('T')[0] })
         .eq('id', id)
 
       if (deleteError) throw deleteError

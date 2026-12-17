@@ -11,8 +11,7 @@ import { supabase } from '@/lib/supabase'
 import { logger } from '@/utils/logger'
 import { formatDateIST, getDateRangeForFilter } from '@/utils/dateUtils'
 import type { Event, EventStatus, EventCategory } from '@/types/event'
-import { jsPDF } from 'jspdf'
-import autoTable from 'jspdf-autotable'
+
 
 interface SevadalMember {
   id: string
@@ -716,6 +715,10 @@ export const useAttendanceReportStore = defineStore('attendanceReport', () => {
       if (sanchalakError) {
         console.error('Error fetching Sanchalak details:', sanchalakError)
       }
+
+      // Load PDF libraries at action time (keeps them out of the route chunk)
+      const { jsPDF } = await import('jspdf')
+      const { default: autoTable } = await import('jspdf-autotable')
 
       // Initialize PDF document
       const doc = new jsPDF({

@@ -123,12 +123,13 @@ npm install
 cp .env.example .env
 # Update .env with your Supabase credentials
 
-# Run database migrations
-npm run db:migrate
-
 # Start development server
 npm run dev
 ```
+
+> **Database setup:** the canonical schema is `schema.sql` at the repo root
+> (idempotent, versioned). Apply it to a Supabase project via the SQL editor or
+> `psql`. The legacy `supabase/migrations/` directory has been consolidated into it.
 
 ### Environment Variables
 ```env
@@ -338,3 +339,31 @@ User registration page. Allows new users to create an account.
 
 #### 2025-06-27
 - **Added:** Gender filter to the Sevadal Members page, allowing users to filter members by gender.
+
+---
+
+## Database schema (single source of truth)
+
+The complete Supabase schema lives in **[`schema.sql`](./schema.sql)** — one
+versioned, idempotent file (tables, functions, triggers, RLS, grants).
+
+- **Apply:** `psql "$DATABASE_URL" -f schema.sql` (safe to re-run; converges to the same state)
+- **Change it:** edit `schema.sql`, bump the version in its header, add a row to
+  `public.schema_version`, note the change in the header CHANGELOG
+- **History:** the old `supabase/migrations/` files were consolidated into
+  `schema.sql` v1.0.0 (2026-12-16); provenance and corrections are in §13 of that file
+
+## Project quality
+
+Four machine-enforced gates run in CI (`.github/workflows/ci.yml`):
+
+| Gate | Command | Target |
+|------|---------|--------|
+| A · Typecheck | `npx vue-tsc --noEmit` | 0 errors |
+| B · Tests | `npm test` | 0 failures (incl. schema.sql ⇄ database.ts drift check) |
+| C · Build | `npm run build` | production build passes |
+| D · Design audit | `npx impeccable detect src/` | 0 blocking findings |
+
+- `IMPROVEMENT_PLAN.md` — step-by-step improvement tracker (low → high complexity)
+- `docs/audits/DESIGN_AUDIT.md` — design/UX/accessibility/performance audit
+- Security audit artifacts live outside the repo (see `IMPROVEMENT_PLAN.md` §0.7)

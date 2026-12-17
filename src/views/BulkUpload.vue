@@ -216,7 +216,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { supabase } from '@/lib/supabase'
-import * as ExcelJS from 'exceljs'
+
 import { format, parse } from 'date-fns'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
@@ -378,6 +378,7 @@ const handleFileUpload = async (files: File | File[]) => {
   try {
     loading.value = true
     const data = await file.arrayBuffer()
+    const ExcelJS = await import('exceljs')
     const workbook = new ExcelJS.Workbook()
     await workbook.xlsx.load(data)
     const worksheet = workbook.getWorksheet(1)
@@ -644,7 +645,8 @@ const downloadSample = async () => {
     }
   ]
 
-  // Create workbook
+  // Create workbook (loaded at action time)
+  const ExcelJS = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
   
   // Create sample data worksheet

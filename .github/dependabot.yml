@@ -1,0 +1,21 @@
+# Dependency automation. All upgrades were applied manually one-by-one
+# (low → high criticality) and verified; Dependabot keeps the repo current.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      # Pinned per design decision (research R5, audit AUD-01):
+      # typescript 7 (native TS-go port) is incompatible with vue-tsc 3.x
+      # (vue-tsc 3 can only run TS 5.x/6.x). Stay on the TS 6.x line until
+      # vue-tsc 4 is released, then lift this ignore and re-verify.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

@@ -1,0 +1,42 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "events": "Events",
+    "attendance": "Attendance",
+    "qrAttendance": "QR Attendance",
+    "attendanceReport": "Attendance Report",
+    "eventAttendanceReport": "Event Attendance Report",
+    "morningSatsang": "Morning Satsang Attendance",
+    "members": "Sevadal Members",
+    "idCards": "ID Cards",
+    "qrManagement": "QR Code Management",
+    "bulkUpload": "Bulk Upload",
+    "profile": "Profile",
+    "about": "About"
+  },
+  "common": {
+    "appTitle": "Sevadal Attendance",
+    "profile": "Profile",
+    "about": "About",
+    "signOut": "Sign Out",
+    "user": "User",
+    "language": "Language",
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "noData": "No data available",
+    "error": "Something went wrong"
+  },
+  "roles": {
+    "administrator": "Administrator",
+    "sevadalAdhikari": "Sevadal Adhikari",
+    "moderator": "Moderator",
+    "member": "Member"
+  },
+  "language": {
+    "en": "English",
+    "mr": "मराठी",
+    "hi": "हिन्दी"
+  }
+}

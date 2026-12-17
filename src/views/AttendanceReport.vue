@@ -701,7 +701,7 @@ const fetchAttendanceData = async () => {
       // Update store with processed data
       store.$patch({
         members: Array.from(memberAttendance.values()),
-        events: eventsData || []
+        events: (eventsData || []) as unknown as typeof store.events
       })
     }
   } catch (error) {

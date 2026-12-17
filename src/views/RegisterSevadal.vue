@@ -285,6 +285,10 @@
 </template>
 
 <script setup lang="ts">
+import { useMessageStore } from '@/stores/message'
+
+const messageStore = useMessageStore()
+
 import { ref, onMounted } from 'vue'
 import { useUnitsStore } from '../stores/units'
 import type { Member } from '../types/sevadalMember'
@@ -356,10 +360,10 @@ const handleSubmit = async () => {
     if (!payload.status) payload.status = undefined
     const { error } = await supabase.from('sevadal_members').insert([payload])
     if (error) throw error
-    alert('Registration successful!')
+    messageStore.showMessage('Registration successful!', 'success')
     handleReset()
   } catch (error) {
-    alert('Failed to register member. Please try again.')
+    messageStore.showMessage('Failed to register member. Please try again.', 'error')
   } finally {
     loading.value = false
   }

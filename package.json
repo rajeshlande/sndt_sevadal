@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "node --max-old-space-size=4096 scripts/build.cjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "preview": "vite preview",
     "version:patch": "npm version patch --no-git-tag-version && npm run changelog:update",
     "version:minor": "npm version minor --no-git-tag-version && npm run changelog:update",
@@ -19,10 +21,10 @@
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",
-    "@supabase/supabase-js": "^2.49.8",
+    "@supabase/supabase-js": "^2.120.1",
     "@types/prismjs": "^1.26.6",
-    "@vueuse/core": "^15.0.0",
-    "chart.js": "^4.6.1",
+    "@vueuse/core": "^15.1.0",
+    "chart.js": "^4.6.3",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
     "exceljs": "^4.4.0",
@@ -31,34 +33,37 @@
     "jsqr": "^1.4.0",
     "pinia": "^4.1.0",
     "prismjs": "^1.30.0",
-    "qrcode.vue": "^3.11.0",
-    "supabase": "^2.122.0",
-    "vue": "^3.5.44",
-    "vue-chartjs": "^5.3.4",
-    "vue-router": "^5.4.0",
+    "qrcode.vue": "^3.11.1",
+    "supabase": "^3.6.0",
+    "vue": "^3.5.47",
+    "vue-chartjs": "^5.3.7",
+    "vue-i18n": "^11.4.2",
+    "vue-router": "^5.7.1",
     "vue3-qr-reader": "^1.0.0",
-    "vuetify": "^4.3.1"
+    "vuetify": "^4.4.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.10",
+    "@vitejs/plugin-vue": "^6.1.1",
     "@vue/devtools": "^8.2.1",
     "@vue/tsconfig": "^0.9.1",
-    "conventional-changelog-cli": "^4.1.0",
-    "conventional-changelog-conventionalcommits": "^7.0.2",
+    "conventional-changelog-cli": "^5.0.0",
+    "conventional-changelog-conventionalcommits": "^10.4.1",
     "esbuild": "^0.28.2",
-    "sass": "^1.107.0",
-    "terser": "^5.51.2",
-    "typescript": "^5.8.3",
-    "vite": "^8.3.5",
+    "happy-dom": "^21.0.4",
+    "sass": "^1.109.0",
+    "terser": "^5.51.4",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.4",
     "vite-plugin-vue-devtools": "^8.2.1",
-    "vue-tsc": "^2.2.12"
+    "vitest": "^4.1.12",
+    "vue-tsc": "^3.4.1"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/your-username/sevadal-app.git"
   },
   "engines": {
-    "node": ">=20.19.0",
+    "node": ">=22.0.0",
     "npm": ">=9.0.0"
   }
 }

@@ -1,0 +1,93 @@
+/**
+ * Schema drift check — keeps `schema.sql` (DB source of truth) and
+ * `src/types/database.ts` (typed mirror) in agreement.
+ *
+ * Constitution rule: "Schema is Law". If this test fails, one of the two files
+ * changed without the other. Update both, then bump the schema.sql version.
+ */
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const schemaSql = readFileSync(resolve(__dirname, '../schema.sql'), 'utf8')
+const databaseTs = readFileSync(resolve(__dirname, '../src/types/database.ts'), 'utf8')
+
+/** Functions that exist only in the live database (documented in schema.sql §13.6) */
+const LIVE_ONLY_FUNCTIONS = ['upsert_attendance_record']
+
+function schemaSqlTables(): string[] {
+  return [...schemaSql.matchAll(/^CREATE TABLE IF NOT EXISTS public\.([a-z_]+)/gm)].map(m => m[1])
+}
+
+function schemaSqlViews(): string[] {
+  return [...schemaSql.matchAll(/^CREATE (?:OR REPLACE )?VIEW public\.([a-z_]+)/gm)].map(m => m[1])
+}
+
+function schemaSqlFunctions(): string[] {
+  return [...schemaSql.matchAll(/^CREATE (?:OR REPLACE )?FUNCTION (?:public\.)?([a-z_]+)/gm)].map(m => m[1])
+}
+
+function databaseTsSection(kind: 'Tables' | 'Views' | 'Functions'): string {
+  const start = databaseTs.indexOf(`${kind}: {`)
+  expect(start, `database.ts is missing the ${kind} section`).toBeGreaterThan(-1)
+  // naive brace matching from the section start
+  let depth = 0
+  let i = databaseTs.indexOf('{', start)
+  const open = i
+  for (; i < databaseTs.length; i++) {
+    if (databaseTs[i] === '{') depth++
+    if (databaseTs[i] === '}') {
+      depth--
+      if (depth === 0) break
+    }
+  }
+  return databaseTs.slice(open, i)
+}
+
+function databaseTsKeys(kind: 'Tables' | 'Views' | 'Functions'): string[] {
+  const section = databaseTsSection(kind)
+  return [...section.matchAll(/^\s{6}([a-z_]+):\s/gm)].map(m => m[1])
+}
+
+describe('schema.sql ⇄ src/types/database.ts drift', () => {
+  it('every table exists in both files', () => {
+    const sql = schemaSqlTables().sort()
+    const ts = databaseTsKeys('Tables').sort()
+    expect(sql.length).toBeGreaterThan(5)
+    expect(ts).toEqual(sql)
+  })
+
+  it('every view exists in both files', () => {
+    const sql = schemaSqlViews().sort()
+    const ts = databaseTsKeys('Views').filter(v => v !== 'sevadal_attendance_view').sort()
+    expect(ts).toEqual(sql)
+  })
+
+  it('every function exists in both files (allowing documented live-only entries)', () => {
+    const sql = schemaSqlFunctions().sort()
+    const ts = databaseTsKeys('Functions').filter(f => !LIVE_ONLY_FUNCTIONS.includes(f)).sort()
+    expect(ts).toEqual(sql)
+    // live-only functions must stay documented in schema.sql notes
+    for (const fn of LIVE_ONLY_FUNCTIONS) {
+      expect(databaseTsKeys('Functions')).toContain(fn)
+      expect(schemaSql).toContain(fn) // referenced in the §13/§10 documentation
+    }
+  })
+
+  it('schema.sql is versioned and tracks schema_version', () => {
+    expect(schemaSql).toMatch(/--\s+Version:\s+\d+\.\d+\.\d+/)
+    expect(schemaSql).toContain('CREATE TABLE IF NOT EXISTS public.schema_version')
+    expect(databaseTsKeys('Tables')).toContain('schema_version')
+  })
+
+  it('security corrections stay in place (regression guard)', () => {
+    // strip line comments so historical BEFORE/AFTER notes don't trip the guard
+    const code = schemaSql.replace(/--.*$/gm, '')
+    // SEC-01: the dead role check must never come back
+    expect(code).not.toContain('u.role IS NOT NULL OR')
+    // SEC-02: no anon grants on PII tables
+    expect(code).not.toMatch(/GRANT\s+(SELECT|ALL)[^\n]*id_cards[^\n]*TO\s+anon/i)
+    // H-03: the union view must keep security_invoker
+    expect(code).toMatch(/CREATE VIEW public\.all_attendance\s*\nWITH \(security_invoker = true\)/)
+  })
+})

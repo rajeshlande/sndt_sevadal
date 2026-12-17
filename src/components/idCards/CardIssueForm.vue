@@ -176,6 +176,10 @@
 </template>
 
 <script setup lang="ts">
+import { useMessageStore } from '@/stores/message'
+
+const messageStore = useMessageStore()
+
 import { ref, computed, watch, onMounted } from 'vue'
 import { useSevadalMembersStore } from '@/stores/sevadalMembers'
 import { useIDCardsStore } from '@/stores/idCards'
@@ -298,11 +302,11 @@ const startQRScan = async () => {
     if (result.success && result.data) {
       await searchByQRCode(result.data)
     } else {
-      alert(result.error || 'QR scan failed')
+      messageStore.showMessage(result.error || 'QR scan failed', 'error')
     }
   } catch (error) {
     console.error('Error scanning QR:', error)
-    alert('Error accessing camera')
+    messageStore.showMessage('Error accessing camera', 'error')
   } finally {
     scanning.value = false
   }
@@ -349,7 +353,7 @@ const searchByQRCode = async (qrCode: string) => {
         selectMember(cardMember as unknown as Member)
         
         // Show notification that this is a reissue
-        alert(`Card found for ${cardMember.full_name}. This will be a reissue of existing card.`)
+        messageStore.showMessage(`Card found for ${cardMember.full_name}. This will be a reissue of existing card.`, 'info')
       }
       return
     }
@@ -365,11 +369,11 @@ const searchByQRCode = async (qrCode: string) => {
       searchResults.value = [member as unknown as Member]
       selectMember(member as unknown as Member)
     } else {
-      alert('No member or card found with this QR code')
+      messageStore.showMessage('No member or card found with this QR code', 'error')
     }
   } catch (error) {
     console.error('Error searching by QR code:', error)
-    alert('Error searching QR code')
+    messageStore.showMessage('Error searching QR code', 'error')
   } finally {
     loading.value = false
   }

@@ -1,0 +1,51 @@
+# Quality gates — Constitution section 5 (machine-enforced).
+#   Gate A: vue-tsc --noEmit → 0 errors
+#   Gate B: vitest → 0 failures (includes schema.sql ⇄ database.ts drift check)
+#   Gate C: production build must pass
+#   Gate D: impeccable audit must stay at 0 blocking findings
+name: Quality Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  quality-gates:
+    name: Typecheck · Test · Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Gate A — typecheck (vue-tsc, 0 errors)
+        run: npx vue-tsc --noEmit
+
+      - name: Gate B — unit tests (vitest, incl. schema drift check)
+        run: npm test
+
+      - name: Gate C — production build
+        run: npm run build
+
+  impeccable-audit:
+    name: Gate D — impeccable audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Regex/codegen rules only (element/visual rules need Chrome and are
+      # covered by the design audit checklist, not CI).
+      - name: impeccable detect (GitHub annotations)
+        run: npx impeccable detect --github src/

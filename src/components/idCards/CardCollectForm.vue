@@ -123,6 +123,10 @@
 </template>
 
 <script setup lang="ts">
+import { useMessageStore } from '@/stores/message'
+
+const messageStore = useMessageStore()
+
 import { ref, onMounted } from 'vue'
 import { useIDCardsStore } from '@/stores/idCards'
 import { supabase } from '@/lib/supabase'
@@ -223,11 +227,11 @@ const startQRScan = async () => {
     if (result.success && result.data) {
       await searchByQRCode(result.data)
     } else {
-      alert(result.error || 'QR scan failed')
+      messageStore.showMessage(result.error || 'QR scan failed', 'error')
     }
   } catch (error) {
     console.error('Error scanning QR:', error)
-    alert('Error accessing camera')
+    messageStore.showMessage('Error accessing camera', 'error')
   } finally {
     scanning.value = false
   }
@@ -247,11 +251,11 @@ const searchByQRCode = async (qrCode: string) => {
       // Update the card prop to trigger reactivity
       Object.assign(props.card, card)
     } else {
-      alert('Card not found with this QR code')
+      messageStore.showMessage('Card not found with this QR code', 'error')
     }
   } catch (error) {
     console.error('Error searching by QR code:', error)
-    alert('Error searching for card')
+    messageStore.showMessage('Error searching for card', 'error')
   } finally {
     loading.value = false
   }
