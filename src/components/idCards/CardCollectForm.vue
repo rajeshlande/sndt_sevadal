@@ -124,6 +124,7 @@
 
 <script setup lang="ts">
 import { useMessageStore } from '@/stores/message'
+import { getTodayIST } from '@/utils/dateUtils'
 
 const messageStore = useMessageStore()
 
@@ -282,7 +283,7 @@ const handleSubmit = async () => {
       status: 'Collected',
       collection_reason: formData.value.collection_reason,
       collected_by: formData.value.collected_by,
-      collected_date: new Date().toISOString().split('T')[0], // Today's date
+      collected_date: getTodayIST(), // Today's date (IST — skills audit MW-1)
       notes: formData.value.notes
     })
     

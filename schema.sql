@@ -3,12 +3,17 @@
 --  SINGLE SOURCE OF TRUTH
 -- ============================================================================
 --  File:     schema.sql
---  Version:  1.1.1
+--  Version:  1.2.0
 --  Date:     2026-12-16
 --  Applies:  PostgreSQL 15+ (Supabase project uses PG 17)
 --
 --  CHANGELOG
 --  ---------
+--  1.2.0 (2026-12-16): skills-audit hardening — users RLS privilege-escalation
+--        fix (own-row read, admin-only writes); EXECUTE revoked from
+--        anon/PUBLIC on all functions (12.2); policies modernized
+--        (TO authenticated, (select auth.uid()), explicit WITH CHECK);
+--        13 FK/join indexes (4.x); §13.6 records live-only functions truth.
 --  1.1.1 (2026-12-16): telegram_users removed as unused (owner decision);
 --        §12.1 drops it on apply. §13.5 note updated. No other changes.
 --  1.1.0 (2026-12-16): role matrix encoded (owner-approved, spec 001 R8):
@@ -115,6 +120,13 @@ VALUES (
     '1.1.1',
     'telegram_users dropped as unused (owner decision)',
     'schema.sql v1.1.1'
+);
+
+INSERT INTO public.schema_version (version, description, source)
+VALUES (
+    '1.2.0',
+    'Skills-audit hardening: users RLS fix, EXECUTE lockdown, policy modernization, FK indexes',
+    'schema.sql v1.2.0 (specs/002-skills-hardening)'
 )
 ON CONFLICT (version) DO NOTHING;
 
@@ -1687,6 +1699,23 @@ $$;
 --     Intentionally left undefined rather than guessed. See §13.6.
 -- ---------------------------------------------------------------------------
 
+-- ---------------------------------------------------------------------------
+-- 4.x Performance indexes on FK/join columns (skills audit SB-E,
+--     supabase query-missing-indexes). Report RPCs join these constantly.
+-- ---------------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_attendance_event_id      ON public.sevadal_attendance (event_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_member_id     ON public.sevadal_attendance (member_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_marked_by     ON public.sevadal_attendance (marked_by);
+CREATE INDEX IF NOT EXISTS idx_attendance_updated_by    ON public.sevadal_attendance (updated_by);
+CREATE INDEX IF NOT EXISTS idx_id_cards_member_id       ON public.id_cards (member_id);
+CREATE INDEX IF NOT EXISTS idx_id_cards_issued_by       ON public.id_cards (issued_by);
+CREATE INDEX IF NOT EXISTS idx_id_cards_collected_by    ON public.id_cards (collected_by);
+CREATE INDEX IF NOT EXISTS idx_id_card_txn_id_card_id   ON public.id_card_transactions (id_card_id);
+CREATE INDEX IF NOT EXISTS idx_id_card_txn_performed_by ON public.id_card_transactions (performed_by);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_id    ON public.notifications (user_id);
+CREATE INDEX IF NOT EXISTS idx_user_settings_user_id    ON public.user_settings (user_id);
+CREATE INDEX IF NOT EXISTS idx_users_unit_id            ON public.users (unit_id);
+
 -- ============================================================================
 -- 11. ROW LEVEL SECURITY
 -- ============================================================================
@@ -1707,57 +1736,75 @@ ALTER TABLE public.morning_satsang_attendance ENABLE ROW LEVEL SECURITY;
 -- --- profiles ---------------------------------------------------------------
 DROP POLICY IF EXISTS "Users can view their own profile" ON public.profiles;
 CREATE POLICY "Users can view their own profile"
-    ON public.profiles FOR SELECT USING (auth.uid() = id);
+    ON public.profiles FOR SELECT TO authenticated
+    USING ((select auth.uid()) = id);
 DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
 CREATE POLICY "Users can update their own profile"
-    ON public.profiles FOR UPDATE USING (auth.uid() = id);
+    ON public.profiles FOR UPDATE TO authenticated
+    USING ((select auth.uid()) = id)
+    WITH CHECK ((select auth.uid()) = id);
 
--- --- users (⚠ baseline: authenticated-only; tighten by role — see §13.7) ----
+-- --- users (role matrix root of trust: own-row read, admin-only manage) ----
+--     SECURITY FIX (skills audit SB-A): the former "users_authenticated_all"
+--     FOR ALL policy let any signed-in user write users.role = 'admin'.
 DROP POLICY IF EXISTS "users_authenticated_all" ON public.users;
-CREATE POLICY "users_authenticated_all"
-    ON public.users FOR ALL
-    USING (auth.role() = 'authenticated')
-    WITH CHECK (auth.role() = 'authenticated');
+DROP POLICY IF EXISTS "users_select_own_or_admin" ON public.users;
+CREATE POLICY "users_select_own_or_admin"
+    ON public.users FOR SELECT TO authenticated
+    USING ((select auth.uid()) = id OR public.is_admin());
+DROP POLICY IF EXISTS "users_manage_admin" ON public.users;
+CREATE POLICY "users_manage_admin"
+    ON public.users FOR ALL TO authenticated
+    USING (public.is_admin())
+    WITH CHECK (public.is_admin());
 
 -- --- user_settings ----------------------------------------------------------
 DROP POLICY IF EXISTS "Users can view their own settings" ON public.user_settings;
 CREATE POLICY "Users can view their own settings"
-    ON public.user_settings FOR SELECT USING (auth.uid() = user_id);
+    ON public.user_settings FOR SELECT TO authenticated
+    USING ((select auth.uid()) = user_id);
 DROP POLICY IF EXISTS "Users can insert their own settings" ON public.user_settings;
 CREATE POLICY "Users can insert their own settings"
-    ON public.user_settings FOR INSERT WITH CHECK (auth.uid() = user_id);
+    ON public.user_settings FOR INSERT TO authenticated
+    WITH CHECK ((select auth.uid()) = user_id);
 DROP POLICY IF EXISTS "Users can update their own settings" ON public.user_settings;
 CREATE POLICY "Users can update their own settings"
-    ON public.user_settings FOR UPDATE
-    USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    ON public.user_settings FOR UPDATE TO authenticated
+    USING ((select auth.uid()) = user_id)
+    WITH CHECK ((select auth.uid()) = user_id);
 
 -- --- notifications ----------------------------------------------------------
 DROP POLICY IF EXISTS "Users can view their own notifications" ON public.notifications;
 CREATE POLICY "Users can view their own notifications"
-    ON public.notifications FOR SELECT USING (auth.uid() = user_id);
+    ON public.notifications FOR SELECT TO authenticated
+    USING ((select auth.uid()) = user_id);
 DROP POLICY IF EXISTS "Users can insert their own notifications" ON public.notifications;
 CREATE POLICY "Users can insert their own notifications"
-    ON public.notifications FOR INSERT WITH CHECK (auth.uid() = user_id);
+    ON public.notifications FOR INSERT TO authenticated
+    WITH CHECK ((select auth.uid()) = user_id);
 DROP POLICY IF EXISTS "Users can update their own notifications" ON public.notifications;
 CREATE POLICY "Users can update their own notifications"
-    ON public.notifications FOR UPDATE
-    USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    ON public.notifications FOR UPDATE TO authenticated
+    USING ((select auth.uid()) = user_id)
+    WITH CHECK ((select auth.uid()) = user_id);
 DROP POLICY IF EXISTS "Users can delete their own notifications" ON public.notifications;
 CREATE POLICY "Users can delete their own notifications"
-    ON public.notifications FOR DELETE USING (auth.uid() = user_id);
+    ON public.notifications FOR DELETE TO authenticated
+    USING ((select auth.uid()) = user_id);
 
 -- --- units (⚠ baseline: authenticated-only; see §13.7) ----------------------
 DROP POLICY IF EXISTS "units_authenticated_all" ON public.units;
 CREATE POLICY "units_authenticated_all"
-    ON public.units FOR ALL
-    USING (auth.role() = 'authenticated')
-    WITH CHECK (auth.role() = 'authenticated');
+    ON public.units FOR ALL TO authenticated
+    USING ((select auth.uid()) IS NOT NULL)
+    WITH CHECK ((select auth.uid()) IS NOT NULL);
 
 -- --- sevadal_members (role matrix §10.0: read = all; manage = admin/adhikari)
 DROP POLICY IF EXISTS "members_authenticated_all" ON public.sevadal_members;
 DROP POLICY IF EXISTS "members_select_authenticated" ON public.sevadal_members;
 CREATE POLICY "members_select_authenticated"
-    ON public.sevadal_members FOR SELECT USING (auth.role() = 'authenticated');
+    ON public.sevadal_members FOR SELECT TO authenticated
+    USING ((select auth.uid()) IS NOT NULL);
 DROP POLICY IF EXISTS "members_manage_core" ON public.sevadal_members;
 CREATE POLICY "members_manage_core"
     ON public.sevadal_members FOR ALL
@@ -1771,7 +1818,8 @@ DROP POLICY IF EXISTS "Authenticated users can update events" ON public.events;
 DROP POLICY IF EXISTS "Authenticated users can delete events" ON public.events;
 DROP POLICY IF EXISTS "events_select_authenticated" ON public.events;
 CREATE POLICY "events_select_authenticated"
-    ON public.events FOR SELECT USING (auth.role() = 'authenticated');
+    ON public.events FOR SELECT TO authenticated
+    USING ((select auth.uid()) IS NOT NULL);
 DROP POLICY IF EXISTS "events_manage_core" ON public.events;
 CREATE POLICY "events_manage_core"
     ON public.events FOR ALL
@@ -1786,7 +1834,8 @@ DROP POLICY IF EXISTS "Attendance: Update access" ON public.sevadal_attendance;
 DROP POLICY IF EXISTS "Attendance: Delete access" ON public.sevadal_attendance;
 DROP POLICY IF EXISTS "attendance_select_authenticated" ON public.sevadal_attendance;
 CREATE POLICY "attendance_select_authenticated"
-    ON public.sevadal_attendance FOR SELECT USING (auth.role() = 'authenticated');
+    ON public.sevadal_attendance FOR SELECT TO authenticated
+    USING ((select auth.uid()) IS NOT NULL);
 DROP POLICY IF EXISTS "attendance_mark" ON public.sevadal_attendance;
 CREATE POLICY "attendance_mark"
     ON public.sevadal_attendance FOR INSERT
@@ -1809,7 +1858,8 @@ DROP POLICY IF EXISTS "Users can update ID cards" ON public.id_cards;
 DROP POLICY IF EXISTS "Users can delete ID cards" ON public.id_cards;
 DROP POLICY IF EXISTS "id_cards_select_authenticated" ON public.id_cards;
 CREATE POLICY "id_cards_select_authenticated"
-    ON public.id_cards FOR SELECT USING (auth.role() = 'authenticated');
+    ON public.id_cards FOR SELECT TO authenticated
+    USING ((select auth.uid()) IS NOT NULL);
 DROP POLICY IF EXISTS "id_cards_manage_core" ON public.id_cards;
 CREATE POLICY "id_cards_manage_core"
     ON public.id_cards FOR ALL
@@ -1822,7 +1872,8 @@ DROP POLICY IF EXISTS "Users can update ID card transactions" ON public.id_card_
 DROP POLICY IF EXISTS "Users can delete ID card transactions" ON public.id_card_transactions;
 DROP POLICY IF EXISTS "id_card_transactions_select_authenticated" ON public.id_card_transactions;
 CREATE POLICY "id_card_transactions_select_authenticated"
-    ON public.id_card_transactions FOR SELECT USING (auth.role() = 'authenticated');
+    ON public.id_card_transactions FOR SELECT TO authenticated
+    USING ((select auth.uid()) IS NOT NULL);
 DROP POLICY IF EXISTS "id_card_transactions_manage_core" ON public.id_card_transactions;
 CREATE POLICY "id_card_transactions_manage_core"
     ON public.id_card_transactions FOR ALL
@@ -1832,7 +1883,8 @@ CREATE POLICY "id_card_transactions_manage_core"
 -- --- morning satsang --------------------------------------------------------
 DROP POLICY IF EXISTS "morning_duty_select_authenticated" ON public.morning_satsang_duty;
 CREATE POLICY "morning_duty_select_authenticated"
-    ON public.morning_satsang_duty FOR SELECT USING (auth.role() = 'authenticated');
+    ON public.morning_satsang_duty FOR SELECT TO authenticated
+    USING ((select auth.uid()) IS NOT NULL);
 DROP POLICY IF EXISTS "morning_duty_write_assign_roles" ON public.morning_satsang_duty;
 CREATE POLICY "morning_duty_write_assign_roles"
     ON public.morning_satsang_duty FOR ALL
@@ -1841,7 +1893,8 @@ CREATE POLICY "morning_duty_write_assign_roles"
 
 DROP POLICY IF EXISTS "morning_attendance_select_authenticated" ON public.morning_satsang_attendance;
 CREATE POLICY "morning_attendance_select_authenticated"
-    ON public.morning_satsang_attendance FOR SELECT USING (auth.role() = 'authenticated');
+    ON public.morning_satsang_attendance FOR SELECT TO authenticated
+    USING ((select auth.uid()) IS NOT NULL);
 DROP POLICY IF EXISTS "morning_attendance_insert_mark" ON public.morning_satsang_attendance;
 CREATE POLICY "morning_attendance_insert_mark"
     ON public.morning_satsang_attendance FOR INSERT
@@ -1909,6 +1962,15 @@ GRANT EXECUTE ON FUNCTION public.get_monthly_morning_report(TEXT)               
 GRANT EXECUTE ON FUNCTION public.get_member_morning_detail(UUID, TEXT)                 TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_monthly_morning_summary_stats(TEXT)               TO authenticated;
 
+-- --- 12.2 Function EXECUTE lockdown (skills audit SB-C) ---------------------
+--     Postgres grants EXECUTE to PUBLIC by default, so every SECURITY DEFINER
+--     function in public was callable by anon. Only authenticated may execute;
+--     trigger firing does not require EXECUTE for the invoking user.
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM anon, PUBLIC;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO authenticated;
+
 -- --- 12.1 Removed objects (owner-verified unused) ----------------------------
 -- telegram_users: unused by the app — removed by owner decision (2026-12-16).
 -- Dropped so the live database converges to this file on apply. If the
@@ -1969,10 +2031,18 @@ NOTIFY pgrst, 'reload schema';
 --     creates it; typed in src/types/database.ts from app usage. Export its
 --     DDL from the live DB and add it to section 8.
 --
--- 13.6 MISSING FUNCTION
---   upsert_attendance_record(...) is called by the app (rpc('upsert_attendance_record'))
---   but is not defined in any migration — it lives only in the live DB.
---   Capture it with \df+ public.upsert_attendance_record and commit it here.
+-- 13.6 MISSING FUNCTIONS (live-only — capture during T015)
+--   * upsert_attendance_record(...) is called by the app
+--     (rpc('upsert_attendance_record')) but is not defined in any migration —
+--     it lives only in the live DB. Capture with
+--     \df+ public.upsert_attendance_record and commit it here.
+--   * sync_user_role() + its trigger (trg_user_role_sync) also live only in the
+--     live DB (skills audit SB-F confirmed they are absent here; the earlier
+--     runbook claim that schema.sql replaces them was wrong). handle_new_user
+--     creates only a profiles row — how users rows are created needs live
+--     validation. If sync_user_role copies role from raw_user_meta_data, that
+--     is an authorization anti-pattern (supabase skill) — move the source to
+--     raw_app_meta_data or restrict the sync to admin.
 --
 -- 13.7 RLS BASELINE for legacy tables
 --   RLS state of users/units/sevadal_members/sevadal_attendance on the live

@@ -88,3 +88,18 @@ per the single-commit-at-the-end instruction.
 schema.sql v1.1.0); checkpoint commit made (1.1 ✅). Remaining: live-DB
 validation + apply (2.1–2.4 / T014–T016 — runbook §1 ready incl. the new §7
 registration-policy question) and the backlog list above.
+
+## Skills-audit sprint (specs/002-skills-hardening, 2026-12-16)
+
+Audited via three published skills (modern-web-guidance × supabase-agent-skills ×
+unslop) — report: `docs/audits/SKILLS_AUDIT.md`. Implemented (schema.sql **v1.2.0**):
+🔴 users RLS privilege-escalation fix (own-row read / admin-only writes) ·
+🔴 auth.ts no longer derives roles from user_metadata nor defaults to admin ·
+🔴 EXECUTE revoked from anon/PUBLIC on all functions (12.2) · policies modernized
+(`TO authenticated`, `(select auth.uid())`, explicit `WITH CHECK`) · 13 FK/join
+indexes · IST date helper at former UTC "today" sites · toast `role="status"` ·
+Netlify security headers (CSP pinned to the PWA inline-script hash) · unslop
+polish (Login title, no pulse, no exclamations) · §13.6/runbook now tell the
+truth about live-only `sync_user_role`/`upsert_attendance_record`.
+Gates: A 0 · B 39/39 · C ✅ · SQL parse ✅. **Live apply (2.1–2.4) now carries
+v1.0.0 → v1.2.0 in one shot.**

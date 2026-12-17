@@ -90,4 +90,18 @@ describe('schema.sql ⇄ src/types/database.ts drift', () => {
     // H-03: the union view must keep security_invoker
     expect(code).toMatch(/CREATE VIEW public\.all_attendance\s*\nWITH \(security_invoker = true\)/)
   })
+
+  it('skills-audit fixes stay in place (specs/002 regression guard)', () => {
+    const code = schemaSql.replace(/--.*$/gm, '')
+    // SB-A: the self-elevation policy must never be created again
+    expect(code).not.toMatch(/CREATE POLICY "users_authenticated_all"/)
+    expect(code).toContain('users_manage_admin')
+    // SB-C: function EXECUTE surface stays locked down
+    expect(code).toContain('REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM anon, PUBLIC')
+    // SB-D: deprecated auth.role() stays out; uid() stays wrapped
+    expect(code).not.toContain('auth.role()')
+    expect(code).not.toMatch(/USING \(auth\.uid\(\)/)
+    // SB-E: FK indexes stay present
+    expect(code).toContain('idx_attendance_member_id')
+  })
 })

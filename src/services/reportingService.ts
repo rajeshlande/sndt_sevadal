@@ -1,3 +1,4 @@
+import { toISTDateString } from '@/utils/dateUtils'
 import { ref, computed, readonly } from 'vue'
 import { defineStore } from 'pinia'
 import { supabase } from '@/lib/supabase';
@@ -66,7 +67,7 @@ export const useReportingService = defineStore('reporting', () => {
 
   // Filter state
   const currentFilter = ref<ReportFilter>({
-    dateFrom: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    dateFrom: toISTDateString(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)), // IST (skills audit MW-1)
     dateTo: new Date().toISOString().split('T')[0]
   })
 

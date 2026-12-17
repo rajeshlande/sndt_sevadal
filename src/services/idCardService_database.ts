@@ -2,6 +2,7 @@
 // This service trusts database constraints and provides clear error handling
 
 import { supabase } from '@/lib/supabase'
+import { getTodayIST } from '@/utils/dateUtils'
 import type { IDCard, CreateIDCard, UpdateIDCardStatus, IDCardTransaction } from '@/types/idCard'
 
 export class IDCardService {
@@ -238,7 +239,7 @@ export class IDCardService {
       .from('id_cards')
       .update({
         status: 'Issued',
-        issue_date: new Date().toISOString().split('T')[0],
+        issue_date: getTodayIST(), // skills audit MW-1: local (IST) calendar date, not UTC
         expiry_date: reissueData.new_expiry_date || null,
         notes: reissueData.notes || 'Card reissued',
         issued_by: reissueData.issued_by || undefined,

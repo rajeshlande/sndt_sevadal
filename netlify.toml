@@ -9,3 +9,15 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Security headers (skills audit MW-3). CSP note: the inline script hash pins
+# the vite-plugin-pwa service-worker registration snippet; recompute the
+# sha256 if that plugin's inline snippet ever changes.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-YbqIWc92EJHPwd8Ha2sgU1R289hAkt5fOtMpfEpPsJ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"

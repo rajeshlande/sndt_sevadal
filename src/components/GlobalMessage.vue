@@ -6,7 +6,8 @@
     location="center"
     class="global-message"
   >
-    <div class="d-flex align-center">
+    <!-- skills audit MW-2: announce toast content to screen readers -->
+    <div class="d-flex align-center" role="status" aria-live="polite">
       <v-icon
         :icon="getIcon"
         class="me-2"

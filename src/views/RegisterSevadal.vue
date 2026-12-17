@@ -360,7 +360,7 @@ const handleSubmit = async () => {
     if (!payload.status) payload.status = undefined
     const { error } = await supabase.from('sevadal_members').insert([payload])
     if (error) throw error
-    messageStore.showMessage('Registration successful!', 'success')
+    messageStore.showMessage('Registration successful', 'success')
     handleReset()
   } catch (error) {
     messageStore.showMessage('Failed to register member. Please try again.', 'error')

@@ -276,6 +276,5 @@ const trendIcon = computed(() => {
 }
 
 .analytics-card--loading {
-  animation: pulse 2s infinite;
 }
 </style>

@@ -71,8 +71,11 @@ Paste the full contents of `schema.sql` into the Supabase SQL editor and run it
 in one session. The file is idempotent (`CREATE … IF NOT EXISTS`,
 `CREATE OR REPLACE`, guarded `DO $$ … $$` blocks). Expected highlights:
 
-- `sync_user_role()` is replaced (SEC-01 fix; the trigger function
-  `trg_user_role_sync` is left in place).
+- `sync_user_role()` is **NOT** replaced — schema.sql does not define it
+  (skills audit SB-F). It stays live-only alongside `upsert_attendance_record`;
+  capture both in §1 evidence (query 1b) and decide in T015 whether to fix or
+  drop it (if it reads `raw_user_meta_data` for roles, that is an unsafe
+  authorization source per Supabase guidance).
 - Anon privileges on `id_cards`, `id_card_transactions`, `sevadal_attendance`,
   `telegram_users` are revoked (SEC-02), and `telegram_users` is dropped
   (§12.1 — removed as unused).

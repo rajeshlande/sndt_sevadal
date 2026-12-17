@@ -57,18 +57,11 @@ export const useAuthStore = defineStore('auth', () => {
         }
         profile.value = enriched
       } else {
-        // Fallback: Infer role and name from user_metadata or default to admin
-        const metaRole = sessionUser.user_metadata?.role as ('admin' | 'sevadal_adhikari' | 'moderator') | undefined
-        const validRole: 'admin' | 'sevadal_adhikari' | 'moderator' = 
-          metaRole === 'sevadal_adhikari' || metaRole === 'moderator' ? metaRole : 'admin'
-
-        profile.value = {
-          id: sessionUser.id,
-          full_name: sessionUser.user_metadata?.full_name || sessionUser.email?.split('@')[0] || 'User',
-          role: validRole,
-          unit_id: null,
-          created_at: sessionUser.created_at || null
-        }
+        // SECURITY (skills audit SB-B): never derive roles from user_metadata
+        // (user-editable) and never default to admin. No users row means an
+        // unprovisioned account — member-level UI only (DB RLS agrees: all
+        // role helpers return false without a users row).
+        profile.value = null
       }
     } catch (err) {
       console.warn('Error loading user profile:', err)

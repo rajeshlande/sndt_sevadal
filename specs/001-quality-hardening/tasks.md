@@ -30,7 +30,7 @@ Status: `[ ]` pending · `[x]` done · `[~]` blocked (reason noted)
 - [x] T013 [US1] Add `sevadal_attendance_view` + `upsert_attendance_record` placeholders documented in schema.sql (done in v1.0.0 §13) — keep pending capture
 ### Implementation (owner-assisted) — blocked on live-DB access
 - [~] T014 [US1] Owner: run NEEDS-VALIDATION §1–§6 queries; paste results back
-- [~] T015 [US1] Agent: correct schema.sql from results; capture missing DDL; bump to v1.2.0
+- [~] T015 [US1] Agent: correct schema.sql from results; capture missing DDL; bump to v1.3.0
 - [~] T016 [US1] Owner: apply schema.sql to live DB; agent verifies policies/grants
 
 ## Phase 6: User Story 3 - Role-Based Access Control (P2)
@@ -59,6 +59,6 @@ Status: `[ ]` pending · `[x]` done · `[~]` blocked (reason noted)
 
 ## Deferred (separate bounded changes)
 - [ ] Empty-state adoption across the 10 views with ad-hoc "No …" strings (pattern in DESIGN_AUDIT.md addendum)
-- [ ] US7/3.6 Telegram bot → future `specs/002-telegram-bot/` (unused `telegram_users` dropped 2026-12-16; 002 defines its own storage)
+- [ ] US7/3.6 Telegram bot → future `specs/003-telegram-bot/` (unused `telegram_users` dropped 2026-12-16; that spec defines its own storage)
 - [ ] 3.7 TypeScript 7 upgrade → triggers on `vue-tsc` 4 release
 - [ ] 3.1 full a11y remediation → needs rendered-page tooling; foundation kept warm

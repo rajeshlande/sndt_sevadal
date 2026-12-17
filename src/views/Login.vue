@@ -11,7 +11,7 @@
               color="primary"
               class="mb-3 mb-sm-4"
             ></v-icon>
-            <div class="text-h5 text-h4-sm font-weight-bold">Welcome Back</div>
+            <div class="text-h5 text-h4-sm font-weight-bold">Sign in</div>
             <div class="text-subtitle-1 text-medium-emphasis">
               Sign in to continue to Sevadal
             </div>
