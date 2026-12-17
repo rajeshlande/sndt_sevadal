@@ -171,27 +171,6 @@
   --sneat-gray-900: #f8f7fa;
 }
 
-// Gradient Definitions
-.sneat-gradient-primary {
-  background: linear-gradient(135deg, var(--sneat-primary) 0%, var(--sneat-primary-dark) 100%);
-}
-
-.sneat-gradient-success {
-  background: linear-gradient(135deg, var(--sneat-success) 0%, var(--sneat-success-dark) 100%);
-}
-
-.sneat-gradient-info {
-  background: linear-gradient(135deg, var(--sneat-info) 0%, var(--sneat-info-dark) 100%);
-}
-
-.sneat-gradient-warning {
-  background: linear-gradient(135deg, var(--sneat-warning) 0%, var(--sneat-warning-dark) 100%);
-}
-
-.sneat-gradient-error {
-  background: linear-gradient(135deg, var(--sneat-error) 0%, var(--sneat-error-dark) 100%);
-}
-
 // Card Styles
 .sneat-card {
   background: var(--sneat-card-background);
