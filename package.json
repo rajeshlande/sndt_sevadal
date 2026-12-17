@@ -45,6 +45,7 @@
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/devtools": "^8.2.1",
+    "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
     "conventional-changelog-cli": "^5.0.0",
     "conventional-changelog-conventionalcommits": "^10.4.1",

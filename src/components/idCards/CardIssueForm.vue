@@ -38,6 +38,13 @@
             </v-list-item-subtitle>
           </v-list-item>
         </v-list>
+
+        <IDCardPreview
+          v-if="selectedMember"
+          :member="selectedMember"
+          :qr-value="formData.qr_code || selectedMember.qr_code || selectedMember.id"
+          class="mt-4"
+        />
       </v-col>
       
       <v-col cols="12" md="6">
@@ -187,6 +194,7 @@ import { IDCardService } from '@/services/idCardService'
 import { supabase } from '@/lib/supabase'
 import { QRScanner, isCameraAvailable, isMobileDevice } from '@/utils/qrScanner'
 import QRScannerDialog from '@/components/common/QRScannerDialog.vue'
+import IDCardPreview from '@/components/idCards/IDCardPreview.vue'
 import type { Member } from '@/types/sevadalMember'
 
 interface Props {

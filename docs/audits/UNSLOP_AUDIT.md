@@ -89,7 +89,16 @@ suggestions.
 - **Signature detail.** The QR code — scanner, printed card, plain technical
   mark; never decorative.
 
-## Suggestions (not polish — need a decision)
+## Suggestions — APPLIED 2026-12-17 (spec 003, owner-picked)
+
+1. **Accent**: royal vardi blue `#1D4ED8` (light `#4B74E8`, dark `#1A3FB0`)
+   replaced Sneat's stock indigo across all token surfaces; guard test locks
+   the sweep + WCAG contrast (white on base ≈ 6.7:1).
+2. **ID-card moment**: `IDCardPreview.vue` (PVC 1.586 ratio, vardi-blue band,
+   initials monogram, QR via qrcode.vue, mono card number, layered shadow +
+   hairline) renders in the card-issue flow when a member is selected.
+
+### Suggestions (original text, kept for the record)
 
 1. **Template default primary.** `#696cff` is Sneat's stock indigo — the app's
    whole accent is a template nobody chose. A Sevadal blue drawn from the

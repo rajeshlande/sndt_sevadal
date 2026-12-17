@@ -109,3 +109,8 @@ stamped (`schema_version`), orphan policies swept, `sevadal_attendance_view`
 recreated (it never existed live — report screens were failing), zones/kshetras
 captured, telegram tables dropped. Remaining: 2.3 (`upsert_attendance_record`
 DDL capture), 1c grants record, members/report screens confirmation.
+
+**Update 2026-12-17 (specs/003):** unslop recommendations implemented —
+vardi-blue accent tokens (#1D4ED8 family) + ID-card preview in the issue
+flow. Specs: `specs/003-brand-accent-and-id-card/`. Gates: 0 TS · 45 tests ·
+build OK.

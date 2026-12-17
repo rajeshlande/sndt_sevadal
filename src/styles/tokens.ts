@@ -7,7 +7,7 @@
  */
 
 export const lightColors = {
-  primary: '#696cff',
+  primary: '#1D4ED8',
   secondary: '#8592a3',
   accent: '#03c3ec',
   error: '#ff3e1d',
@@ -28,7 +28,7 @@ export const lightColors = {
 } as const
 
 export const darkColors = {
-  primary: '#696cff',
+  primary: '#1D4ED8',
   secondary: '#8592a3',
   accent: '#03c3ec',
   error: '#ff3e1d',
