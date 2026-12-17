@@ -27,9 +27,10 @@ broken policy text is gone and `anon` holds no PII access. Fresh-database apply 
    **THEN** access is denied (401/403/404 per PostgREST).
 3. **WHEN** validation queries (NEEDS-VALIDATION §1–§6) are run **THEN** results are
    recorded and `schema.sql` is corrected where reconstruction diverges.
-4. **WHEN** `upsert_attendance_record`, `sevadal_attendance_view`, `kshetra`,
-   `telegram_users` DDL is captured **THEN** it is committed into `schema.sql`
-   and the file version is bumped.
+4. **WHEN** `upsert_attendance_record`, `sevadal_attendance_view`, `kshetra`
+   DDL is captured **THEN** it is committed into `schema.sql` and the file
+   version is bumped. (`telegram_users` removed as unused — owner decision
+   2026-12-16.)
 
 ### User Story 2 - Automated Quality Gates (Priority: P1) 🎯
 
@@ -105,8 +106,8 @@ continues incrementally.
 - **FR-001**: System MUST enforce all database access through RLS policies with
   least privilege; `anon` MUST NOT read PII.
 - **FR-002**: `schema.sql` MUST remain idempotent, versioned, and complete
-  (including `upsert_attendance_record`, `sevadal_attendance_view`, `kshetra`,
-  `telegram_users` once captured).
+  (including `upsert_attendance_record`, `sevadal_attendance_view`, `kshetra`
+  once captured; `telegram_users` removed as unused).
 - **FR-003**: CI MUST gate every change on typecheck (0 errors), build, and tests.
 - **FR-004**: Dependency automation MUST NOT bump `typescript` beyond `~6.0.3`
   until `vue-tsc` supports TS 7.
@@ -144,3 +145,5 @@ continues incrementally.
   `admin` = all; `sevadal_adhikari` = manage events/members/attendance/morning
   duty; `moderator` = mark attendance (event + morning), read everything.
 - Telegram bot remains a separate future spec (002); it is out of scope here.
+  The unused `telegram_users` table is removed (owner decision 2026-12-16);
+  spec 002 must define its own storage if it proceeds.

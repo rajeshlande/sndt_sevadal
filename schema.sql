@@ -3,12 +3,14 @@
 --  SINGLE SOURCE OF TRUTH
 -- ============================================================================
 --  File:     schema.sql
---  Version:  1.1.0
+--  Version:  1.1.1
 --  Date:     2026-12-16
 --  Applies:  PostgreSQL 15+ (Supabase project uses PG 17)
 --
 --  CHANGELOG
 --  ---------
+--  1.1.1 (2026-12-16): telegram_users removed as unused (owner decision);
+--        §12.1 drops it on apply. §13.5 note updated. No other changes.
 --  1.1.0 (2026-12-16): role matrix encoded (owner-approved, spec 001 R8):
 --        new helpers is_admin/is_sevadal_adhikari/is_moderator/can_manage_core/
 --        can_mark_attendance; §11 policies for events, sevadal_members,
@@ -106,6 +108,13 @@ VALUES (
     '1.1.0',
     'Role matrix RLS (admin/sevadal_adhikari/moderator) per spec 001 R8',
     'schema.sql v1.1.0 (spec 001 R8, owner-approved)'
+);
+
+INSERT INTO public.schema_version (version, description, source)
+VALUES (
+    '1.1.1',
+    'telegram_users dropped as unused (owner decision)',
+    'schema.sql v1.1.1'
 )
 ON CONFLICT (version) DO NOTHING;
 
@@ -1900,6 +1909,13 @@ GRANT EXECUTE ON FUNCTION public.get_monthly_morning_report(TEXT)               
 GRANT EXECUTE ON FUNCTION public.get_member_morning_detail(UUID, TEXT)                 TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_monthly_morning_summary_stats(TEXT)               TO authenticated;
 
+-- --- 12.1 Removed objects (owner-verified unused) ----------------------------
+-- telegram_users: unused by the app — removed by owner decision (2026-12-16).
+-- Dropped so the live database converges to this file on apply. If the
+-- telegram bot (future spec 002) ever proceeds, it defines its own storage
+-- in that spec; nothing in this system references this table.
+DROP TABLE IF EXISTS public.telegram_users;
+
 COMMIT;
 
 -- Reload PostgREST schema cache
@@ -1944,9 +1960,9 @@ NOTIFY pgrst, 'reload schema';
 -- 13.5 MISSING OBJECTS
 --   * kshetra table — units.kshetra_id and reportingService.ts reference
 --     kshetra data (zone/kshetra/unit), but no migration creates it.
---   * telegram_users table — telegrambot.md describes it, no migration
---     creates it. DDL intentionally not guessed; add it here when confirmed:
---       CREATE TABLE IF NOT EXISTS public.telegram_users (...);
+--   * telegram_users table — REMOVED as unused (owner decision 2026-12-16).
+--     Not referenced by any app code; dropped by §12.1 on apply. Future
+--     telegram-bot work (spec 002) must define its own storage.
 --   * sevadal_attendance_view — queried by reportingService.ts and
 --     AttendanceReport.vue (member_id, full_name, zone, kshetra, unit,
 --     event_name, event_date, status, attendance_time, notes). No migration

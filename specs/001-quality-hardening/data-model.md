@@ -22,4 +22,5 @@ the *program* entities introduced by this feature.
 1. v1.0.0 already delivered: RLS corrections, anon revokes, security_invoker view.
 2. v1.1.0 (US3): role-matrix policies on events / members / attendance / id_cards.
 3. v1.2.0 (US1, owner-assisted): `upsert_attendance_record`, `sevadal_attendance_view`,
-   `kshetra`, `telegram_users` captured DDL.
+   `kshetra` captured DDL. (`telegram_users` removed as unused — owner
+   decision 2026-12-16, schema.sql v1.1.1 §12.1.)

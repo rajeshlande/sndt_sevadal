@@ -59,6 +59,6 @@ Status: `[ ]` pending · `[x]` done · `[~]` blocked (reason noted)
 
 ## Deferred (separate bounded changes)
 - [ ] Empty-state adoption across the 10 views with ad-hoc "No …" strings (pattern in DESIGN_AUDIT.md addendum)
-- [ ] US7/3.6 Telegram bot → future `specs/002-telegram-bot/`
+- [ ] US7/3.6 Telegram bot → future `specs/002-telegram-bot/` (unused `telegram_users` dropped 2026-12-16; 002 defines its own storage)
 - [ ] 3.7 TypeScript 7 upgrade → triggers on `vue-tsc` 4 release
 - [ ] 3.1 full a11y remediation → needs rendered-page tooling; foundation kept warm

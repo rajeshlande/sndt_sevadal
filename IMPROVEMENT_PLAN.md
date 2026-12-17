@@ -44,7 +44,7 @@
 | 2.1 | **Apply schema.sql to the live DB** (fixes SEC-01/SEC-02 live) and run `NEEDS-VALIDATION.md` §1–§6 queries | ⏳ |
 | 2.2 | Validate reconstructed legacy DDL (users/units/sevadal_members/sevadal_attendance) against live DB; correct schema.sql (NEEDS-VALIDATION §2) | ⏳ |
 | 2.3 | Capture `upsert_attendance_record` into schema.sql §10.11 (NEEDS-VALIDATION §3) | ⏳ |
-| 2.4 | Add missing `kshetra` / `telegram_users` / `sevadal_attendance_view` / `upsert_attendance_record` DDL to schema.sql once confirmed (NEEDS-VALIDATION §3/§5) | ⏳ |
+| 2.4 | Add missing `kshetra` / `sevadal_attendance_view` / `upsert_attendance_record` DDL to schema.sql once confirmed (NEEDS-VALIDATION §3/§5) — `telegram_users` dropped as unused (owner, 2026-12-16) | ⏳ |
 | 2.5 | Fix 135 TypeScript errors via generated Supabase `Database` types (design audit P1) | ✅ **135 → 0** — hand-written `src/types/database.ts` from schema.sql; also fixed `supabase.ts` singleton typing + 3 real code bugs (Date→string, null-vs-undefined updates). Follow-up: strictness pass to mirror exact DDL nullability | 
 | 2.6 | Performance: action-time dynamic imports for exceljs / jspdf / html2canvas (design audit P1) | ✅ exceljs (BulkUpload) + jspdf/jspdf-autotable (3 files) now load at action time; html2canvas already dynamic | 
 | 2.7 | Role-based RLS tightening (H-01): role matrix for events / members / id_cards (admin vs adhikari vs moderator) | ✅ owner-approved matrix encoded (schema.sql v1.1.0 §10.0/§11); needs live apply (2.1) |

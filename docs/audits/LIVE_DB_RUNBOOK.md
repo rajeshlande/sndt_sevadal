@@ -53,7 +53,7 @@ WHERE NOT tgisinternal
   AND pg_get_triggerdef(oid) LIKE '%auth.users%';
 
 -- 1f. Duplicate live objects that schema.sql does NOT own
---     (ATT-03: sevadal_attendance_view; FU-02: telegram_users; FK gaps)
+--     (ATT-03: sevadal_attendance_view; FK gaps — telegram_users is dropped)
 SELECT count(*) FROM information_schema.views
 WHERE table_schema='public' AND table_name='sevadal_attendance_view';
 SELECT conname FROM pg_constraint
@@ -74,7 +74,8 @@ in one session. The file is idempotent (`CREATE … IF NOT EXISTS`,
 - `sync_user_role()` is replaced (SEC-01 fix; the trigger function
   `trg_user_role_sync` is left in place).
 - Anon privileges on `id_cards`, `id_card_transactions`, `sevadal_attendance`,
-  `telegram_users` are revoked (SEC-02).
+  `telegram_users` are revoked (SEC-02), and `telegram_users` is dropped
+  (§12.1 — removed as unused).
 - `get_event_attendance_data` exists in exactly one, corrected definition.
 - `all_attendance` is recreated `WITH (security_invoker = true)` (H-03).
 - `schema_version` gains a row matching the file header version.
@@ -114,9 +115,9 @@ Restore), then re-run §1 to confirm the original state and file the failure in
 - **`sevadal_attendance_view` FKs** (ATT-03): the drift fix would break
   `db/sevadal-attendance.ts:222` which orders by `event_date` — coordinate with
   a code change.
-- **`telegram_users` table** (FU-02): the (unused) `src/services/telegramUsers.ts`
-  expects `status`/`updated_at` columns that the live table lacks — either the
-  service or the table is wrong; needs owner confirmation.
+- ~~**`telegram_users` table** (FU-02)~~ **RESOLVED 2026-12-16:** removed as
+  unused (owner decision). No app code referenced it; schema.sql §12.1 drops it
+  on apply. Future telegram-bot spec (002) defines its own storage.
 - **`get_event_attendance` prune decision:** kept in schema.sql for parity with
   the live DB; if the client-side legacy caller is removed, drop it in both
   files together (the drift test enforces parity).
