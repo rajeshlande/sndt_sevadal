@@ -59,7 +59,7 @@ describe('schema.sql ⇄ src/types/database.ts drift', () => {
 
   it('every view exists in both files', () => {
     const sql = schemaSqlViews().sort()
-    const ts = databaseTsKeys('Views').filter(v => v !== 'sevadal_attendance_view').sort()
+    const ts = databaseTsKeys('Views').sort()
     expect(ts).toEqual(sql)
   })
 
@@ -103,5 +103,12 @@ describe('schema.sql ⇄ src/types/database.ts drift', () => {
     expect(code).not.toMatch(/USING \(auth\.uid\(\)/)
     // SB-E: FK indexes stay present
     expect(code).toContain('idx_attendance_member_id')
+    // Idempotency: every schema_version stamp must be re-apply safe
+    const stamps = (code.match(/INSERT INTO public\.schema_version/g) || []).length
+    const guards = (code.match(/ON CONFLICT \(version\) DO NOTHING/g) || []).length
+    expect(stamps).toBeGreaterThan(0)
+    expect(guards).toBe(stamps)
+    // Orphan-policy convergence sweep stays present
+    expect(schemaSql).toContain('Convergence: drop any policy')
   })
 })

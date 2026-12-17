@@ -26,8 +26,10 @@ Run these read-only queries in the Supabase SQL editor (or psql) and **save the
 output** to `docs/audits/evidence/` before changing anything:
 
 ```sql
--- 1a. Current schema version
-SELECT * FROM public.schema_version ORDER BY installed_at;
+-- 1a. Current schema version (table is absent until the first apply — NULL is OK)
+SELECT to_regclass('public.schema_version') AS schema_version_table;
+-- Only after the apply (skip for now if the above prints NULL):
+-- SELECT * FROM public.schema_version ORDER BY applied_at;
 
 -- 1b. Current DDL of the security-definer functions (compare with schema.sql §10)
 SELECT pg_get_functiondef(oid) FROM pg_proc

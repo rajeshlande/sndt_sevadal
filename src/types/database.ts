@@ -8,9 +8,9 @@
 // IMPROVEMENT_PLAN.md (2.5 follow-up). Insert/Update are Partial so existing
 // create/update call-sites keep compiling while defaults apply server-side.
 //
-// Views `sevadal_attendance_view` and function `upsert_attendance_record`
-// exist only in the live database (not in schema.sql yet) — typed from app
-// usage; see audits/NEEDS-VALIDATION.md.
+// Function `upsert_attendance_record` exists only in the live database —
+// typed from app usage; see audits/NEEDS-VALIDATION.md. (`sevadal_attendance_view`
+// is now defined in schema.sql §8.1.)
 // ============================================================================
 
 export type Json =
@@ -64,6 +64,25 @@ export type NotificationRow = {
   message: string
   read: boolean
   link: string
+  created_at: string
+  updated_at: string
+}
+
+export type ZoneRow = {
+  id: string
+  zone_name: string
+  zone_incharge_name: string | null
+  contact_no: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type KshetraRow = {
+  id: string
+  kshetra_name: string
+  kshetra_incharge_name: string | null
+  contact_no: string | null
+  zone_id: string | null
   created_at: string
   updated_at: string
 }
@@ -352,6 +371,8 @@ export type Database = {
       user_settings: Table<UserSettingsRow>
       notifications: Table<NotificationRow>
       units: Table<UnitRow>
+      zones: Table<ZoneRow>
+      kshetras: Table<KshetraRow>
       sevadal_members: Table<SevadalMemberRow>
       events: Table<EventRow, [
         { foreignKeyName: 'events_created_by_fkey'; columns: ['created_by']; referencedRelation: 'users'; referencedColumns: ['id'] }
@@ -390,7 +411,7 @@ export type Database = {
         }
         Relationships: []
       }
-      // ⚠ exists only in the live DB (see NEEDS-VALIDATION.md §5)
+      // defined in schema.sql §8.1 (was missing from the live DB entirely)
       sevadal_attendance_view: {
         Row: {
           member_id: string

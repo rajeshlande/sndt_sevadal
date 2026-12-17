@@ -41,10 +41,10 @@
 
 | # | Item | Status |
 |---|---|---|
-| 2.1 | **Apply schema.sql to the live DB** (fixes SEC-01/SEC-02 live) and run `NEEDS-VALIDATION.md` §1–§6 queries | ⏳ |
-| 2.2 | Validate reconstructed legacy DDL (users/units/sevadal_members/sevadal_attendance) against live DB; correct schema.sql (NEEDS-VALIDATION §2) | ⏳ |
+| 2.1 | **Apply schema.sql to the live DB** (fixes SEC-01/SEC-02 live) and run `NEEDS-VALIDATION.md` §1–§6 queries | ✅ applied 2026-12-17 (v1.0.0→v1.3.0, evidence in docs/audits/evidence/) |
+| 2.2 | Validate reconstructed legacy DDL (users/units/sevadal_members/sevadal_attendance) against live DB; correct schema.sql (NEEDS-VALIDATION §2) | ✅ attendance FKs + handle_new_user confirmed; zones/kshetras/view captured from live |
 | 2.3 | Capture `upsert_attendance_record` into schema.sql §10.11 (NEEDS-VALIDATION §3) | ⏳ |
-| 2.4 | Add missing `kshetra` / `sevadal_attendance_view` / `upsert_attendance_record` DDL to schema.sql once confirmed (NEEDS-VALIDATION §3/§5) — `telegram_users` dropped as unused (owner, 2026-12-16) | ⏳ |
+| 2.4 | Add missing `kshetra` / `sevadal_attendance_view` / `upsert_attendance_record` DDL to schema.sql once confirmed (NEEDS-VALIDATION §3/§5) — `telegram_users`/`telegram_link_codes` dropped as unused | ✅ zones/kshetras + sevadal_attendance_view recreated (v1.3.0); upsert capture → 2.3 |
 | 2.5 | Fix 135 TypeScript errors via generated Supabase `Database` types (design audit P1) | ✅ **135 → 0** — hand-written `src/types/database.ts` from schema.sql; also fixed `supabase.ts` singleton typing + 3 real code bugs (Date→string, null-vs-undefined updates). Follow-up: strictness pass to mirror exact DDL nullability | 
 | 2.6 | Performance: action-time dynamic imports for exceljs / jspdf / html2canvas (design audit P1) | ✅ exceljs (BulkUpload) + jspdf/jspdf-autotable (3 files) now load at action time; html2canvas already dynamic | 
 | 2.7 | Role-based RLS tightening (H-01): role matrix for events / members / id_cards (admin vs adhikari vs moderator) | ✅ owner-approved matrix encoded (schema.sql v1.1.0 §10.0/§11); needs live apply (2.1) |
@@ -103,3 +103,9 @@ polish (Login title, no pulse, no exclamations) · §13.6/runbook now tell the
 truth about live-only `sync_user_role`/`upsert_attendance_record`.
 Gates: A 0 · B 39/39 · C ✅ · SQL parse ✅. **Live apply (2.1–2.4) now carries
 v1.0.0 → v1.2.0 in one shot.**
+
+**Update 2026-12-17 (live apply):** owner applied schema.sql — v1.0.0→v1.3.0 all
+stamped (`schema_version`), orphan policies swept, `sevadal_attendance_view`
+recreated (it never existed live — report screens were failing), zones/kshetras
+captured, telegram tables dropped. Remaining: 2.3 (`upsert_attendance_record`
+DDL capture), 1c grants record, members/report screens confirmation.

@@ -3,12 +3,19 @@
 --  SINGLE SOURCE OF TRUTH
 -- ============================================================================
 --  File:     schema.sql
---  Version:  1.2.0
+--  Version:  1.3.0
 --  Date:     2026-12-16
 --  Applies:  PostgreSQL 15+ (Supabase project uses PG 17)
 --
 --  CHANGELOG
 --  ---------
+--  1.3.0 (2026-12-17): live-evidence captures (T015) — zones/kshetras recreated
+--        (§2.1, exact live columns); sevadal_attendance_view recreated (§8.1,
+--        security_invoker — it was missing live and report screens were
+--        failing); telegram_link_codes added to the removed list (§12.1);
+--        schema_version stamps made idempotent (ON CONFLICT); §11 policy
+--        convergence sweep drops orphaned legacy policies (incl. ones
+--        referencing missing functions, which broke queries on sevadal_members).
 --  1.2.0 (2026-12-16): skills-audit hardening — users RLS privilege-escalation
 --        fix (own-row read, admin-only writes); EXECUTE revoked from
 --        anon/PUBLIC on all functions (12.2); policies modernized
@@ -106,27 +113,38 @@ VALUES (
     '1.0.1',
     'all_attendance view recreated WITH (security_invoker = true) (H-03)',
     'schema.sql v1.0.1'
-);
+)
+ON CONFLICT (version) DO NOTHING;
 
 INSERT INTO public.schema_version (version, description, source)
 VALUES (
     '1.1.0',
     'Role matrix RLS (admin/sevadal_adhikari/moderator) per spec 001 R8',
     'schema.sql v1.1.0 (spec 001 R8, owner-approved)'
-);
+)
+ON CONFLICT (version) DO NOTHING;
 
 INSERT INTO public.schema_version (version, description, source)
 VALUES (
     '1.1.1',
     'telegram_users dropped as unused (owner decision)',
     'schema.sql v1.1.1'
-);
+)
+ON CONFLICT (version) DO NOTHING;
 
 INSERT INTO public.schema_version (version, description, source)
 VALUES (
     '1.2.0',
     'Skills-audit hardening: users RLS fix, EXECUTE lockdown, policy modernization, FK indexes',
     'schema.sql v1.2.0 (specs/002-skills-hardening)'
+)
+ON CONFLICT (version) DO NOTHING;
+
+INSERT INTO public.schema_version (version, description, source)
+VALUES (
+    '1.3.0',
+    'Live-evidence captures: zones/kshetras + sevadal_attendance_view recreated; telegram_link_codes dropped',
+    'schema.sql v1.3.0 (T015, live evidence 2026-12-17)'
 )
 ON CONFLICT (version) DO NOTHING;
 
@@ -217,7 +235,32 @@ CREATE TABLE IF NOT EXISTS public.units (
 );
 
 COMMENT ON COLUMN public.units.kshetra_id IS
-    'FK to a kshetra table that is missing from source migrations — validate.';
+    'FK → public.kshetras (recreated 2026-12-17 from live evidence).';
+
+-- --- 2.1 zones / kshetras (org hierarchy; reconstructed from live DB) --------
+--     Live evidence 2026-12-17 (docs/audits/evidence/live-db-precheck.md):
+--     exact columns captured from information_schema. The sevadal_attendance_view
+--     (section 8) joins units.kshetra_id → kshetras → zones for reporting.
+CREATE TABLE IF NOT EXISTS public.zones (
+    id                  UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    zone_name           TEXT NOT NULL,
+    zone_incharge_name  TEXT,
+    contact_no          TEXT,
+    created_at          TIMESTAMPTZ DEFAULT now(),
+    updated_at          TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.kshetras (
+    id                    UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    kshetra_name          TEXT NOT NULL,
+    kshetra_incharge_name TEXT,
+    contact_no            TEXT,
+    zone_id               UUID REFERENCES public.zones (id),
+    created_at            TIMESTAMPTZ DEFAULT now(),
+    updated_at            TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_kshetras_zone_id ON public.kshetras (zone_id);
 
 -- ============================================================================
 -- 3. MEMBERS
@@ -432,6 +475,37 @@ CREATE INDEX IF NOT EXISTS idx_morning_attendance_date ON public.morning_satsang
 -- security_invoker (H-03): readers are subject to the underlying tables' RLS
 -- instead of the view owner's bypass rights. Behaviour is unchanged for the
 -- app (authenticated users may select all rows of both tables anyway).
+-- ---------------------------------------------------------------------------
+-- 8.1 sevadal_attendance_view — flattened attendance for reporting
+--     Columns match the app contract (src/types/database.ts + reportingService).
+--     Recreated 2026-12-17 (evidence: the live DB never had this view —
+--     pg_class sweep; report screens were failing). security_invoker (H-03).
+-- ---------------------------------------------------------------------------
+DROP VIEW IF EXISTS public.sevadal_attendance_view;
+CREATE VIEW public.sevadal_attendance_view
+WITH (security_invoker = true)
+AS
+SELECT
+    sm.id                        AS member_id,
+    sm.full_name                 AS full_name,
+    COALESCE(z.zone_name, '')    AS zone,
+    COALESCE(k.kshetra_name, '') AS kshetra,
+    COALESCE(u.name, '')         AS unit,
+    e.event_name                 AS event_name,
+    e.event_date                 AS event_date,
+    sa.attendance_status         AS status,
+    sa.attendance_time           AS attendance_time,
+    COALESCE(sa.remarks, '')     AS notes
+FROM public.sevadal_attendance sa
+JOIN public.sevadal_members sm ON sm.id = sa.member_id
+JOIN public.events e           ON e.event_id = sa.event_id
+LEFT JOIN public.units u       ON u.id = sm.unit_id
+LEFT JOIN public.kshetras k    ON k.id = u.kshetra_id
+LEFT JOIN public.zones z       ON z.id = k.zone_id;
+
+GRANT SELECT ON public.sevadal_attendance_view TO authenticated;
+REVOKE ALL ON public.sevadal_attendance_view FROM anon;
+
 DROP VIEW IF EXISTS public.all_attendance;
 CREATE VIEW public.all_attendance
 WITH (security_invoker = true) AS
@@ -1720,6 +1794,61 @@ CREATE INDEX IF NOT EXISTS idx_users_unit_id            ON public.users (unit_id
 -- 11. ROW LEVEL SECURITY
 -- ============================================================================
 
+-- Convergence: drop any policy on core tables whose name this file does not
+-- own (orphaned policies from earlier experiments — e.g. ones referencing
+-- dropped helpers like is_admin_or_adhikari()/is_privileged(), which make
+-- every query on the table error). The named DROP/CREATE pairs below then
+-- establish the canonical set.
+DO $$
+DECLARE pol record;
+BEGIN
+    FOR pol IN
+        SELECT policyname, tablename FROM pg_policies
+        WHERE schemaname = 'public'
+          AND tablename IN (
+            'profiles', 'users', 'user_settings', 'notifications', 'units',
+            'zones', 'kshetras', 'sevadal_members', 'events',
+            'sevadal_attendance', 'id_cards', 'id_card_transactions',
+            'morning_satsang_duty', 'morning_satsang_attendance')
+          AND policyname NOT IN (
+            'Users can view their own profile',
+            'Users can update their own profile',
+            'users_select_own_or_admin', 'users_manage_admin',
+            'Users can view their own settings',
+            'Users can insert their own settings',
+            'Users can update their own settings',
+            'Users can view their own notifications',
+            'Users can insert their own notifications',
+            'Users can update their own notifications',
+            'Users can delete their own notifications',
+            'units_authenticated_all',
+            'zones_select_authenticated', 'zones_manage_core',
+            'kshetras_select_authenticated', 'kshetras_manage_core',
+            'members_select_authenticated', 'members_manage_core',
+            'events_select_authenticated', 'events_manage_core',
+            'attendance_select_authenticated', 'attendance_mark',
+            'attendance_update_mark', 'attendance_manage_core',
+            'id_cards_select_authenticated', 'id_cards_manage_core',
+            'id_card_transactions_select_authenticated',
+            'id_card_transactions_manage_core',
+            'morning_duty_select_authenticated', 'morning_duty_write_assign_roles',
+            'morning_attendance_select_authenticated',
+            'morning_attendance_insert_mark', 'morning_attendance_update_mark',
+            'morning_attendance_delete_assign')
+    LOOP
+        EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I',
+                       pol.policyname, pol.tablename);
+    END LOOP;
+END $$;
+
+-- Legacy helpers referenced only by those orphaned policies (live evidence
+-- 2026-12-17: absent from pg_proc in public — guarded drops so a stray copy
+-- cannot resurface).
+DROP FUNCTION IF EXISTS public.is_admin_or_adhikari();
+DROP FUNCTION IF EXISTS public.is_privileged();
+
+-- ============================================================================
+
 ALTER TABLE public.profiles              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.users                 ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_settings         ENABLE ROW LEVEL SECURITY;
@@ -1732,6 +1861,8 @@ ALTER TABLE public.id_cards              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.id_card_transactions  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.morning_satsang_duty  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.morning_satsang_attendance ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.zones                      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.kshetras                   ENABLE ROW LEVEL SECURITY;
 
 -- --- profiles ---------------------------------------------------------------
 DROP POLICY IF EXISTS "Users can view their own profile" ON public.profiles;
@@ -1798,6 +1929,27 @@ CREATE POLICY "units_authenticated_all"
     ON public.units FOR ALL TO authenticated
     USING ((select auth.uid()) IS NOT NULL)
     WITH CHECK ((select auth.uid()) IS NOT NULL);
+
+-- --- zones / kshetras (role matrix: read = all; manage = admin/adhikari) ----
+DROP POLICY IF EXISTS "zones_select_authenticated" ON public.zones;
+CREATE POLICY "zones_select_authenticated"
+    ON public.zones FOR SELECT TO authenticated
+    USING ((select auth.uid()) IS NOT NULL);
+DROP POLICY IF EXISTS "zones_manage_core" ON public.zones;
+CREATE POLICY "zones_manage_core"
+    ON public.zones FOR ALL TO authenticated
+    USING (public.can_manage_core())
+    WITH CHECK (public.can_manage_core());
+
+DROP POLICY IF EXISTS "kshetras_select_authenticated" ON public.kshetras;
+CREATE POLICY "kshetras_select_authenticated"
+    ON public.kshetras FOR SELECT TO authenticated
+    USING ((select auth.uid()) IS NOT NULL);
+DROP POLICY IF EXISTS "kshetras_manage_core" ON public.kshetras;
+CREATE POLICY "kshetras_manage_core"
+    ON public.kshetras FOR ALL TO authenticated
+    USING (public.can_manage_core())
+    WITH CHECK (public.can_manage_core());
 
 -- --- sevadal_members (role matrix §10.0: read = all; manage = admin/adhikari)
 DROP POLICY IF EXISTS "members_authenticated_all" ON public.sevadal_members;
@@ -1923,6 +2075,11 @@ REVOKE ALL ON public.id_card_transactions FROM anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.id_cards             TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.id_card_transactions TO authenticated;
 
+REVOKE ALL ON public.zones      FROM anon;
+REVOKE ALL ON public.kshetras   FROM anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.zones    TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.kshetras TO authenticated;
+
 REVOKE ALL ON public.sevadal_members  FROM anon;
 REVOKE ALL ON public.sevadal_attendance FROM anon;
 REVOKE ALL ON public.users            FROM anon;
@@ -1974,9 +2131,12 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO authenti
 -- --- 12.1 Removed objects (owner-verified unused) ----------------------------
 -- telegram_users: unused by the app — removed by owner decision (2026-12-16).
 -- Dropped so the live database converges to this file on apply. If the
--- telegram bot (future spec 002) ever proceeds, it defines its own storage
+-- telegram bot (future spec 003) ever proceeds, it defines its own storage
 -- in that spec; nothing in this system references this table.
 DROP TABLE IF EXISTS public.telegram_users;
+-- telegram_link_codes: same verdict (owner decision 2026-12-17, live evidence
+-- docs/audits/evidence/live-db-precheck.md) — no app code references it.
+DROP TABLE IF EXISTS public.telegram_link_codes;
 
 COMMIT;
 
@@ -2020,29 +2180,26 @@ NOTIFY pgrst, 'reload schema';
 --   and diff against this file.
 --
 -- 13.5 MISSING OBJECTS
---   * kshetra table — units.kshetra_id and reportingService.ts reference
---     kshetra data (zone/kshetra/unit), but no migration creates it.
+--   * kshetras/zones — RESOLVED 2026-12-17: recreated here (§2.1) from live
+--     column evidence; sevadal_attendance_view (§8.1) joins them.
 --   * telegram_users table — REMOVED as unused (owner decision 2026-12-16).
 --     Not referenced by any app code; dropped by §12.1 on apply. Future
 --     telegram-bot work (spec 002) must define its own storage.
---   * sevadal_attendance_view — queried by reportingService.ts and
---     AttendanceReport.vue (member_id, full_name, zone, kshetra, unit,
---     event_name, event_date, status, attendance_time, notes). No migration
---     creates it; typed in src/types/database.ts from app usage. Export its
---     DDL from the live DB and add it to section 8.
+--   * sevadal_attendance_view — RESOLVED 2026-12-17: it never existed in the
+--     live DB either (pg_class sweep) — the app's report screens were failing.
+--     Recreated here (§8.1) from the app contract (reportingService.ts /
+--     AttendanceReport.vue).
 --
 -- 13.6 MISSING FUNCTIONS (live-only — capture during T015)
 --   * upsert_attendance_record(...) is called by the app
 --     (rpc('upsert_attendance_record')) but is not defined in any migration —
 --     it lives only in the live DB. Capture with
 --     \df+ public.upsert_attendance_record and commit it here.
---   * sync_user_role() + its trigger (trg_user_role_sync) also live only in the
---     live DB (skills audit SB-F confirmed they are absent here; the earlier
---     runbook claim that schema.sql replaces them was wrong). handle_new_user
---     creates only a profiles row — how users rows are created needs live
---     validation. If sync_user_role copies role from raw_user_meta_data, that
---     is an authorization anti-pattern (supabase skill) — move the source to
---     raw_app_meta_data or restrict the sync to admin.
+--   * sync_user_role() does NOT exist anywhere (live evidence 2026-12-16:
+--     absent from pg_proc and no role-sync trigger). Earlier docs calling it
+--     "live-only" were wrong. How users rows/roles get provisioned is now the
+--     open question — handle_new_user's LIVE body must be captured (probe C);
+--     this file's handle_new_user creates only a profiles row.
 --
 -- 13.7 RLS BASELINE for legacy tables
 --   RLS state of users/units/sevadal_members/sevadal_attendance on the live
