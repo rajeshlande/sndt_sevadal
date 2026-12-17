@@ -212,7 +212,7 @@
                   :color="getStatusColor(item.attendance[event.event_id]?.status)"
                   size="small"
                 >
-                  {{ getStatusEmoji(item.attendance[event.event_id]?.status) }}
+                  <v-icon size="x-small">{{ getStatusIcon(item.attendance[event.event_id]?.status) }}</v-icon>
                 </v-chip>
               </template>
 
@@ -725,16 +725,13 @@ const handleMemberSearch = () => {
   console.log('Searching for member:', memberSearch.value)
 }
 
-const getStatusEmoji = (status: string | undefined) => {
+const getStatusIcon = (status: string | undefined) => {
   switch (status) {
     case 'Present on Vardi':
-      return '✅'
     case 'Present':
-      return '🟦'
-    case 'Absent':
-      return '❌'
+      return 'mdi-check'
     default:
-      return '❌'
+      return 'mdi-close'
   }
 }
 

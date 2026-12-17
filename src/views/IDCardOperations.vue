@@ -507,7 +507,7 @@
                   v-model="reissueForm.notes"
                   variant="outlined"
                   rows="3"
-                  placeholder="Add any notes about the reissue..."
+                  placeholder="Reissue notes (optional)"
                 />
               </v-col>
             </v-row>
@@ -584,7 +584,7 @@
             label="Reason for reporting as lost"
             variant="outlined"
             rows="3"
-            placeholder="Please provide details about how the card was lost..."
+            placeholder="How the card was lost"
           />
         </v-card-text>
         <v-card-actions>
@@ -615,7 +615,7 @@
             label="Reason for reporting as damaged"
             variant="outlined"
             rows="3"
-            placeholder="Please provide details about the damage..."
+            placeholder="Describe the damage"
           />
         </v-card-text>
         <v-card-actions>

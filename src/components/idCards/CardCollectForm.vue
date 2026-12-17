@@ -17,7 +17,7 @@
         <v-text-field
           v-model="cardSearch"
           label="Card Search"
-          placeholder="Search by card number or scan QR code..."
+          placeholder="Search card number"
           prepend-inner-icon="mdi-magnify"
           variant="outlined"
           density="compact"
@@ -95,7 +95,7 @@
           label="Additional Notes"
           variant="outlined"
           rows="3"
-          placeholder="Any additional information about the card collection..."
+          placeholder="Collection notes (optional)"
         />
       </v-col>
     </v-row>

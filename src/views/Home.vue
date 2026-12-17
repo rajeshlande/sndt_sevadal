@@ -188,7 +188,7 @@ onMounted(() => {
 
 <style scoped>
 .welcome-card {
-  background: linear-gradient(45deg, var(--v-primary-base), var(--v-primary-darken-1));
+  background: rgb(var(--v-theme-primary));
   color: white;
 }
 

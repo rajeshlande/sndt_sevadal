@@ -5,7 +5,7 @@
         <v-text-field
           v-model="memberSearch"
           label="Member Search"
-          placeholder="Search for member or scan QR code..."
+          placeholder="Search member"
           prepend-inner-icon="mdi-magnify"
           variant="outlined"
           density="compact"
@@ -148,7 +148,7 @@
           label="Notes"
           variant="outlined"
           rows="3"
-          placeholder="Additional notes about this card..."
+          placeholder="Notes (optional)"
           :loading="loading"
         />
       </v-col>

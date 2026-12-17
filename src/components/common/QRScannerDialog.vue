@@ -48,7 +48,7 @@
             density="comfortable"
             inputmode="text"
             enterkeyhint="done"
-            placeholder="Scan QR code or enter manually..."
+            placeholder="Scan QR or enter code"
             @keyup.enter="submitManualCode"
           />
         </div>
