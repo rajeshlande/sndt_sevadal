@@ -412,10 +412,14 @@ export type Database = {
         Relationships: []
       }
       // defined in schema.sql §8.1 (was missing from the live DB entirely)
+      // member_name is a compat alias of full_name (AttendanceReport.vue cast)
       sevadal_attendance_view: {
         Row: {
+          event_id: string
           member_id: string
           full_name: string
+          member_name: string
+          gender: string
           zone: string
           kshetra: string
           unit: string

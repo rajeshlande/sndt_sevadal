@@ -124,3 +124,13 @@ are canonical and idempotent since v1.3.0).
 
 STATUS: live-DB workstream (T015) COMPLETE pending the owner's one final
 idempotent apply of schema.sql v1.3.1.
+
+## ⚠ LIVE INCIDENT + FIX (2026-12-17, post-v1.3.1): view column gap
+Member Attendance Report errored: "column sevadal_attendance_view.event_id
+does not exist". Root cause: AttendanceReport.vue queries the view with
+`.select('*')` + `as unknown as AttendanceViewRecord[]` — an untyped cast
+outside the database.ts contract, so the reconstruction (driven by typed
+Row + reportingService selects) missed three fields its local interface
+needs: event_id, member_name (= full_name alias), gender. Fix (schema.sql
+v1.3.2): view exposes all three; database.ts Row widened; regression test
+asserts the view body carries them.

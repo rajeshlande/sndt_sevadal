@@ -3,12 +3,17 @@
 --  SINGLE SOURCE OF TRUTH
 -- ============================================================================
 --  File:     schema.sql
---  Version:  1.3.1
+--  Version:  1.3.2
 --  Date:     2026-12-16
 --  Applies:  PostgreSQL 15+ (Supabase project uses PG 17)
 --
 --  CHANGELOG
 --  ---------
+--  1.3.2 (2026-12-17): sevadal_attendance_view +event_id, +member_name
+--        (compat alias of full_name), +gender — the Member Attendance Report
+--        (AttendanceReport.vue) selects '*' and filters event_id via an
+--        untyped cast, outside the database.ts contract (runtime error
+--        "column sevadal_attendance_view.event_id does not exist").
 --  1.3.1 (2026-12-17): upsert_attendance_record captured from the live DB and
 --        defined (§10.11, verbatim + SET search_path per file standard) — the
 --        last live-only object; grants line added (§12). database.ts Returns
@@ -157,6 +162,14 @@ VALUES (
     '1.3.1',
     'upsert_attendance_record captured from live and defined (last live-only object)',
     'schema.sql v1.3.1 (T015, pg_get_functiondef 2026-12-17)'
+)
+ON CONFLICT (version) DO NOTHING;;
+
+INSERT INTO public.schema_version (version, description, source)
+VALUES (
+    '1.3.2',
+    'sevadal_attendance_view: +event_id, +member_name alias, +gender (Member Attendance Report contract)',
+    'schema.sql v1.3.2 (live runtime error 2026-12-17)'
 )
 ON CONFLICT (version) DO NOTHING;
 
@@ -489,17 +502,23 @@ CREATE INDEX IF NOT EXISTS idx_morning_attendance_date ON public.morning_satsang
 -- app (authenticated users may select all rows of both tables anyway).
 -- ---------------------------------------------------------------------------
 -- 8.1 sevadal_attendance_view — flattened attendance for reporting
---     Columns match the app contract (src/types/database.ts + reportingService).
---     Recreated 2026-12-17 (evidence: the live DB never had this view —
---     pg_class sweep; report screens were failing). security_invoker (H-03).
+--     Columns match BOTH app contracts: the typed one (src/types/database.ts
+--     + reportingService) and the untyped cast in AttendanceReport.vue
+--     (AttendanceViewRecord — selects '*' and filters event_id; member_name
+--     is a compat alias of full_name). Recreated 2026-12-17 (the live DB
+--     never had this view — pg_class sweep; report screens were failing).
+--     security_invoker (H-03).
 -- ---------------------------------------------------------------------------
 DROP VIEW IF EXISTS public.sevadal_attendance_view;
 CREATE VIEW public.sevadal_attendance_view
 WITH (security_invoker = true)
 AS
 SELECT
+    sa.event_id                  AS event_id,
     sm.id                        AS member_id,
     sm.full_name                 AS full_name,
+    sm.full_name                 AS member_name,
+    COALESCE(sm.gender, '')      AS gender,
     COALESCE(z.zone_name, '')    AS zone,
     COALESCE(k.kshetra_name, '') AS kshetra,
     COALESCE(u.name, '')         AS unit,

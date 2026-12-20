@@ -110,5 +110,13 @@ describe('schema.sql ⇄ src/types/database.ts drift', () => {
     expect(guards).toBe(stamps)
     // Orphan-policy convergence sweep stays present
     expect(schemaSql).toContain('Convergence: drop any policy')
+    // View contract: AttendanceReport.vue's untyped cast selects '*' and
+    // needs event_id / member_name / gender (live error 2026-12-17)
+    const viewBody = schemaSql.slice(
+      schemaSql.indexOf('CREATE VIEW public.sevadal_attendance_view'),
+      schemaSql.indexOf('GRANT SELECT ON public.sevadal_attendance_view'))
+    for (const col of ['AS event_id', 'AS member_name', 'AS gender', 'AS full_name']) {
+      expect(viewBody).toContain(col)
+    }
   })
 })
