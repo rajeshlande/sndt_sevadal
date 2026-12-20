@@ -110,6 +110,22 @@ describe('schema.sql ⇄ src/types/database.ts drift', () => {
     expect(guards).toBe(stamps)
     // Orphan-policy convergence sweep stays present
     expect(schemaSql).toContain('Convergence: drop any policy')
+    // Nested aggregates are illegal (42803) — no json_agg may wrap COUNT/SUM
+    // directly (live incident 2026-12-17: Event Attendance Report)
+    {
+      const re = /json_agg\(json_build_object\(/g
+      let m: RegExpExecArray | null
+      while ((m = re.exec(schemaSql)) !== null) {
+        let depth = 0
+        let inner = ''
+        for (const ch of schemaSql.slice(m.index)) {
+          if (ch === '(') depth++
+          if (ch === ')') { depth--; if (depth === 0) break }
+          inner += ch
+        }
+        expect(inner).not.toMatch(/\b(COUNT|SUM|MAX|MIN|AVG)\s*\(/)
+      }
+    }
     // View contract: AttendanceReport.vue's untyped cast selects '*' and
     // needs event_id / member_name / gender (live error 2026-12-17)
     const viewBody = schemaSql.slice(

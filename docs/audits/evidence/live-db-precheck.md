@@ -134,3 +134,17 @@ Row + reportingService selects) missed three fields its local interface
 needs: event_id, member_name (= full_name alias), gender. Fix (schema.sql
 v1.3.2): view exposes all three; database.ts Row widened; regression test
 asserts the view body carries them.
+
+## ⚠ LIVE INCIDENT 2 (2026-12-17): Event Attendance Report silent
+Symptom: no data. Probes via the app's anon key (PostgREST):
+- view probe: 42501 (view exists, anon denied) ✓ healthy
+- RPC probe with the app's named args: 42501 (function exists, arg names
+  match, anon denied) ✓ healthy — DB layer exonerated.
+Root cause: get_event_attendance_data's unit_statistics query nested
+COUNT(...) inside json_agg(json_build_object(...)) over GROUP BY — illegal
+(42803 "aggregate function calls cannot be nested"); plpgsql defers the
+check to execution, so CREATE OR REPLACE succeeded and every call threw
+→ screen silently empty. Fix (schema.sql v1.3.3): grouped-subquery form;
+gender compares case-insensitive (stored 'Male'/'Female' vs 'male' filters
+— male/female counts were always 0); +remarks key. Regression test guards
+the nested-aggregate class.

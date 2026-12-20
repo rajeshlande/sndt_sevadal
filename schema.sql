@@ -3,12 +3,19 @@
 --  SINGLE SOURCE OF TRUTH
 -- ============================================================================
 --  File:     schema.sql
---  Version:  1.3.2
+--  Version:  1.3.3
 --  Date:     2026-12-16
 --  Applies:  PostgreSQL 15+ (Supabase project uses PG 17)
 --
 --  CHANGELOG
 --  ---------
+--  1.3.3 (2026-12-17): get_event_attendance_data fixed — unit_statistics used
+--        nested aggregates (COUNT inside json_agg over GROUP BY), illegal in
+--        Postgres (42803), so EVERY RPC call failed and the Event Attendance
+--        Report showed no data; rebuilt via grouped subquery. Also: gender
+--        compares made case-insensitive ('Male'/'Female' stored vs 'male'
+--        filters — male/female counts were always 0), +remarks in
+--        member_attendance payload.
 --  1.3.2 (2026-12-17): sevadal_attendance_view +event_id, +member_name
 --        (compat alias of full_name), +gender — the Member Attendance Report
 --        (AttendanceReport.vue) selects '*' and filters event_id via an
@@ -170,6 +177,14 @@ VALUES (
     '1.3.2',
     'sevadal_attendance_view: +event_id, +member_name alias, +gender (Member Attendance Report contract)',
     'schema.sql v1.3.2 (live runtime error 2026-12-17)'
+)
+ON CONFLICT (version) DO NOTHING;;
+
+INSERT INTO public.schema_version (version, description, source)
+VALUES (
+    '1.3.3',
+    'get_event_attendance_data: nested-aggregate fix (42803) + case-insensitive gender + remarks key',
+    'schema.sql v1.3.3 (live incident 2026-12-17, Event Attendance Report)'
 )
 ON CONFLICT (version) DO NOTHING;
 
@@ -1115,8 +1130,8 @@ BEGIN
         'total_members',  COUNT(DISTINCT sm.id),
         'present_count',  COUNT(DISTINCT CASE WHEN sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END),
         'absent_count',   COUNT(DISTINCT CASE WHEN COALESCE(sa.attendance_status, 'Absent') = 'Absent' THEN sm.id END),
-        'male_present',   COUNT(DISTINCT CASE WHEN sm.gender = 'male' AND sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END),
-        'female_present', COUNT(DISTINCT CASE WHEN sm.gender = 'female' AND sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END),
+        'male_present',   COUNT(DISTINCT CASE WHEN LOWER(sm.gender) = 'male' AND sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END),
+        'female_present', COUNT(DISTINCT CASE WHEN LOWER(sm.gender) = 'female' AND sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END),
         'attendance_rate', CASE
             WHEN COUNT(DISTINCT sm.id) > 0 THEN
                 ROUND((COUNT(DISTINCT CASE WHEN sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END)::NUMERIC
@@ -1127,28 +1142,40 @@ BEGIN
     FROM public.sevadal_members sm
     LEFT JOIN public.sevadal_attendance sa ON sm.id = sa.member_id AND sa.event_id = p_event_id
     WHERE sm.status = 'Active'
-      AND (p_gender_filter IS NULL OR sm.gender = p_gender_filter);
+      AND (p_gender_filter IS NULL OR LOWER(sm.gender) = LOWER(p_gender_filter));
 
-    SELECT COALESCE(json_agg(json_build_object(
-        'unit_id', u.id::TEXT, 'unit_number', u.number, 'unit_name', u.name,
-        'total_members',  COUNT(DISTINCT sm.id),
-        'present_members', COUNT(DISTINCT CASE WHEN sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END),
-        'male_present',   COUNT(DISTINCT CASE WHEN sm.gender = 'male' AND sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END),
-        'female_present', COUNT(DISTINCT CASE WHEN sm.gender = 'female' AND sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END),
-        'attendance_rate', CASE
-            WHEN COUNT(DISTINCT sm.id) > 0 THEN
-                ROUND((COUNT(DISTINCT CASE WHEN sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END)::NUMERIC
-                     / COUNT(DISTINCT sm.id)) * 100, 2)
-            ELSE 0
-        END
-    )), '[]'::JSON) INTO unit_stats
-    FROM public.units u
-    LEFT JOIN public.sevadal_members sm ON u.id = sm.unit_id AND sm.status = 'Active'
-    LEFT JOIN public.sevadal_attendance sa ON sm.id = sa.member_id AND sa.event_id = p_event_id
-    WHERE u.id IS NOT NULL
-      AND (p_gender_filter IS NULL OR sm.gender = p_gender_filter OR sm.gender IS NULL)
-    GROUP BY u.id, u.number, u.name
-    ORDER BY u.number;
+    -- Nested aggregates are illegal in PostgreSQL (42803 "aggregate function
+    -- calls cannot be nested") — the previous form wrapped COUNT(...) inside
+    -- json_agg(...) over a GROUP BY, so EVERY call to this RPC failed at
+    -- execution and the Event Attendance Report never fetched data
+    -- (live incident 2026-12-17). Aggregate the grouped rows from a
+    -- subquery instead. Gender compares are case-insensitive (stored
+    -- values are 'Male'/'Female').
+    SELECT COALESCE(json_agg(g.unit_row ORDER BY g.ord), '[]'::JSON) INTO unit_stats
+    FROM (
+        SELECT
+            u.number AS ord,
+            json_build_object(
+                'unit_id', u.id::TEXT, 'unit_number', u.number, 'unit_name', u.name,
+                'total_members',  COUNT(DISTINCT sm.id),
+                'present_members', COUNT(DISTINCT CASE WHEN sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END),
+                'male_present',   COUNT(DISTINCT CASE WHEN LOWER(sm.gender) = 'male' AND sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END),
+                'female_present', COUNT(DISTINCT CASE WHEN LOWER(sm.gender) = 'female' AND sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END),
+                'attendance_rate', CASE
+                    WHEN COUNT(DISTINCT sm.id) > 0 THEN
+                        ROUND((COUNT(DISTINCT CASE WHEN sa.attendance_status IN ('Present', 'Present on Vardi') THEN sm.id END)::NUMERIC
+                             / COUNT(DISTINCT sm.id)) * 100, 2)
+                    ELSE 0
+                END
+            ) AS unit_row
+        FROM public.units u
+        LEFT JOIN public.sevadal_members sm ON u.id = sm.unit_id AND sm.status = 'Active'
+        LEFT JOIN public.sevadal_attendance sa ON sm.id = sa.member_id AND sa.event_id = p_event_id
+        WHERE u.id IS NOT NULL
+          AND (p_gender_filter IS NULL OR LOWER(sm.gender) = LOWER(p_gender_filter) OR sm.gender IS NULL)
+        GROUP BY u.id, u.number, u.name
+        ORDER BY u.number
+    ) g;
 
     SELECT COALESCE(json_agg(json_build_object(
         'id', COALESCE(sa.id, gen_random_uuid())::TEXT,
@@ -1160,13 +1187,14 @@ BEGIN
         'unit_name', COALESCE(u.name, 'No Unit'),
         'attendance_status', COALESCE(sa.attendance_status, 'Absent'),
         'attendance_time', CASE WHEN sa.attendance_time IS NOT NULL
-                                THEN TO_CHAR(sa.attendance_time, 'HH24:MI') ELSE NULL END
+                                THEN TO_CHAR(sa.attendance_time, 'HH24:MI') ELSE NULL END,
+        'remarks', COALESCE(sa.remarks, '')
     ) ORDER BY u.number, sm.full_name), '[]'::JSON) INTO member_attendance
     FROM public.sevadal_members sm
     LEFT JOIN public.sevadal_attendance sa ON sm.id = sa.member_id AND sa.event_id = p_event_id
     LEFT JOIN public.units u ON sm.unit_id = u.id
     WHERE sm.status = 'Active'
-      AND (p_gender_filter IS NULL OR sm.gender = p_gender_filter);
+      AND (p_gender_filter IS NULL OR LOWER(sm.gender) = LOWER(p_gender_filter));
 
     SELECT json_build_object(
         'event', event_info,
