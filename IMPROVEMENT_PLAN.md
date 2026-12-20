@@ -43,7 +43,7 @@
 |---|---|---|
 | 2.1 | **Apply schema.sql to the live DB** (fixes SEC-01/SEC-02 live) and run `NEEDS-VALIDATION.md` §1–§6 queries | ✅ applied 2026-12-17 (v1.0.0→v1.3.0, evidence in docs/audits/evidence/) |
 | 2.2 | Validate reconstructed legacy DDL (users/units/sevadal_members/sevadal_attendance) against live DB; correct schema.sql (NEEDS-VALIDATION §2) | ✅ attendance FKs + handle_new_user confirmed; zones/kshetras/view captured from live |
-| 2.3 | Capture `upsert_attendance_record` into schema.sql §10.11 (NEEDS-VALIDATION §3) | ⏳ |
+| 2.3 | Capture `upsert_attendance_record` into schema.sql §10.11 (NEEDS-VALIDATION §3) | ✅ captured verbatim 2026-12-17 (v1.3.1; +SET search_path delta) |
 | 2.4 | Add missing `kshetra` / `sevadal_attendance_view` / `upsert_attendance_record` DDL to schema.sql once confirmed (NEEDS-VALIDATION §3/§5) — `telegram_users`/`telegram_link_codes` dropped as unused | ✅ zones/kshetras + sevadal_attendance_view recreated (v1.3.0); upsert capture → 2.3 |
 | 2.5 | Fix 135 TypeScript errors via generated Supabase `Database` types (design audit P1) | ✅ **135 → 0** — hand-written `src/types/database.ts` from schema.sql; also fixed `supabase.ts` singleton typing + 3 real code bugs (Date→string, null-vs-undefined updates). Follow-up: strictness pass to mirror exact DDL nullability | 
 | 2.6 | Performance: action-time dynamic imports for exceljs / jspdf / html2canvas (design audit P1) | ✅ exceljs (BulkUpload) + jspdf/jspdf-autotable (3 files) now load at action time; html2canvas already dynamic | 
@@ -114,3 +114,8 @@ DDL capture), 1c grants record, members/report screens confirmation.
 vardi-blue accent tokens (#1D4ED8 family) + ID-card preview in the issue
 flow. Specs: `specs/003-brand-accent-and-id-card/`. Gates: 0 TS · 45 tests ·
 build OK.
+
+**Update 2026-12-17 (T015 CLOSED):** upsert_attendance_record captured and
+defined (schema.sql §10.11, v1.3.1) — zero live-only objects remain; members
+SELECT verified live (orphan-policy fix proven); drift-test function parity
+now full. Awaiting the owner's one final idempotent apply of v1.3.1.

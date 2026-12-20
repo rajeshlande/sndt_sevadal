@@ -8,9 +8,9 @@
 // IMPROVEMENT_PLAN.md (2.5 follow-up). Insert/Update are Partial so existing
 // create/update call-sites keep compiling while defaults apply server-side.
 //
-// Function `upsert_attendance_record` exists only in the live database —
-// typed from app usage; see audits/NEEDS-VALIDATION.md. (`sevadal_attendance_view`
-// is now defined in schema.sql §8.1.)
+// All functions/views here match schema.sql — `upsert_attendance_record`
+// (§10.11) was captured from the live DB 2026-12-17; `sevadal_attendance_view`
+// is §8.1. No live-only objects remain.
 // ============================================================================
 
 export type Json =
@@ -626,16 +626,21 @@ export type Database = {
         Args: {
           p_member_id: string
           p_event_id: string
-          p_attendance_status: string
+          p_attendance_status?: string
           p_attendance_time?: string | null
-          p_attendance_date: string
+          p_attendance_date?: string
           p_remarks?: string | null
           p_check_in_method?: string | null
           p_qr_scanned_at?: string | null
           p_marked_by?: string | null
           p_updated_by?: string | null
         }
-        Returns: { message: string; action: string }[]
+        Returns: {
+          success: boolean
+          message: string
+          record_id: string
+          action: string
+        }[]
       }
       morning_satsang_can_assign: {
         Args: Record<never, never>

@@ -3,12 +3,16 @@
 --  SINGLE SOURCE OF TRUTH
 -- ============================================================================
 --  File:     schema.sql
---  Version:  1.3.0
+--  Version:  1.3.1
 --  Date:     2026-12-16
 --  Applies:  PostgreSQL 15+ (Supabase project uses PG 17)
 --
 --  CHANGELOG
 --  ---------
+--  1.3.1 (2026-12-17): upsert_attendance_record captured from the live DB and
+--        defined (§10.11, verbatim + SET search_path per file standard) — the
+--        last live-only object; grants line added (§12). database.ts Returns
+--        widened to the real TABLE(success, message, record_id, action).
 --  1.3.0 (2026-12-17): live-evidence captures (T015) — zones/kshetras recreated
 --        (§2.1, exact live columns); sevadal_attendance_view recreated (§8.1,
 --        security_invoker — it was missing live and report screens were
@@ -145,6 +149,14 @@ VALUES (
     '1.3.0',
     'Live-evidence captures: zones/kshetras + sevadal_attendance_view recreated; telegram_link_codes dropped',
     'schema.sql v1.3.0 (T015, live evidence 2026-12-17)'
+)
+ON CONFLICT (version) DO NOTHING;;
+
+INSERT INTO public.schema_version (version, description, source)
+VALUES (
+    '1.3.1',
+    'upsert_attendance_record captured from live and defined (last live-only object)',
+    'schema.sql v1.3.1 (T015, pg_get_functiondef 2026-12-17)'
 )
 ON CONFLICT (version) DO NOTHING;
 
@@ -1765,13 +1777,96 @@ END;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 10.11 upsert_attendance_record
---     ⚠ NOT DEFINED in any source migration although the app calls it
---     (src/... rpc('upsert_attendance_record')). It presumably exists in the
---     live database only. If it is missing on a fresh database, re-create it
---     from the live DB (\df+ public.upsert_attendance_record) and add it here.
---     Intentionally left undefined rather than guessed. See §13.6.
+-- 10.11 upsert_attendance_record — captured verbatim from the live DB
+--     (pg_get_functiondef, 2026-12-17). One delta vs live: `SET search_path
+--     TO 'public'` added (file standard, search-path shadowing). Body and
+--     signature unchanged. SECURITY INVOKER — RLS on sevadal_attendance
+--     still gates who may mark (role matrix §10.0).
 -- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.upsert_attendance_record(
+    p_member_id         uuid,
+    p_event_id          uuid,
+    p_attendance_status text DEFAULT 'Present'::text,
+    p_attendance_time   time without time zone DEFAULT NULL::time without time zone,
+    p_attendance_date   date DEFAULT CURRENT_DATE,
+    p_remarks           text DEFAULT NULL::text,
+    p_check_in_method   text DEFAULT 'manual'::text,
+    p_qr_scanned_at     timestamp with time zone DEFAULT NULL::timestamp with time zone,
+    p_marked_by         uuid DEFAULT NULL::uuid,
+    p_updated_by        uuid DEFAULT NULL::uuid
+)
+RETURNS TABLE(success boolean, message text, record_id uuid, action text)
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $$
+DECLARE
+    existing_record RECORD;
+    v_now timestamp with time zone;
+BEGIN
+    v_now := NOW();
+
+    SELECT * INTO existing_record
+    FROM sevadal_attendance
+    WHERE member_id = p_member_id AND event_id = p_event_id;
+
+    IF existing_record.id IS NOT NULL THEN
+        UPDATE sevadal_attendance
+        SET
+            attendance_status = p_attendance_status,
+            attendance_time = p_attendance_time,
+            attendance_date = p_attendance_date,
+            remarks = p_remarks,
+            check_in_method = p_check_in_method,
+            qr_scanned_at = p_qr_scanned_at,
+            updated_at = v_now,
+            updated_by = p_updated_by
+        WHERE id = existing_record.id;
+
+        RETURN QUERY
+        SELECT
+            TRUE as success,
+            'Attendance record updated successfully' as message,
+            existing_record.id as record_id,
+            'updated';
+
+    ELSE
+        INSERT INTO sevadal_attendance (
+            member_id,
+            event_id,
+            attendance_status,
+            attendance_time,
+            attendance_date,
+            remarks,
+            check_in_method,
+            qr_scanned_at,
+            marked_by,
+            updated_by,
+            created_at,
+            updated_at
+        ) VALUES (
+            p_member_id,
+            p_event_id,
+            p_attendance_status,
+            p_attendance_time,
+            p_attendance_date,
+            p_remarks,
+            p_check_in_method,
+            p_qr_scanned_at,
+            p_marked_by,
+            p_updated_by,
+            v_now,
+            v_now
+        );
+
+        RETURN QUERY
+        SELECT
+            TRUE as success,
+            'Attendance record created successfully' as message,
+            (SELECT id FROM sevadal_attendance WHERE member_id = p_member_id AND event_id = p_event_id LIMIT 1),
+            'inserted';
+    END IF;
+END;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- 4.x Performance indexes on FK/join columns (skills audit SB-E,
@@ -2110,6 +2205,7 @@ GRANT EXECUTE ON FUNCTION public.get_event_attendance_with_units(UUID, TEXT)    
 GRANT EXECUTE ON FUNCTION public.get_attendance_report(DATE, DATE, INTEGER, INTEGER)   TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_dashboard_stats()                                 TO authenticated;
 GRANT EXECUTE ON FUNCTION public.reissue_collected_card(UUID, DATE, DATE, TEXT, UUID)  TO authenticated;
+GRANT EXECUTE ON FUNCTION public.upsert_attendance_record(UUID, UUID, TEXT, TIME, DATE, TEXT, TEXT, TIMESTAMPTZ, UUID, UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.list_morning_members_for_assignment(TEXT, TEXT)       TO authenticated;
 GRANT EXECUTE ON FUNCTION public.assign_morning_vardi(DATE, UUID, INT)                 TO authenticated;
 GRANT EXECUTE ON FUNCTION public.assign_morning_duty_selected(DATE, UUID, UUID[])      TO authenticated;

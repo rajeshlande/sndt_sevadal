@@ -13,7 +13,7 @@ const schemaSql = readFileSync(resolve(__dirname, '../schema.sql'), 'utf8')
 const databaseTs = readFileSync(resolve(__dirname, '../src/types/database.ts'), 'utf8')
 
 /** Functions that exist only in the live database (documented in schema.sql §13.6) */
-const LIVE_ONLY_FUNCTIONS = ['upsert_attendance_record']
+const LIVE_ONLY_FUNCTIONS: string[] = [] // no live-only objects since schema.sql v1.3.1
 
 function schemaSqlTables(): string[] {
   return [...schemaSql.matchAll(/^CREATE TABLE IF NOT EXISTS public\.([a-z_]+)/gm)].map(m => m[1])

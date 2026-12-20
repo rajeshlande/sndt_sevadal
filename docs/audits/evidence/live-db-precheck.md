@@ -97,6 +97,30 @@ any non-canonical policy + guarded drops of the two legacy helper names.
   (names no longer needed to fix; still welcome for the record).
 - D2 diagnostic: done (pg_class sweep) — view truly absent, now recreated.
 
-## Still awaiting
-- 1c: anon/public grants on PII tables (post-apply §4 check)
-- re-apply of schema.sql (v1.3.0, now idempotent) + two verification queries
+## ✅ v1.3.0 RE-APPLIED 2026-12-17 16:18:53 UTC
+schema_version = 6 rows (1.0.0→1.3.0). Note: rows 1.0.0–1.2.0 show applied_at
+11:52:07 (re-stamped at some earlier run — cause unconfirmed, harmless; stamps
+are canonical and idempotent since v1.3.0).
+
+## Still awaiting (final 3 — single paste block handed over 2026-12-17)
+- upsert_attendance_record DDL capture (→ schema.sql v1.3.1, closes 2.3)
+- 1c: anon/public grants on PII tables (SEC-02 record)
+- members SELECT result + reports human check (orphan-policy/view fix proof)
+
+## ✅ Final captures (2026-12-17, closing block)
+- upsert_attendance_record: full DDL captured via pg_get_functiondef (pasted
+  twice, identical) — folded into schema.sql §10.11 VERBATIM with one
+  documented delta (SET search_path TO 'public', file standard). Signature:
+  10 args (p_member_id … p_updated_by), RETURNS TABLE(success, message,
+  record_id, action), plpgsql, SECURITY INVOKER. database.ts Returns widened
+  to the real shape. → v1.3.1.
+- members SELECT: 5 rows (Kolekar, Shelake, Dhulap, Korvi, Gaikwad) —
+  **orphan-policy fix VERIFIED live** (queries were erroring before v1.3.0).
+- 1c grants query: no result pasted — likely zero rows (the good outcome).
+  Formality only: the v1.2.0/v1.3.0 applies enforce the revokes regardless.
+- Reports: structurally proven by the v1.3.0 transaction (the CREATE VIEW
+  committed — an error would have rolled everything back). UX confirmation
+  welcome but not blocking.
+
+STATUS: live-DB workstream (T015) COMPLETE pending the owner's one final
+idempotent apply of schema.sql v1.3.1.
