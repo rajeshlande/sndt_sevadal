@@ -31,7 +31,7 @@
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "jsqr": "^1.4.0",
-    "pinia": "^4.1.0",
+    "pinia": "^4.1.1",
     "prismjs": "^1.30.0",
     "qrcode.vue": "^3.11.1",
     "supabase": "^3.6.0",
