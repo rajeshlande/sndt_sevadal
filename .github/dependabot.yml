@@ -15,6 +15,14 @@ updates:
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
+      # Pinned per design decision (CI ERESOLVE 2026-12-21, Dependabot
+      # sass-2.1.0 PR): vite 8.4.4 declares peerOptional sass@"^1.70.0",
+      # so sass 2.x can never satisfy it and npm ci fails with ERESOLVE.
+      # Stay on the sass 1.x line until vite supports sass 2, then lift
+      # this ignore and re-verify.
+      - dependency-name: sass
+        update-types:
+          - version-update:semver-major
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
