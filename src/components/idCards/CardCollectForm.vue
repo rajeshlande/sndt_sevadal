@@ -27,7 +27,7 @@
         >
           <template #append>
             <v-btn
-              icon="mdi-qrcode-scan"
+              icon="mdi-qrcode-scan" aria-label="Scan QR code"
               variant="text"
               @click="showQRScanner"
             />

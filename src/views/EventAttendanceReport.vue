@@ -117,7 +117,7 @@
               :mobile-breakpoint="600"
               :items-per-page="10"
               :sort-by="[{ key: 'attendanceRate', order: 'desc' }]"
-            >
+             no-data-text="Nothing here yet — change filters or add data">
               <template v-slot:item.attendanceRate="{ item }">
                 <div class="d-flex align-center">
                   <span class="me-2">{{ item.attendanceRate.toFixed(1) }}%</span>
@@ -150,7 +150,7 @@
               :mobile-breakpoint="600"
               :items-per-page="10"
               :sort-by="[{ key: 'unit_name', order: 'asc' }]"
-            >
+             no-data-text="Nothing here yet — change filters or add data">
               <template v-slot:item.attendance_status="{ item }">
                 <v-chip
                   :color="getStatusColor(item.attendance_status)"

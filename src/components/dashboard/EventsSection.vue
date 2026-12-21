@@ -86,7 +86,7 @@
         :loading="loading"
         class="events-table"
         hide-default-footer
-      >
+       no-data-text="Nothing here yet — change filters or add data">
         <!-- Event Title -->
         <template v-slot:item.title="{ item }">
           <div class="d-flex align-center">
@@ -309,16 +309,16 @@ const getRelativeDate = (dateString: string) => {
 
 const getEventTypeStyle = (type: string) => {
   const colors = {
-    workshop: '#2196F3',
-    training: '#4CAF50',
-    meeting: '#FF9800',
-    ceremony: '#9C27B0'
+    workshop: 'var(--color-primary)',
+    training: 'var(--color-success)',
+    meeting: 'var(--color-warning)',
+    ceremony: 'var(--color-info)'
   }
   
   return {
     width: '4px',
     height: '24px',
-    backgroundColor: colors[type as keyof typeof colors] || '#757575',
+    backgroundColor: colors[type as keyof typeof colors] || 'var(--color-secondary)',
     borderRadius: '2px'
   }
 }

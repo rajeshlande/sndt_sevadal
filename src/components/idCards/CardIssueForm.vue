@@ -1,5 +1,6 @@
 <template>
-  <v-form ref="form" @submit.prevent="handleSubmit">
+  <v-form validate-on="blur lazy" @input="isDirty = true" @change="isDirty = true" ref="form" @submit.prevent="handleSubmit">
+      <v-alert v-if="formErrorSummary" type="error" role="alert" class="mb-4">{{ formErrorSummary }}</v-alert>
     <v-row>
       <v-col cols="12" md="6">
         <v-text-field
@@ -15,7 +16,7 @@
         >
           <template #append>
             <v-btn
-              icon="mdi-qrcode-scan"
+              icon="mdi-qrcode-scan" aria-label="Scan QR code"
               variant="text"
               @click="showQRScanner"
             />
@@ -187,6 +188,7 @@ import { useMessageStore } from '@/stores/message'
 
 const messageStore = useMessageStore()
 
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useSevadalMembersStore } from '@/stores/sevadalMembers'
 import { useIDCardsStore } from '@/stores/idCards'
@@ -228,10 +230,15 @@ const formData = ref({
   notes: '',
   collected_by: ''
 })
+const isDirty = ref(false)
+const form = ref<{ validate: () => Promise<{ valid: boolean; errors: { id?: string; errorMessages: string[] }[] }> } | null>(null)
+const formErrorSummary = ref('')
+useUnsavedGuard(isDirty)
 
 const selectedMember = ref<Member | null>(null)
 const searchResults = ref<Member[]>([])
 const loading = ref(false)
+watch(loading, (v: boolean) => { if (!v) isDirty.value = false })
 const scanning = ref(false)
 const memberSearch = ref('')
 const showQRDialog = ref(false)
@@ -421,7 +428,14 @@ const useMemberQRCode = () => {
 }
 
 const handleSubmit = async () => {
-  if (!isFormValid.value) return
+  if (!isFormValid.value) {
+    const { errors } = await form.value!.validate()
+    formErrorSummary.value = (errors ?? []).flatMap((e: { errorMessages?: string[] }) => e.errorMessages ?? []).join(' ')
+    const firstId = (errors ?? [])[0]?.id
+    if (firstId) document.getElementById(firstId)?.focus()
+    return
+  }
+  formErrorSummary.value = ''
   
   loading.value = true
   
@@ -499,16 +513,16 @@ onMounted(() => {
 
 @media (hover: hover) and (pointer: fine) {
   .member-item:hover {
-    background-color: #f5f5f5;
+    background-color: var(--color-background);
   }
 }
 
 .member-item:active {
-  background-color: #f0f0f0;
+  background-color: var(--color-surface-muted);
 }
 
 .v-list {
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--color-border);
   border-radius: 4px;
 }
 </style>

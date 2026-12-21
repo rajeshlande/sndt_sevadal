@@ -101,7 +101,7 @@
               :items="attendance"
               :items-per-page="5"
               class="elevation-1"
-            >
+             no-data-text="Nothing here yet — change filters or add data">
               <template v-slot:item.status="{ item }">
                 <v-chip
                   :color="getStatusColor(item.raw?.status || item.status)"

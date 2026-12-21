@@ -10,7 +10,8 @@
       </v-card-title>
 
       <v-card-text>
-        <v-form v-model="isFormValid" @submit.prevent="saveMember">
+        <v-form ref="form" v-model="isFormValid" @submit.prevent="saveMember" validate-on="blur lazy" @input="isDirty = true" @change="isDirty = true">
+      <v-alert v-if="formErrorSummary" type="error" role="alert" class="mb-4">{{ formErrorSummary }}</v-alert>
           <v-row>
             <v-col cols="12" md="6">
               <v-text-field
@@ -214,6 +215,7 @@
 </template>
 
 <script setup lang="ts">
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSevadalMembersStore } from '@/stores/sevadalMembers'
@@ -228,6 +230,10 @@ const store = useSevadalMembersStore()
 const authStore = useAuthStore()
 const unitsStore = useUnitsStore()
 const loading = ref(false)
+const isDirty = ref(false)
+const form = ref<{ validate: () => Promise<{ valid: boolean; errors: { id?: string; errorMessages: string[] }[] }> } | null>(null)
+const formErrorSummary = ref('')
+useUnsavedGuard(isDirty)
 const isFormValid = ref(false)
 const snackbar = ref({
   show: false,
@@ -355,7 +361,14 @@ const setMemberData = (foundMember: Member) => {
 }
 
 const saveMember = async () => {
-  if (!isFormValid.value) return
+  if (!isFormValid.value) {
+    const { errors } = await form.value!.validate()
+    formErrorSummary.value = (errors ?? []).flatMap((e: { errorMessages?: string[] }) => e.errorMessages ?? []).join(' ')
+    const firstId = (errors ?? [])[0]?.id
+    if (firstId) document.getElementById(firstId)?.focus()
+    return
+  }
+  formErrorSummary.value = ''
 
   try {
     // Check permission again before saving
@@ -366,6 +379,7 @@ const saveMember = async () => {
     const memberId = route.params.id as string
     await store.updateMember(memberId, memberForm.value)
     showSuccess('Member updated successfully')
+    isDirty.value = false
     router.push('/sevadal-members')
   } catch (error) {
     console.error('Error updating member:', error)

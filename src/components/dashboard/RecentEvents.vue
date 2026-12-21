@@ -22,7 +22,7 @@
         :error="error"
         hover
         class="elevation-0"
-      >
+       :items-per-page="25" no-data-text="Nothing here yet — change filters or add data">
         <template #item.event_date="{ item }">
           <div class="d-flex flex-column">
             <span class="text-body-2">{{ formatEventDate(item.event_date) }}</span>
@@ -34,7 +34,7 @@
           <div class="d-flex flex-column">
             <!-- Male Attendance -->
             <div class="d-flex align-center mb-1">
-              <v-icon
+              <v-icon role="img" :aria-label="'Male'"
                 icon="mdi-gender-male"
                 color="primary"
                 size="small"
@@ -54,7 +54,7 @@
             
             <!-- Female Attendance -->
             <div class="d-flex align-center">
-              <v-icon
+              <v-icon role="img" :aria-label="'Female'"
                 icon="mdi-gender-female"
                 color="error"
                 size="small"

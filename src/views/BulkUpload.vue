@@ -98,7 +98,7 @@
               class="elevation-1"
               :mobile-breakpoint="600"
               :items-per-page="10"
-            >
+             no-data-text="Nothing here yet — change filters or add data">
               <template v-slot:item.full_name="{ item }">
                 <div class="d-flex align-center">
                   <span>{{ item.full_name }}</span>
@@ -214,7 +214,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
+import { ref, computed, watch, onMounted } from 'vue'
 import { supabase } from '@/lib/supabase'
 
 import { format, parse } from 'date-fns'
@@ -259,6 +260,10 @@ interface Unit {
 const selectedFile = ref<File | null>(null)
 const loading = ref(false)
 const uploading = ref(false)
+const isDirty = ref(false)
+watch(selectedFile, (f: File | null) => { if (f) isDirty.value = true })
+watch(uploading, (v: boolean) => { if (!v) isDirty.value = false })
+useUnsavedGuard(isDirty)
 const fileError = ref('')
 const parsedData = ref<Member[]>([])
 const units = ref<Unit[]>([])

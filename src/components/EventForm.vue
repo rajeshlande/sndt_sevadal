@@ -1,5 +1,6 @@
 <template>
-  <v-form ref="form" v-model="isValid" @submit.prevent="onSubmit">
+  <v-form @input="isDirty = true" @change="isDirty = true" ref="form" v-model="isValid" @submit.prevent="onSubmit" validate-on="blur lazy">
+      <v-alert v-if="formErrorSummary" type="error" role="alert" class="mb-4">{{ formErrorSummary }}</v-alert>
     <v-card>
       <v-card-title>{{ isEdit ? 'Edit Event' : 'Create Event' }}</v-card-title>
       <v-card-text>
@@ -68,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { ref, reactive, computed } from 'vue'
 import type { Event, CreateEvent } from '@/types/event'
 
@@ -90,11 +92,21 @@ const formData = reactive<CreateEvent>({
   location: props.event?.location || '',
   remarks: props.event?.remarks || ''
 })
+const isDirty = ref(false)
+const formErrorSummary = ref('')
+useUnsavedGuard(isDirty)
 
 const isEdit = computed(() => !!props.event)
 
-const onSubmit = () => {
-  if (!form.value?.validate()) return
+const onSubmit = async () => {
+  const { valid, errors } = await form.value!.validate()
+  if (!valid) {
+    formErrorSummary.value = (errors ?? []).flatMap((e: { errorMessages?: string[] }) => e.errorMessages ?? []).join(' ')
+    const firstId = (errors ?? [])[0]?.id
+    if (firstId) document.getElementById(firstId)?.focus()
+    return
+  }
+  formErrorSummary.value = ''
   
   emit('submit', { ...formData })
 }

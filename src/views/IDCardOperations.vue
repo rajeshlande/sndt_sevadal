@@ -127,7 +127,7 @@
               :server-items-length="idCardsStore.totalItems"
               @update:options="handleTableUpdate"
               class="elevation-1"
-            >
+             no-data-text="Nothing here yet — change filters or add data">
               <!-- Card Number -->
               <template v-slot:item.card_number="{ item }">
                 <v-chip
@@ -213,7 +213,7 @@
                   <v-menu v-if="item.status === 'Active' || item.status === 'Issued'">
                     <template v-slot:activator="{ props }">
                       <v-btn
-                        icon="mdi-dots-vertical"
+                        icon="mdi-dots-vertical" aria-label="More actions"
                         variant="text"
                         size="small"
                         v-bind="props"
@@ -255,7 +255,7 @@
                   <v-menu v-if="item.status === 'Collected'">
                     <template v-slot:activator="{ props }">
                       <v-btn
-                        icon="mdi-dots-vertical"
+                        icon="mdi-dots-vertical" aria-label="More actions"
                         variant="text"
                         size="small"
                         v-bind="props"
@@ -1095,7 +1095,7 @@ onMounted(async () => {
 <style scoped>
 .id-card-operations {
   min-height: 100dvh;
-  background-color: #f5f5f5;
+  background-color: var(--color-background);
 }
 
 .text-primary {

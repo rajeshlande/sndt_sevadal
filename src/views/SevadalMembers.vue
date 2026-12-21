@@ -282,7 +282,7 @@ function formatDOB(dateStr: string | null | undefined) {
                 }"
                 fixed-header
                 :mobile-breakpoint="0"
-              >
+               no-data-text="Nothing here yet — change filters or add data">
                 <template v-slot:item.full_name="{ item }">
                   <div>
                     <div class="font-weight-medium">{{ item?.full_name || 'N/A' }}</div>
@@ -597,18 +597,18 @@ function formatDOB(dateStr: string | null | undefined) {
 }
 
 .table-scroll-container::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: var(--color-scrollbar-track);
   border-radius: 4px;
 }
 
 .table-scroll-container::-webkit-scrollbar-thumb {
-  background: #888;
+  background: var(--color-scrollbar-thumb);
   border-radius: 4px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .table-scroll-container::-webkit-scrollbar-thumb:hover {
-    background: #555;
+    background: var(--color-scrollbar-thumb-hover);
   }
 }
 
@@ -697,7 +697,7 @@ function formatDOB(dateStr: string | null | undefined) {
   .table-scroll-container {
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
-    scrollbar-color: #888 #f1f1f1;
+    scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
   }
 }
 </style>

@@ -13,7 +13,7 @@
         <span>Monthly Attendance Details</span>
         <v-spacer />
         <v-btn
-          icon="mdi-close"
+          icon="mdi-close" aria-label="Close dialog"
           variant="text"
           size="small"
           @click="$emit('close')"
@@ -87,7 +87,7 @@
             density="compact"
             :items-per-page="10"
             class="elevation-0"
-          >
+           no-data-text="Nothing here yet — change filters or add data">
             <template #item.duty_date="{ item }">
               <div>
                 <div class="font-weight-medium">{{ formatDate(item.duty_date) }}</div>

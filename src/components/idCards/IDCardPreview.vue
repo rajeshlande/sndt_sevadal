@@ -78,7 +78,7 @@ const qrEffective = computed(
 
 .id-card__band {
   background: var(--color-primary);
-  color: #ffffff;
+  color: rgb(var(--v-theme-on-primary));
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -150,7 +150,7 @@ const qrEffective = computed(
 .id-card__qr {
   flex: none;
   padding: 4px;
-  background: #ffffff;
+  background: var(--color-scan-surface);
   border: 1px solid rgba(16, 24, 40, 0.08);
   border-radius: 6px;
   line-height: 0;

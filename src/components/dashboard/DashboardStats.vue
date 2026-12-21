@@ -25,11 +25,11 @@
           </div>
           <div class="d-flex align-center mt-2">
             <div class="d-flex align-center me-4">
-              <v-icon icon="mdi-gender-male" color="primary" size="small" class="me-1" />
+              <v-icon role="img" :aria-label="'Male'" icon="mdi-gender-male" color="primary" size="small" class="me-1" />
               <span class="text-body-2">{{ stats?.activeMaleMembers || 0 }}</span>
             </div>
             <div class="d-flex align-center">
-              <v-icon icon="mdi-gender-female" color="error" size="small" class="me-1" />
+              <v-icon role="img" :aria-label="'Female'" icon="mdi-gender-female" color="error" size="small" class="me-1" />
               <span class="text-body-2">{{ stats?.activeFemaleMembers || 0 }}</span>
             </div>
           </div>
@@ -80,11 +80,11 @@
           </template>
           <div class="d-flex align-center mt-2">
             <div class="d-flex align-center me-4">
-              <v-icon icon="mdi-gender-male" color="primary" size="small" class="me-1" />
+              <v-icon role="img" :aria-label="'Male'" icon="mdi-gender-male" color="primary" size="small" class="me-1" />
               <span class="text-body-2">{{ stats?.recentEventMaleAttendance || 0 }}</span>
             </div>
             <div class="d-flex align-center">
-              <v-icon icon="mdi-gender-female" color="error" size="small" class="me-1" />
+              <v-icon role="img" :aria-label="'Female'" icon="mdi-gender-female" color="error" size="small" class="me-1" />
               <span class="text-body-2">{{ stats?.recentEventFemaleAttendance || 0 }}</span>
             </div>
           </div>

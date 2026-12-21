@@ -197,7 +197,7 @@
               class="elevation-1"
               :mobile-breakpoint="600"
               :items-per-page="10"
-            >
+             no-data-text="Nothing here yet — change filters or add data">
               <!-- Member Name -->
               <template v-slot:item.full_name="{ item }">
                 <div>
@@ -212,7 +212,7 @@
                   :color="getStatusColor(item.attendance[event.event_id]?.status)"
                   size="small"
                 >
-                  <v-icon size="x-small">{{ getStatusIcon(item.attendance[event.event_id]?.status) }}</v-icon>
+                  <v-icon size="x-small" role="img" :aria-label="item.attendance[event.event_id]?.status || 'Absent'">{{ getStatusIcon(item.attendance[event.event_id]?.status) }}</v-icon>
                 </v-chip>
               </template>
 

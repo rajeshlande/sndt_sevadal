@@ -189,7 +189,7 @@
             :loading="loading"
             class="attendance-table"
             item-key="id"
-          >
+           no-data-text="Nothing here yet — change filters or add data">
             <!-- Member Name -->
             <template v-slot:item.memberName="{ item }">
               <div class="d-flex align-center">
@@ -489,17 +489,17 @@ const chartLegend = computed(() => {
 
   const total = props.attendanceRecords.length
   const colors = {
-    'Present': '#4CAF50',
-    'Absent': '#F44336',
-    'Present on Vardi': '#2196F3',
-    'Late': '#FF9800',
-    'Excused': '#9C27B0'
+    'Present': 'var(--color-success)',
+    'Absent': 'var(--color-error)',
+    'Present on Vardi': 'var(--color-primary)',
+    'Late': 'var(--color-warning)',
+    'Excused': 'var(--color-info)'
   }
 
   return Object.entries(statusCounts).map(([status, count]) => ({
     label: status,
     value: Math.round((count / total) * 100),
-    color: colors[status as keyof typeof colors] || '#757575'
+    color: colors[status as keyof typeof colors] || 'var(--color-secondary)'
   }))
 })
 

@@ -27,13 +27,13 @@ const breadcrumbs = [
 .backup-management h1 {
   font-size: 2rem;
   font-weight: 600;
-  color: #2c3e50;
+  color: rgb(var(--v-theme-on-surface));
   margin-bottom: 1rem;
 }
 
 .backup-management p {
   font-size: 1.1rem;
-  color: #666;
+  color: var(--color-secondary);
   margin-bottom: 2rem;
 }
 </style>

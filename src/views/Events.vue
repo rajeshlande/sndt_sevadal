@@ -313,8 +313,8 @@ const getCategoryColor = (category: string): string => {
               </v-col>
               <v-col cols="12" md="4" class="d-flex align-center">
                 <v-btn-toggle v-model="viewMode" mandatory color="primary" class="ml-auto">
-                  <v-btn value="table" icon="mdi-table" />
-                  <v-btn value="cards" icon="mdi-view-grid" />
+                  <v-btn value="table" icon="mdi-table" aria-label="Table view" />
+                  <v-btn value="cards" icon="mdi-view-grid" aria-label="Card view" />
                 </v-btn-toggle>
               </v-col>
             </v-row>
@@ -323,7 +323,7 @@ const getCategoryColor = (category: string): string => {
 
         <!-- Desktop Table View -->
         <v-data-table v-if="viewMode === 'table' && $vuetify.display.mdAndUp" :headers="headers" :items="filteredEvents"
-          :loading="loading" :items-per-page="10" class="elevation-1">
+          :loading="loading" :items-per-page="10" class="elevation-1" no-data-text="Nothing here yet — change filters or add data">
           <template v-slot:item.category="{ item }">
             <v-chip :color="getCategoryColor(item.category)" size="small">
               {{ item.category }}
@@ -337,8 +337,8 @@ const getCategoryColor = (category: string): string => {
           </template>
 
           <template v-slot:item.actions="{ item }">
-            <v-btn icon="mdi-pencil" variant="text" size="small" color="primary" @click="editEvent(item)" />
-            <v-btn icon="mdi-delete" variant="text" size="small" color="error" @click="deleteEvent(item.event_id)" />
+            <v-btn icon="mdi-pencil" aria-label="Edit event" variant="text" size="small" color="primary" @click="editEvent(item)" />
+            <v-btn icon="mdi-delete" aria-label="Delete event" variant="text" size="small" color="error" @click="deleteEvent(item.event_id)" />
           </template>
 
           <template #no-data>

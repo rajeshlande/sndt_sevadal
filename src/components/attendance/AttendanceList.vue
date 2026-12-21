@@ -72,13 +72,13 @@
       :search="search"
       :loading="loading"
       class="elevation-1"
-    >
+     :items-per-page="25" no-data-text="Nothing here yet — change filters or add data">
       <!-- Member Name -->
       <template v-slot:item.full_name="{ item }">
         <div>
           <div class="font-weight-medium">{{ item.full_name }}</div>
           <div class="text-caption text-medium-emphasis d-flex align-center">
-            <v-icon small class="mr-1">{{ item.gender === 'Male' ? 'mdi-gender-male' : 'mdi-gender-female' }}</v-icon>
+            <v-icon small class="mr-1" role="img" :aria-label="item.gender || 'Unspecified'">{{ item.gender === 'Male' ? 'mdi-gender-male' : 'mdi-gender-female' }}</v-icon>
             {{ item.gender }}
             <template v-if="(item as any).designation">
               <v-divider vertical class="mx-2" />

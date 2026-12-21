@@ -27,18 +27,20 @@
       <v-divider></v-divider>
 
       <v-list density="compact" nav>
+        <template v-for="(item, i) in menuItems" :key="item.to">
+        <v-list-subheader v-if="i === 0 || menuItems[i - 1].group !== item.group">{{ item.group }}</v-list-subheader>
         <v-list-item
-          v-for="item in menuItems"
-          :key="item.to"
           :to="item.to"
           :prepend-icon="item.icon"
           :title="t(item.title)"
         ></v-list-item>
+        </template>
       </v-list>
     </v-navigation-drawer>
 
     <!-- App Bar -->
     <v-app-bar elevation="1">
+    <a class="skip-link" href="#main-content">Skip to content</a>
       <v-app-bar-nav-icon
         @click="drawer = !drawer"
         aria-label="Toggle navigation drawer"
@@ -54,7 +56,13 @@
       <LanguageSwitcher />
 
       <!-- User Menu -->
-      <v-menu>
+      <v-btn
+          :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'"
+          :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+          variant="text"
+          @click="toggleTheme"
+        />
+        <v-menu>
         <template v-slot:activator="{ props }">
           <v-btn
             icon
@@ -97,7 +105,7 @@
     </v-app-bar>
 
     <!-- Main Content Area -->
-    <v-main class="app-main">
+    <v-main id="main-content" tabindex="-1" class="app-main">
       <v-container fluid class="pa-4 pa-sm-6">
         <router-view></router-view>
       </v-container>
@@ -123,6 +131,13 @@
 </template>
 
 <script setup lang="ts">
+import { useTheme } from 'vuetify'
+const theme = useTheme()
+const isDark = computed(() => theme.global.name.value === 'dark')
+const toggleTheme = () => {
+  theme.global.name.value = isDark.value ? 'light' : 'dark'
+  localStorage.setItem('sevadal-theme', theme.global.name.value)
+}
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -244,7 +259,14 @@ const menuItems = computed(() => {
     }
   )
 
-  return items
+  const section = (to: string) =>
+    to === '/dashboard' ? 'Overview'
+    : ['/events', '/attendance', '/qr-attendance'].includes(to) ? 'Attendance'
+    : to.includes('report') ? 'Reports'
+    : to.startsWith('/morning-satsang') ? 'Morning Satsang'
+    : ['/sevadal-members', '/bulk-upload', '/qr-code-management', '/id-card-operations'].includes(to) ? 'Members & Cards'
+    : 'Account'
+  return items.map(it => ({ ...it, group: section(it.to) }))
 })
 
 const logout = async () => {

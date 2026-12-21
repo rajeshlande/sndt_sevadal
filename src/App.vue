@@ -1,4 +1,12 @@
 <script setup lang="ts">
+import { useTheme } from 'vuetify'
+const theme = useTheme()
+const savedTheme = localStorage.getItem('sevadal-theme')
+if (savedTheme === 'dark' || savedTheme === 'light') theme.global.name.value = savedTheme
+
+import { watch } from 'vue'
+import { i18n } from './i18n'
+watch(() => i18n.global.locale.value, (l) => { document.documentElement.lang = String(l) }, { immediate: true })
 import { onMounted } from 'vue'
 import { useAuthStore } from './stores/auth'
 import GlobalMessage from '@/components/GlobalMessage.vue'

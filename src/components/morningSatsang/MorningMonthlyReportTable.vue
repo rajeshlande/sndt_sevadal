@@ -110,7 +110,7 @@
         :sort-by="[{ key: sortBy, order: 'desc' }]"
         hover
         class="elevation-0"
-      >
+       :items-per-page="25" no-data-text="Nothing here yet — change filters or add data">
         <template #item.full_name="{ item }">
           <div class="d-flex align-center">
             <v-avatar
@@ -147,7 +147,7 @@
 
         <template #item.actions="{ item }">
           <v-btn
-            icon="mdi-eye"
+            icon="mdi-eye" aria-label="View details"
             size="small"
             variant="text"
             color="primary"

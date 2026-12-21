@@ -250,7 +250,8 @@
 
   &:focus {
     border-color: var(--sneat-primary);
-    box-shadow: 0 0 0 3px rgba(var(--sneat-primary-rgb), 0.1);
+    /* F-02: ring at >=3:1 non-text contrast (was 10% alpha) */
+    box-shadow: 0 0 0 3px rgba(var(--sneat-primary-rgb), 0.65);
     outline: none;
   }
 
@@ -423,4 +424,38 @@ $sneat-breakpoints: (
   &:active {
     transform: scale(0.95);
   }
+}
+
+/* F-03: skip link — visually hidden until focused */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 9999;
+  padding: 8px 16px;
+  background: var(--sneat-primary);
+  color: #ffffff;
+  border-radius: 0 0 8px 0;
+}
+.skip-link:focus {
+  left: 0;
+}
+#main-content:focus {
+  outline: none;
+}
+
+/* F-08: tabular figures in data displays */
+.v-data-table td,
+.v-data-table th,
+.text-h4,
+.text-h5,
+.text-h6 {
+  font-variant-numeric: tabular-nums;
+}
+
+/* F-15: kill the legacy 300ms tap delay on controls */
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
 }

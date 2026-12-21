@@ -23,11 +23,12 @@
       </v-card-title>
 
       <v-card-text>
-        <v-form
+        <v-form validate-on="blur lazy" @input="isDirty = true" @change="isDirty = true"
           ref="form"
           v-model="isValid"
           @submit.prevent="handleSubmit"
         >
+      <v-alert v-if="formErrorSummary" type="error" role="alert" class="mb-4">{{ formErrorSummary }}</v-alert>
           <v-text-field
             v-model="formData.event_name"
             label="Event Name"
@@ -143,7 +144,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
+import { ref, watch, reactive, computed } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useEventsStore } from '@/stores/events'
 import { formatDateForInput } from '@/utils/dateUtils'
@@ -179,11 +181,22 @@ const formData = reactive({
   created_at: props.eventData?.created_at || '',
   updated_at: props.eventData?.updated_at || ''
 })
+const isDirty = ref(false)
+const formErrorSummary = ref('')
+useUnsavedGuard(isDirty)
+watch(loading, v => { if (!v) isDirty.value = false })
 
 const isEditing = computed(() => !!props.eventData)
 
 const handleSubmit = async () => {
-  if (!form.value?.validate()) return
+  const { valid, errors } = await form.value!.validate()
+  if (!valid) {
+    formErrorSummary.value = (errors ?? []).flatMap((e: { errorMessages?: string[] }) => e.errorMessages ?? []).join(' ')
+    const firstId = (errors ?? [])[0]?.id
+    if (firstId) document.getElementById(firstId)?.focus()
+    return
+  }
+  formErrorSummary.value = ''
 
   try {
     loading.value = true

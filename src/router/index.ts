@@ -307,4 +307,11 @@ router.beforeEach(async (to) => {
   return true
 })
 
+// F-03: move focus to the main region on navigation (screen readers/keyboard)
+router.afterEach(() => {
+  requestAnimationFrame(() => {
+    document.getElementById('main-content')?.focus({ preventScroll: true })
+  })
+})
+
 export default router

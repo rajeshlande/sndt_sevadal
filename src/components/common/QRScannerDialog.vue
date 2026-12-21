@@ -203,7 +203,7 @@ onUnmounted(() => {
   position: relative;
   width: 100%;
   height: 300px;
-  background: #000;
+  background: var(--color-camera-bg);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -225,7 +225,7 @@ onUnmounted(() => {
   transform: translate(-50%, -50%);
   width: 200px;
   height: 200px;
-  border: 2px solid #4CAF50;
+  border: 2px solid var(--color-success);
   border-radius: 8px;
   background: rgba(76, 175, 80, 0.1);
 }

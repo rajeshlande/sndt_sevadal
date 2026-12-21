@@ -302,25 +302,25 @@
           <v-card-text>
             <div class="d-flex justify-space-around">
               <v-btn
-                icon="mdi-facebook"
+                icon="mdi-facebook" aria-label="Facebook"
                 variant="text"
                 color="primary"
                 size="large"
               ></v-btn>
               <v-btn
-                icon="mdi-twitter"
+                icon="mdi-twitter" aria-label="Twitter"
                 variant="text"
                 color="primary"
                 size="large"
               ></v-btn>
               <v-btn
-                icon="mdi-instagram"
+                icon="mdi-instagram" aria-label="Instagram"
                 variant="text"
                 color="primary"
                 size="large"
               ></v-btn>
               <v-btn
-                icon="mdi-linkedin"
+                icon="mdi-linkedin" aria-label="LinkedIn"
                 variant="text"
                 color="primary"
                 size="large"
