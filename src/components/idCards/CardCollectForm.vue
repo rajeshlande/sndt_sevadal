@@ -124,14 +124,16 @@
 
 <script setup lang="ts">
 import { useMessageStore } from '@/stores/message'
+import { useAuthStore } from '@/stores/auth'
 import { getTodayIST } from '@/utils/dateUtils'
 
 const messageStore = useMessageStore()
+const authStore = useAuthStore()
 
 import { ref, onMounted } from 'vue'
 import { useIDCardsStore } from '@/stores/idCards'
 import { supabase } from '@/lib/supabase'
-import { QRScanner, isCameraAvailable } from '@/utils/qrScanner'
+import { resolveQR, looksLikeQRPayload } from '@/utils/qrResolve'
 import QRScannerDialog from '@/components/common/QRScannerDialog.vue'
 import type { IDCard } from '@/types/idCard'
 
@@ -157,7 +159,6 @@ const formData = ref({
 })
 
 const loading = ref(false)
-const scanning = ref(false)
 const cardSearch = ref('')
 const showQRDialog = ref(false)
 
@@ -176,9 +177,7 @@ const searchCard = async (query: string) => {
   cardSearch.value = query
   
   // Check if query looks like a QR code
-  if (query && (query.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) || 
-      query.includes('qr_code=') || 
-      query.length > 20)) {
+  if (looksLikeQRPayload(query)) {
     await searchByQRCode(query)
     return
   }
@@ -194,11 +193,12 @@ const searchCard = async (query: string) => {
       .from('id_cards')
       .select('*')
       .eq('card_number', query)
-      .single()
-    
+      .maybeSingle()
+
     if (card) {
-      // Update the card prop to trigger reactivity
-      Object.assign(props.card, card)
+      applyResolvedCard(card as IDCard)
+    } else {
+      messageStore.showMessage('Card not found with this card number', 'error')
     }
   } catch (error) {
     console.error('Error searching card:', error)
@@ -207,53 +207,47 @@ const searchCard = async (query: string) => {
   }
 }
 
-const startQRScan = async () => {
-  if (!isCameraAvailable()) {
-    // Fallback to manual entry
-    const result = await QRScanner.requestManualQRCode()
-    if (result.success && result.data) {
-      await searchByQRCode(result.data)
-    }
+const applyResolvedCard = (card: IDCard) => {
+  if (card.status !== 'Issued' && card.status !== 'Active') {
+    messageStore.showMessage(
+      `Card cannot be collected — current status: ${card.status}. Only Issued or Active cards can be collected.`,
+      'error'
+    )
     return
   }
-
-  scanning.value = true
-  try {
-    // Create scanner instance
-    const scanner = new QRScanner()
-    
-    // Start scanning
-    const result = await scanner.startScanning()
-    
-    if (result.success && result.data) {
-      await searchByQRCode(result.data)
-    } else {
-      messageStore.showMessage(result.error || 'QR scan failed', 'error')
-    }
-  } catch (error) {
-    console.error('Error scanning QR:', error)
-    messageStore.showMessage('Error accessing camera', 'error')
-  } finally {
-    scanning.value = false
-  }
+  // Update the card prop to trigger reactivity (established pattern)
+  Object.assign(props.card, card)
 }
 
 const searchByQRCode = async (qrCode: string) => {
   loading.value = true
   try {
-    // Search card by QR code
-    const { data: card } = await supabase
-      .from('id_cards')
-      .select('*')
-      .eq('qr_code', qrCode)
-      .single()
-    
+    const { card, member, error } = await resolveQR(qrCode)
+
     if (card) {
-      // Update the card prop to trigger reactivity
-      Object.assign(props.card, card)
-    } else {
-      messageStore.showMessage('Card not found with this QR code', 'error')
+      applyResolvedCard(card)
+      return
     }
+
+    if (member) {
+      const { data: memberCard } = await supabase
+        .from('id_cards')
+        .select('*')
+        .eq('member_id', member.id)
+        .in('status', ['Issued', 'Active'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      if (memberCard) {
+        applyResolvedCard(memberCard as IDCard)
+      } else {
+        messageStore.showMessage(`No issued card to collect for ${member.full_name}`, 'error')
+      }
+      return
+    }
+
+    messageStore.showMessage(error || 'No member or card found with this QR code', 'error')
   } catch (error) {
     console.error('Error searching by QR code:', error)
     messageStore.showMessage('Error searching for card', 'error')
@@ -308,10 +302,11 @@ const resetForm = () => {
 }
 
 onMounted(() => {
-  // Pre-fill collected_by with card holder's name
-  if (props.card) {
-    formData.value.collected_by = props.card.full_name
-  }
+  // FR4: "Collected By" is the reclaimer (officer) — prefill the logged-in user
+  const name = authStore.profile?.full_name
+    || (authStore.user as { user_metadata?: { full_name?: string } })?.user_metadata?.full_name
+    || ''
+  formData.value.collected_by = name
 })
 </script>
 

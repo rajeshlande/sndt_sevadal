@@ -194,7 +194,7 @@ import { useSevadalMembersStore } from '@/stores/sevadalMembers'
 import { useIDCardsStore } from '@/stores/idCards'
 import { IDCardService } from '@/services/idCardService'
 import { supabase } from '@/lib/supabase'
-import { QRScanner, isCameraAvailable, isMobileDevice } from '@/utils/qrScanner'
+import { resolveQR, looksLikeQRPayload } from '@/utils/qrResolve'
 import QRScannerDialog from '@/components/common/QRScannerDialog.vue'
 import IDCardPreview from '@/components/idCards/IDCardPreview.vue'
 import type { Member } from '@/types/sevadalMember'
@@ -239,7 +239,6 @@ const selectedMember = ref<Member | null>(null)
 const searchResults = ref<Member[]>([])
 const loading = ref(false)
 watch(loading, (v: boolean) => { if (!v) isDirty.value = false })
-const scanning = ref(false)
 const memberSearch = ref('')
 const showQRDialog = ref(false)
 
@@ -267,9 +266,7 @@ const searchMembers = async (query: string) => {
   memberSearch.value = query
   
   // Check if query looks like a QR code (UUID format or specific pattern)
-  if (query && (query.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) || 
-      query.includes('qr_code=') || 
-      query.length > 20)) {
+  if (looksLikeQRPayload(query)) {
     await searchByQRCode(query)
     return
   }
@@ -296,47 +293,11 @@ const searchMembers = async (query: string) => {
   }
 }
 
-const startQRScan = async () => {
-  if (!isCameraAvailable()) {
-    // Fallback to manual entry
-    const result = await QRScanner.requestManualQRCode()
-    if (result.success && result.data) {
-      await searchByQRCode(result.data)
-    }
-    return
-  }
-
-  scanning.value = true
-  try {
-    // Create scanner instance
-    const scanner = new QRScanner()
-    
-    // Start scanning
-    const result = await scanner.startScanning()
-    
-    if (result.success && result.data) {
-      await searchByQRCode(result.data)
-    } else {
-      messageStore.showMessage(result.error || 'QR scan failed', 'error')
-    }
-  } catch (error) {
-    console.error('Error scanning QR:', error)
-    messageStore.showMessage('Error accessing camera', 'error')
-  } finally {
-    scanning.value = false
-  }
-}
-
 const searchByQRCode = async (qrCode: string) => {
   loading.value = true
   try {
-    // First, search existing card by QR code (to check if card already exists)
-    const { data: card, error: cardError } = await supabase
-      .from('id_cards')
-      .select('*')
-      .eq('qr_code', qrCode)
-      .maybeSingle()
-    
+    const { card, member, error } = await resolveQR(qrCode)
+
     if (card) {
       // Card exists - check if it's already issued
       if (card.status === 'Issued' || card.status === 'Active') {
@@ -348,44 +309,38 @@ const searchByQRCode = async (qrCode: string) => {
           `Status: ${card.status}\n\n` +
           `Do you want to collect this card?`
         )
-        
+
         if (confirmed) {
           // Emit event to trigger collection
           emit('trigger-collection', card)
         }
         return
       }
-      
+
       // Card exists but not issued (collected, lost, etc.) - proceed with reissue
       const { data: cardMember } = await supabase
         .from('sevadal_members')
         .select('*')
-        .eq('id', card.member_id as string)
-        .single()
-      
+        .eq('id', card.member_id)
+        .maybeSingle()
+
       if (cardMember) {
         searchResults.value = [cardMember as unknown as Member]
         selectMember(cardMember as unknown as Member)
-        
+
         // Show notification that this is a reissue
         messageStore.showMessage(`Card found for ${cardMember.full_name}. This will be a reissue of existing card.`, 'info')
       }
       return
     }
-    
-    // No existing card found - search member by QR code
-    const { data: member, error: memberError } = await supabase
-      .from('sevadal_members')
-      .select('*')
-      .eq('qr_code', qrCode)
-      .maybeSingle()
-    
+
     if (member) {
       searchResults.value = [member as unknown as Member]
       selectMember(member as unknown as Member)
-    } else {
-      messageStore.showMessage('No member or card found with this QR code', 'error')
+      return
     }
+
+    messageStore.showMessage(error || 'No member or card found with this QR code', 'error')
   } catch (error) {
     console.error('Error searching by QR code:', error)
     messageStore.showMessage('Error searching QR code', 'error')
